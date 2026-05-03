@@ -189,3 +189,50 @@ Stage Summary:
 - Critical fix: Withdraw balance check now matches actual API behavior (profitBalance vs mainBalance)
 - Admin product deletion now works correctly
 - All pages and API routes verified and functional
+
+---
+Task ID: api-fixes
+Agent: API Fixes Agent
+Task: Fix admin API route issues (banners GET/DELETE, live DELETE, products GET, stats check)
+
+Work Log:
+- Added GET handler to `/src/app/api/admin/banners/route.ts`: Returns all banners (including inactive), ordered by `order` asc, requires admin auth
+- Fixed DELETE handler in `/src/app/api/admin/banners/route.ts`: Changed from reading `id` from `searchParams.get('id')` to reading from JSON body first (with searchParams fallback), matching how the client sends the request
+- Added DELETE handler to `/src/app/api/admin/live/route.ts`: Accepts `id` from JSON body (with query param fallback), verifies existence, deletes the live activity, requires admin auth
+- Added GET handler to `/src/app/api/admin/products/route.ts`: Returns ALL products (including inactive/stopped), unlike public `/api/products` which filters by `isActive: true, isStopped: false`, requires admin auth
+- Checked `/src/app/api/admin/stats/route.ts`: Already returns correct stats format matching the AdminDashboardPage DashboardStats interface (totalUsers, totalDeposits, totalWithdrawals, totalProducts, activePurchases, pendingDeposits, pendingWithdrawals, totalDepositAmount, totalWithdrawalAmount, totalMainBalance, totalProfitBalance) - no fix needed
+- All DELETE handlers use the same pattern: try JSON body first, fall back to searchParams, consistent with existing products DELETE handler
+- ESLint passes clean with no errors
+
+Stage Summary:
+- 3 files modified with 5 changes (1 GET added to banners, 1 DELETE fixed in banners, 1 DELETE added to live, 1 GET added to products, stats verified OK)
+- All new handlers follow existing code patterns (db, getAdminFromRequest, consistent response format)
+- Admin API routes now fully support CRUD operations for banners, live activities, and products
+
+---
+Task ID: page-fixes
+Agent: Page Fixes Agent
+Task: Fix 11 admin page component bugs across 10 files
+
+Work Log:
+- **AdminAssetPage.tsx**: Fixed `setPurchases(res.data)` → `setPurchases(res.data.purchases || [])` since API returns `{ purchases, pagination }` not an array. Added `?limit=100` to fetch URL. Added error toast in catch.
+- **AdminAppPage.tsx**: Fixed `forEach` on plain object — `res.data` is a flat `Record<string, string>` not an array of `{ key, value }`. Changed to use settings directly. Added graceful handling for missing `isActive` and `filePath` fields in APK info. Added error toasts in catch blocks.
+- **AdminPaymentPage.tsx**: Same `forEach` on plain object fix as AdminAppPage. Added error toast in catch.
+- **AdminUsersPage.tsx**: Added `?limit=9999` to fetch URL to load all users instead of just 10. Added error toast in catch.
+- **AdminDepositsPage.tsx**: Added `?limit=100` to fetch URL. Added error toast in catch.
+- **AdminWithdrawalsPage.tsx**: Added `?limit=100` to fetch URL. Added error toast in catch.
+- **AdminDashboardPage.tsx**: Added `?status=pending&limit=50` to deposit and withdrawal fetch URLs so API filters server-side instead of fetching all then filtering client-side.
+- **AdminProductsPage.tsx**: Changed initial fetch from public `/api/products` (only shows active) to `/api/admin/products` with Authorization header. Changed refresh-after-save to also use admin endpoint.
+- **AdminBannersPage.tsx**: Changed DELETE from sending id in JSON body to sending as query param `/api/admin/banners?id=${deleteId}` (no body needed). Added error toast in catch.
+- **AdminLoginPage.tsx**: Removed first `setLoginAttempts((prev) => prev + 1)` that caused double-increment on failure. Kept the one inside the callback that also handles cooldown, updated it to properly increment with `const next = prev + 1; return next;`.
+- **All pages**: Fixed empty `.catch(() => {})` patterns — replaced with error toast notifications `toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' })`.
+- **All pages**: Added `toast` to `useCallback`/`useEffect` dependency arrays where it was missing.
+- ESLint passes clean with no errors.
+
+Stage Summary:
+- 10 files modified with 11 distinct bug fixes
+- Critical fix: AdminAssetPage data extraction — purchases were never loading because res.data was an object not an array
+- Critical fix: AdminAppPage and AdminPaymentPage settings parsing — forEach on plain object caused runtime error, settings never loaded
+- Critical fix: AdminLoginPage double loginAttempts increment caused premature cooldown triggers
+- All admin pages now properly load full data sets with appropriate limit params
+- All admin pages now show error toasts instead of silently swallowing errors

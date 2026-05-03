@@ -35,27 +35,31 @@ export default function AdminAppPage() {
       .then((r) => r.json())
       .then((res) => {
         if (res.success && res.data) {
-          const settings = res.data as Record<string, string>[];
-          const map: Record<string, string> = {};
-          settings.forEach((s) => { map[s.key] = s.value; });
-          setVersion(map.apk_version || '1.0.0');
-          setDownloadLink(map.apk_download_link || '');
+          const settings = res.data as Record<string, string>;
+          setVersion(settings.apk_version || '1.0.0');
+          setDownloadLink(settings.apk_download_link || '');
         }
       })
-      .catch(() => {});
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat pengaturan', variant: 'destructive' }); });
 
     // Fetch APK info
     fetch('/api/apk')
       .then((r) => r.json())
       .then((res) => {
         if (res.success && res.data) {
-          setApkInfo(res.data);
+          setApkInfo({
+            fileName: res.data.fileName || '',
+            filePath: res.data.filePath || '',
+            version: res.data.version || '1.0.0',
+            fileSize: res.data.fileSize || 0,
+            isActive: res.data.isActive ?? false,
+          });
           setVersion(res.data.version || '1.0.0');
         }
       })
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat info APK', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   const handleApkUpload = async (file: File) => {
     setUploading(true);

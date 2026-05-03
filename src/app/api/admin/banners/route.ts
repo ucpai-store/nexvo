@@ -2,6 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminFromRequest } from '@/lib/auth';
 
+export async function GET(request: NextRequest) {
+  try {
+    const admin = await getAdminFromRequest(request);
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+    }
+
+    const banners = await db.banner.findMany({
+      orderBy: { order: 'asc' },
+    });
+
+    return NextResponse.json({ success: true, data: banners });
+  } catch (error) {
+    console.error('Get banners error:', error);
+    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const admin = await getAdminFromRequest(request);
@@ -86,8 +104,18 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    // Read id from JSON body (client sends it in body)
+    let id: string | null = null;
+    try {
+      const body = await request.json();
+      id = body.id || null;
+    } catch {
+      // Body is not JSON, try searchParams as fallback
+    }
+    if (!id) {
+      const { searchParams } = new URL(request.url);
+      id = searchParams.get('id');
+    }
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID banner wajib diisi' }, { status: 400 });

@@ -51,3 +51,41 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const admin = await getAdminFromRequest(request);
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+    }
+
+    // Read id from JSON body first, then fall back to query param
+    let id: string | null = null;
+    try {
+      const body = await request.json();
+      id = body.id || null;
+    } catch {
+      // Body is not JSON, try searchParams as fallback
+    }
+    if (!id) {
+      const { searchParams } = new URL(request.url);
+      id = searchParams.get('id');
+    }
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'ID live activity wajib diisi' }, { status: 400 });
+    }
+
+    const existingActivity = await db.liveActivity.findUnique({ where: { id } });
+    if (!existingActivity) {
+      return NextResponse.json({ success: false, error: 'Live activity tidak ditemukan' }, { status: 404 });
+    }
+
+    await db.liveActivity.delete({ where: { id } });
+
+    return NextResponse.json({ success: true, data: { message: 'Live activity berhasil dihapus' } });
+  } catch (error) {
+    console.error('Delete live activity error:', error);
+    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}

@@ -62,12 +62,12 @@ export default function AdminDepositsPage() {
 
   const fetchDeposits = useCallback(() => {
     if (!adminToken) return;
-    fetch('/api/admin/deposits', { headers: { Authorization: `Bearer ${adminToken}` } })
+    fetch('/api/admin/deposits?limit=100', { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((res) => res.success && setDeposits(res.data))
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   useEffect(() => {
     fetchDeposits();

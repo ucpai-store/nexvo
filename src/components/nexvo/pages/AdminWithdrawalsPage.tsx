@@ -65,12 +65,12 @@ export default function AdminWithdrawalsPage() {
 
   const fetchWithdrawals = useCallback(() => {
     if (!adminToken) return;
-    fetch('/api/admin/withdrawals', { headers: { Authorization: `Bearer ${adminToken}` } })
+    fetch('/api/admin/withdrawals?limit=100', { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((res) => res.success && setWithdrawals(res.data))
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   useEffect(() => {
     fetchWithdrawals();

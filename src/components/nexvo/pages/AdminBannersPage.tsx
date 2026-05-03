@@ -90,9 +90,9 @@ export default function AdminBannersPage() {
     fetch('/api/admin/banners', { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((res) => res.success && setBanners(res.data))
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   useEffect(() => {
     fetchBanners();
@@ -169,13 +169,11 @@ export default function AdminBannersPage() {
   const handleDelete = async () => {
     if (!deleteId || !adminToken) return;
     try {
-      const res = await fetch('/api/admin/banners', {
+      const res = await fetch(`/api/admin/banners?id=${deleteId}`, {
         method: 'DELETE',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${adminToken}`,
         },
-        body: JSON.stringify({ id: deleteId }),
       });
       const data = await res.json();
       if (data.success) {

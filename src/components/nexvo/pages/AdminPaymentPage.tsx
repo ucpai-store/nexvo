@@ -34,16 +34,14 @@ export default function AdminPaymentPage() {
       .then((r) => r.json())
       .then((res) => {
         if (res.success && res.data) {
-          const settings = res.data as Record<string, string>[];
-          const map: Record<string, string> = {};
-          settings.forEach((s) => { map[s.key] = s.value; });
-          setQrisImage(map.qris_image || '');
-          setAutoPayment(map.auto_payment === 'true');
+          const settings = res.data as Record<string, string>;
+          setQrisImage(settings.qris_image || '');
+          setAutoPayment(settings.auto_payment === 'true');
         }
       })
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat pengaturan', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   const handleImageUpload = async (file: File) => {
     setUploading(true);

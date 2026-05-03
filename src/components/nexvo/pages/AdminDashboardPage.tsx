@@ -73,7 +73,7 @@ export default function AdminDashboardPage() {
 
     Promise.all([
       fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${adminToken}` } }).then((r) => r.json()),
-      fetch('/api/admin/deposits', { headers: { Authorization: `Bearer ${adminToken}` } })
+      fetch('/api/admin/deposits?status=pending&limit=50', { headers: { Authorization: `Bearer ${adminToken}` } })
         .then((r) => r.json())
         .then((res) => {
           if (res.success) {
@@ -90,7 +90,7 @@ export default function AdminDashboardPage() {
             setPendingDeposits(pending);
           }
         }),
-      fetch('/api/admin/withdrawals', { headers: { Authorization: `Bearer ${adminToken}` } })
+      fetch('/api/admin/withdrawals?status=pending&limit=50', { headers: { Authorization: `Bearer ${adminToken}` } })
         .then((r) => r.json())
         .then((res) => {
           if (res.success) {
@@ -115,7 +115,7 @@ export default function AdminDashboardPage() {
         toast({ title: 'Gagal memuat data dashboard', variant: 'destructive' });
       })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   useEffect(() => {
     fetchData();

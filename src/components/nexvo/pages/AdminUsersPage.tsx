@@ -63,12 +63,12 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     if (!adminToken) return;
-    fetch('/api/admin/users', { headers: { Authorization: `Bearer ${adminToken}` } })
+    fetch('/api/admin/users?limit=9999', { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((res) => res.success && setUsers(res.data))
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   const filtered = useMemo(() => {
     if (!search) return users;

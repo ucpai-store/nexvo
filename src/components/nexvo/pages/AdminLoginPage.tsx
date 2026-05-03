@@ -407,7 +407,6 @@ export default function AdminLoginPage() {
         navigate('admin-dashboard');
       } else {
         setCurrentStep(0);
-        setLoginAttempts((prev) => prev + 1);
 
         if (res.status === 423) {
           setLockMessage(data.error);
@@ -420,10 +419,11 @@ export default function AdminLoginPage() {
 
         // Progressive cooldown on failed attempts
         setLoginAttempts((prev) => {
-          if (prev >= 2) {
-            setCooldown(Math.min(30, (prev - 1) * 5));
+          const next = prev + 1;
+          if (next >= 3) {
+            setCooldown(Math.min(30, (next - 2) * 5));
           }
-          return prev;
+          return next;
         });
 
         toast({ title: 'Akses Ditolak', description: data.error, variant: 'destructive' });

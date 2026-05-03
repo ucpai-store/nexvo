@@ -2,6 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminFromRequest } from '@/lib/auth';
 
+export async function GET(request: NextRequest) {
+  try {
+    const admin = await getAdminFromRequest(request);
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+    }
+
+    // Return ALL products including inactive/stopped (unlike public /api/products)
+    const products = await db.product.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return NextResponse.json({ success: true, data: products });
+  } catch (error) {
+    console.error('Get admin products error:', error);
+    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const admin = await getAdminFromRequest(request);

@@ -63,12 +63,12 @@ export default function AdminAssetPage() {
 
   const fetchPurchases = useCallback(() => {
     if (!adminToken) return;
-    fetch('/api/admin/asset', { headers: { Authorization: `Bearer ${adminToken}` } })
+    fetch('/api/admin/asset?limit=100', { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
-      .then((res) => res.success && setPurchases(res.data))
-      .catch(() => {})
+      .then((res) => res.success && setPurchases(res.data.purchases || []))
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   useEffect(() => {
     fetchPurchases();

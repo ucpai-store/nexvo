@@ -92,12 +92,12 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     if (!adminToken) return;
-    fetch('/api/products')
+    fetch('/api/admin/products', { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((res) => res.success && setProducts(res.data))
-      .catch(() => {})
+      .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken]);
+  }, [adminToken, toast]);
 
   const handleImageUpload = async (file: File) => {
     setUploading(true);
@@ -158,7 +158,7 @@ export default function AdminProductsPage() {
         setEditId(null);
         setForm(emptyForm);
         // Refresh
-        const refreshed = await fetch('/api/products').then((r) => r.json());
+        const refreshed = await fetch('/api/admin/products', { headers: { Authorization: `Bearer ${adminToken}` } }).then((r) => r.json());
         if (refreshed.success) setProducts(refreshed.data);
       } else {
         toast({ title: 'Gagal menyimpan', description: data.error, variant: 'destructive' });
