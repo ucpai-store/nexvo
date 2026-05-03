@@ -7,7 +7,7 @@ export type Page =
   | 'admin-login' | 'admin-dashboard' | 'admin-users' | 'admin-products'
   | 'admin-deposits' | 'admin-withdrawals' | 'admin-asset' | 'admin-payment'
   | 'admin-app' | 'admin-banners' | 'admin-settings' | 'admin-live'
-  | 'admin-api-keys' | 'admin-api-key' | 'admin-system';
+  | 'admin-api-keys' | 'admin-api-key' | 'admin-system' | 'admin-appearance';
 
 interface AppState {
   currentPage: Page;

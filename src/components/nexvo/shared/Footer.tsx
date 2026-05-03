@@ -3,9 +3,11 @@
 import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin, ChevronRight, Heart } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
+import { useSiteStore } from '@/stores/site-store';
 
 export default function Footer() {
   const { navigate } = useAppStore();
+  const { logoUrl } = useSiteStore();
 
   const quickLinks = [
     { label: 'Home', section: 'hero' },
@@ -38,7 +40,7 @@ export default function Footer() {
             className="sm:col-span-2 lg:col-span-1"
           >
             <div className="flex items-center gap-2 mb-4">
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-14" />
+              <img src={logoUrl} alt="NEXVO" className="h-14" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
               Platform manajemen aset digital berbasis komoditas terpercaya. Build Value, Grow Future.

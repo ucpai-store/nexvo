@@ -37,6 +37,7 @@ const AdminBannersPage = dynamic(() => import('@/components/nexvo/pages/AdminBan
 const AdminSettingsPage = dynamic(() => import('@/components/nexvo/pages/AdminSettingsPage'), { ssr: false });
 const AdminApiKeyPage = dynamic(() => import('@/components/nexvo/pages/AdminApiKeyPage'), { ssr: false });
 const AdminLivePage = dynamic(() => import('@/components/nexvo/pages/AdminLivePage'), { ssr: false });
+const AdminAppearancePage = dynamic(() => import('@/components/nexvo/pages/AdminAppearancePage'), { ssr: false });
 const AIChatBubble = dynamic(() => import('@/components/nexvo/shared/AIChatBubble'), { ssr: false });
 
 /* ───────── Placeholder Page ───────── */
@@ -111,6 +112,7 @@ export default function AppShell() {
       'admin-api-keys': <AdminApiKeyPage />,
       'admin-system': <AdminSettingsPage />,
       'admin-live': <AdminLivePage />,
+      'admin-appearance': <AdminAppearancePage />,
     };
 
     return (

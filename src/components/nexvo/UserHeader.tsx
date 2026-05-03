@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSiteStore } from '@/stores/site-store';
 import { Button } from '@/components/ui/button';
 import type { Page } from '@/stores/app-store';
 
@@ -34,6 +35,7 @@ const mobileBottomItems: { label: string; page: Page; icon: React.ElementType }[
 export default function UserHeader() {
   const { currentPage, navigate, sidebarOpen, setSidebarOpen } = useAppStore();
   const { user, logout } = useAuthStore();
+  const { logoUrl } = useSiteStore();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function UserHeader() {
               className="flex items-center gap-2 cursor-pointer"
               onClick={() => navigate('dashboard')}
             >
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
+              <img src={logoUrl} alt="NEXVO" className="h-10" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             </div>
 
             {/* Desktop Nav */}
@@ -141,7 +143,7 @@ export default function UserHeader() {
             className="flex items-center gap-2 cursor-pointer"
             onClick={() => navigate('dashboard')}
           >
-            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
+            <img src={logoUrl} alt="NEXVO" className="h-9" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
           </div>
 
           <div className="flex items-center gap-2">

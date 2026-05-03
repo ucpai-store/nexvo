@@ -154,3 +154,28 @@ Stage Summary:
 - User's original logo image is now used exactly as-is (no modifications)
 - Logo sizes adjusted for portrait format across all 5 component files
 - Splash screen tagline removed (already included in the logo)
+---
+Task ID: 1
+Agent: Main Agent
+Task: Add admin feature to change website logo (Tampilan/Appearance page)
+
+Work Log:
+- Created `src/stores/site-store.ts` - Zustand store for site-wide settings (logoUrl, siteName) with fetchSettings() and setters
+- Created `src/app/api/admin/logo/route.ts` - Admin-only API for uploading website logo (POST) and getting current logo (GET). Uploads to /uploads dir, stores path in SystemSettings table with key "site_logo"
+- Created `src/app/api/site-settings/route.ts` - Public API to fetch site settings (logo, name) for frontend consumption
+- Added `admin-appearance` to Page type in `src/stores/app-store.ts`
+- Created `src/components/nexvo/pages/AdminAppearancePage.tsx` - Full admin UI with: current logo preview, drag-and-drop upload zone, file validation (type/size), preview before save, save/cancel buttons, logo size preview section, tips section
+- Updated `src/components/nexvo/AdminHeader.tsx` - Added Palette icon import, useSiteStore import, "Tampilan" nav item (admin-appearance, group: Konten), replaced all 3 logo img tags with dynamic logoUrl from site store with fallback
+- Updated `src/components/nexvo/shared/Header.tsx` - Added useSiteStore import, replaced 2 logo img tags with dynamic logoUrl
+- Updated `src/components/nexvo/shared/Footer.tsx` - Added useSiteStore import, replaced logo img tag with dynamic logoUrl
+- Updated `src/components/nexvo/UserHeader.tsx` - Added useSiteStore import, replaced 2 logo img tags with dynamic logoUrl
+- Updated `src/app/page.tsx` - Added useSiteStore import, fetchSettings() call on mount, dynamic logoUrl in AppLoader
+- Updated `src/components/nexvo/AppShell.tsx` - Added AdminAppearancePage dynamic import and routing entry
+- All lint checks pass
+
+Stage Summary:
+- Admin can now change website logo via "Tampilan" menu in admin sidebar
+- Logo is stored in uploads directory, path saved in SystemSettings DB table
+- All 9 logo references across 5 components now use dynamic logoUrl from Zustand site store
+- All img tags have onError fallback to /nexvo-logo-new.png
+- Site settings are fetched on app load and available globally via useSiteStore()

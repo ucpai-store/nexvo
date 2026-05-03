@@ -6,11 +6,13 @@ import { Menu, X, ChevronRight, Shield } from 'lucide-react';
 import Image from 'next/image';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSiteStore } from '@/stores/site-store';
 import { Button } from '@/components/ui/button';
 
 export default function Header() {
   const { currentPage, navigate } = useAppStore();
   const { user, token } = useAuthStore();
+  const { logoUrl } = useSiteStore();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -60,7 +62,7 @@ export default function Header() {
               whileHover={{ scale: 1.02 }}
               onClick={() => navigate('home')}
             >
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10 sm:h-12" />
+              <img src={logoUrl} alt="NEXVO" className="h-10 sm:h-12" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             </motion.div>
 
             {/* Desktop Navigation */}
@@ -150,7 +152,7 @@ export default function Header() {
                 {/* Mobile Menu Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
+                    <img src={logoUrl} alt="NEXVO" className="h-9" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
                   </div>
                   <button
                     onClick={() => setMobileMenuOpen(false)}

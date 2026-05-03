@@ -6,10 +6,11 @@ import {
   Shield, LayoutDashboard, Users, ShoppingBag,
   ArrowDownCircle, ArrowUpCircle, CreditCard, Smartphone,
   Image, Settings, Radio, X, Menu, ChevronRight, LogOut,
-  Database, Key, Settings2
+  Database, Key, Settings2, Palette
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSiteStore } from '@/stores/site-store';
 import { Badge } from '@/components/ui/badge';
 import type { Page } from '@/stores/app-store';
 
@@ -23,6 +24,7 @@ const adminNavItems: { label: string; page: Page; icon: React.ElementType; group
   { label: 'Asset', page: 'admin-asset', icon: Database, group: 'Sistem' },
   { label: 'Payment', page: 'admin-payment', icon: CreditCard, group: 'Sistem' },
   { label: 'App', page: 'admin-app', icon: Smartphone, group: 'Sistem' },
+  { label: 'Tampilan', page: 'admin-appearance', icon: Palette, group: 'Konten' },
   { label: 'Banners', page: 'admin-banners', icon: Image, group: 'Konten' },
   { label: 'Settings', page: 'admin-settings', icon: Settings, group: 'Konten' },
   { label: 'API Keys', page: 'admin-api-keys', icon: Key, group: 'Keamanan' },
@@ -33,6 +35,7 @@ const adminNavItems: { label: string; page: Page; icon: React.ElementType; group
 export default function AdminHeader() {
   const { currentPage, navigate, adminSidebarOpen, setAdminSidebarOpen } = useAppStore();
   const { admin, adminLogout } = useAuthStore();
+  const { logoUrl } = useSiteStore();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export default function AdminHeader() {
               className="flex items-center gap-2.5 cursor-pointer"
               onClick={() => navigate('admin-dashboard')}
             >
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
+              <img src={logoUrl} alt="NEXVO" className="h-10" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
               <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
                 ADMIN
               </Badge>
@@ -171,7 +174,7 @@ export default function AdminHeader() {
       >
         <div className="flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-2.5">
-            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
+            <img src={logoUrl} alt="NEXVO" className="h-9" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             <span className="text-[9px] font-semibold text-[#D4AF37] bg-[#D4AF37]/10 px-1.5 py-0.5 rounded">
               ADMIN
             </span>
@@ -210,7 +213,7 @@ export default function AdminHeader() {
                 {/* Sidebar Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
+                    <img src={logoUrl} alt="NEXVO" className="h-10" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
                     <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
                       ADMIN
                     </Badge>
