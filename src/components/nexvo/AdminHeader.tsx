@@ -6,7 +6,7 @@ import {
   Shield, LayoutDashboard, Users, ShoppingBag,
   ArrowDownCircle, ArrowUpCircle, CreditCard, Smartphone,
   Image, Settings, Radio, X, Menu, ChevronRight, LogOut,
-  Database
+  Database, Key, Settings2
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -25,8 +25,9 @@ const adminNavItems: { label: string; page: Page; icon: React.ElementType; group
   { label: 'App', page: 'admin-app', icon: Smartphone, group: 'Sistem' },
   { label: 'Banners', page: 'admin-banners', icon: Image, group: 'Konten' },
   { label: 'Settings', page: 'admin-settings', icon: Settings, group: 'Konten' },
-  { label: 'Keamanan', page: 'admin-settings', icon: Shield, group: 'Keamanan' },
+  { label: 'API Keys', page: 'admin-api-keys', icon: Key, group: 'Keamanan' },
   { label: 'Live', page: 'admin-live', icon: Radio, group: 'Konten' },
+  { label: 'System', page: 'admin-system', icon: Settings2, group: 'Sistem' },
 ];
 
 export default function AdminHeader() {

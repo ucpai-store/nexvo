@@ -15,6 +15,7 @@ export async function GET() {
       total_transactions: allSettings.total_transactions,
       uptime: allSettings.uptime,
       satisfaction: allSettings.satisfaction,
+      qris_image: allSettings.qris_image || '',
     };
 
     return NextResponse.json({ success: true, data: publicSettings });

@@ -103,7 +103,7 @@ export default function BankPage() {
         setDialogOpen(false);
         fetchBanks();
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Operasi gagal', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Operasi gagal', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
@@ -132,7 +132,7 @@ export default function BankPage() {
         setDeletingBank(null);
         fetchBanks();
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Gagal menghapus', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Gagal menghapus', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });

@@ -88,7 +88,7 @@ export default function RegisterPage() {
         toast({ title: 'Berhasil', description: 'Akun berhasil dibuat!' });
         navigate('dashboard');
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Registrasi gagal', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Registrasi gagal', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });

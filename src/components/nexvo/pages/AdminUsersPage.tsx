@@ -139,7 +139,7 @@ export default function AdminUsersPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${adminToken}`,
         },
-        body: JSON.stringify({ id: userId, action: isSuspended ? 'unsuspend' : 'suspend' }),
+        body: JSON.stringify({ id: userId, action: 'suspend' }),
       });
       const data = await res.json();
       if (data.success) {

@@ -33,6 +33,7 @@ import AdminPaymentPage from '@/components/nexvo/pages/AdminPaymentPage';
 import AdminAppPage from '@/components/nexvo/pages/AdminAppPage';
 import AdminBannersPage from '@/components/nexvo/pages/AdminBannersPage';
 import AdminSettingsPage from '@/components/nexvo/pages/AdminSettingsPage';
+import AdminApiKeyPage from '@/components/nexvo/pages/AdminApiKeyPage';
 import AdminLivePage from '@/components/nexvo/pages/AdminLivePage';
 import UserHeader from '@/components/nexvo/UserHeader';
 import AdminHeader from '@/components/nexvo/AdminHeader';
@@ -85,6 +86,9 @@ function PageRouter() {
     'admin-app': <AdminAppPage />,
     'admin-banners': <AdminBannersPage />,
     'admin-settings': <AdminSettingsPage />,
+    'admin-api-key': <AdminApiKeyPage />,
+    'admin-api-keys': <AdminApiKeyPage />,
+    'admin-system': <AdminSettingsPage />,
     'admin-live': <AdminLivePage />,
   };
 

@@ -6,7 +6,8 @@ export type Page =
   | 'bank' | 'history' | 'settings' | 'referral' | 'download'
   | 'admin-login' | 'admin-dashboard' | 'admin-users' | 'admin-products'
   | 'admin-deposits' | 'admin-withdrawals' | 'admin-asset' | 'admin-payment'
-  | 'admin-app' | 'admin-banners' | 'admin-settings' | 'admin-live';
+  | 'admin-app' | 'admin-banners' | 'admin-settings' | 'admin-live'
+  | 'admin-api-keys' | 'admin-api-key' | 'admin-system';
 
 interface AppState {
   currentPage: Page;

@@ -54,7 +54,7 @@ export default function LoginPage() {
         toast({ title: 'Berhasil', description: 'Selamat datang kembali!' });
         navigate('dashboard');
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Login gagal', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Login gagal', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });

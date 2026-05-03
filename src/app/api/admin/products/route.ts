@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, price, duration, estimatedProfit, quota, description, banner, profitRate } = body;
+    const { name, price, duration, estimatedProfit, quota, description, banner, profitRate, isActive } = body;
 
     if (!name || !price || !duration || !estimatedProfit || !quota) {
       return NextResponse.json({ success: false, error: 'Field wajib: name, price, duration, estimatedProfit, quota' }, { status: 400 });
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         description: description || '',
         banner: banner || '',
         profitRate: parseFloat(String(profitRate || 0)),
-        isActive: true,
+        isActive: isActive !== undefined ? isActive : true,
         isStopped: false,
       },
     });
@@ -90,8 +90,18 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    // Try to get ID from body first, then from searchParams
+    let id: string | null = null;
+    try {
+      const body = await request.json();
+      id = body.id || null;
+    } catch {
+      // Body is not JSON, try searchParams
+    }
+    if (!id) {
+      const { searchParams } = new URL(request.url);
+      id = searchParams.get('id');
+    }
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID produk wajib diisi' }, { status: 400 });

@@ -55,7 +55,7 @@ export default function SettingsPage() {
         setUser(data.data);
         toast({ title: 'Berhasil', description: 'Nama berhasil diperbarui' });
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Gagal memperbarui nama', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui nama', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
@@ -98,7 +98,7 @@ export default function SettingsPage() {
         setConfirmPassword('');
         toast({ title: 'Berhasil', description: 'Password berhasil diperbarui' });
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Gagal memperbarui password', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui password', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });

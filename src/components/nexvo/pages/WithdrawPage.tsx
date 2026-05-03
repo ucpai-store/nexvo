@@ -141,8 +141,8 @@ export default function WithdrawPage() {
       toast({ title: 'Error', description: `Minimal withdraw ${formatRupiah(minWithdraw)}`, variant: 'destructive' });
       return;
     }
-    if (numAmount > (user?.mainBalance || 0)) {
-      toast({ title: 'Error', description: 'Saldo tidak mencukupi', variant: 'destructive' });
+    if (numAmount > (user?.profitBalance || 0)) {
+      toast({ title: 'Error', description: 'Saldo profit tidak mencukupi', variant: 'destructive' });
       return;
     }
 
@@ -163,7 +163,7 @@ export default function WithdrawPage() {
         setAmount('');
         fetchData();
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Withdraw gagal', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Withdraw gagal', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
@@ -298,7 +298,7 @@ export default function WithdrawPage() {
               />
             </div>
             <p className="text-muted-foreground text-xs">
-              Minimal: {formatRupiah(minWithdraw)} • Saldo: {formatRupiah(user?.mainBalance || 0)}
+              Minimal: {formatRupiah(minWithdraw)} • Saldo Profit: {formatRupiah(user?.profitBalance || 0)}
             </p>
           </div>
 

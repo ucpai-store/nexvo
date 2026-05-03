@@ -126,7 +126,7 @@ export default function DepositPage() {
         });
         const uploadData = await uploadRes.json();
         if (uploadData.success) {
-          filePath = uploadData.data.filePath || uploadData.data.url || '';
+          filePath = uploadData.data.url || uploadData.data.filePath || '';
         } else {
           toast({ title: 'Gagal Upload', description: 'Gagal mengupload bukti transfer', variant: 'destructive' });
           setSubmitting(false);
@@ -153,7 +153,7 @@ export default function DepositPage() {
         if (fileInputRef.current) fileInputRef.current.value = '';
         fetchData();
       } else {
-        toast({ title: 'Gagal', description: data.message || 'Deposit gagal', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || 'Deposit gagal', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
