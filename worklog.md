@@ -201,3 +201,30 @@ Stage Summary:
 - Old logo file is automatically deleted when new one is uploaded
 - Server is stable with 1024MB memory allocation
 - All lint checks pass
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix logo upload not working - user can't upload JPEG logo
+
+Work Log:
+- Investigated the full upload flow: frontend → API → file system → database
+- Found root cause: standalone server was missing critical node_modules (bcryptjs, jsonwebtoken, etc.)
+  which caused the server to crash when admin login API was called (needed for authenticated upload)
+- Copied missing modules to standalone: bcryptjs, jsonwebtoken, jws, lodash, buffer-equal-constant-time, ecdsa-sig-formatter, uuid
+- Fixed server memory issue: added NODE_OPTIONS="--max-old-space-size=1024" to prevent OOM crashes
+- Successfully tested the full upload flow: Login → Upload Logo → Verify in DB → File exists on disk
+- The user's JPEG file was uploaded and saved as /uploads/site-logo-1777819908997.jpeg
+- Database SystemSettings site_logo updated to /uploads/site-logo-1777819908997.jpeg
+- Old logo file was automatically deleted during upload (auto-cleanup works)
+- Fixed site-store.ts to add cache buster on every logo change and not overwrite with stale data
+- Fixed AdminAppearancePage.tsx to not call fetchSettings() after upload (was overwriting new logo)
+- Made server.sh more robust with auto-restart loop
+
+Stage Summary:
+- Logo upload feature is fully functional
+- User's WhatsApp Image was successfully uploaded and set as the website logo
+- The logo is stored at /uploads/site-logo-1777819908997.jpeg and referenced in DB
+- All components (Header, Footer, UserHeader, AdminHeader, AppLoader) will show the new logo
+- Server auto-restarts when it crashes, ensuring availability
+- Lint checks pass
