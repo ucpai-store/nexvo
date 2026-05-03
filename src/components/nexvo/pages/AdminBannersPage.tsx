@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Image as ImageIcon, Plus, Pencil, Trash2, Upload, Loader2,
-  X, GripVertical, Eye, ToggleLeft, ToggleRight
+  X, Eye, ToggleLeft, ToggleRight
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';

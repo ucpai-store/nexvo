@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -42,7 +41,7 @@ export default function AdminAppPage() {
       })
       .catch(() => { toast({ title: 'Error', description: 'Gagal memuat pengaturan', variant: 'destructive' }); });
 
-    // Fetch APK info
+    // Fetch APK info (version comes from settings, not from APK metadata)
     fetch('/api/apk')
       .then((r) => r.json())
       .then((res) => {
@@ -54,7 +53,6 @@ export default function AdminAppPage() {
             fileSize: res.data.fileSize || 0,
             isActive: res.data.isActive ?? false,
           });
-          setVersion(res.data.version || '1.0.0');
         }
       })
       .catch(() => { toast({ title: 'Error', description: 'Gagal memuat info APK', variant: 'destructive' }); })
@@ -92,19 +90,26 @@ export default function AdminAppPage() {
         { key: 'apk_version', value: version },
         { key: 'apk_download_link', value: downloadLink },
       ];
-      for (const setting of settings) {
-        await fetch('/api/admin/settings', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${adminToken}`,
-          },
-          body: JSON.stringify(setting),
-        });
+      const results = await Promise.all(
+        settings.map((setting) =>
+          fetch('/api/admin/settings', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${adminToken}`,
+            },
+            body: JSON.stringify(setting),
+          }).then((r) => r.json())
+        )
+      );
+      const failed = results.filter((r) => !r.success);
+      if (failed.length > 0) {
+        toast({ title: 'Gagal menyimpan pengaturan', description: `${failed.length} pengaturan gagal disimpan`, variant: 'destructive' });
+      } else {
+        toast({ title: 'Pengaturan app disimpan' });
       }
-      toast({ title: 'Pengaturan app disimpan' });
     } catch {
-      toast({ title: 'Gagal menyimpan pengaturan', variant: 'destructive' });
+      toast({ title: 'Gagal menyimpan pengaturan', description: 'Kesalahan jaringan', variant: 'destructive' });
     } finally {
       setSaving(false);
     }

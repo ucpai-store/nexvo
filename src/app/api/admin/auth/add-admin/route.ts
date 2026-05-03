@@ -68,3 +68,82 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
   }
 }
+
+export async function PUT(request: NextRequest) {
+  try {
+    const admin = await getAdminFromRequest(request);
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+    }
+
+    if (admin.role !== 'super_admin') {
+      return NextResponse.json({ success: false, error: 'Hanya Super Admin yang bisa mengubah admin' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { id, action } = body;
+
+    if (!id || !action) {
+      return NextResponse.json({ success: false, error: 'ID dan action wajib diisi' }, { status: 400 });
+    }
+
+    if (action === 'unlock') {
+      const targetAdmin = await db.admin.findUnique({ where: { id } });
+      if (!targetAdmin) {
+        return NextResponse.json({ success: false, error: 'Admin tidak ditemukan' }, { status: 404 });
+      }
+
+      await db.admin.update({
+        where: { id },
+        data: { lockedUntil: null, loginAttempts: 0 },
+      });
+
+      await logAdminAction(admin.id, 'UNLOCK_ADMIN', `Unlocked admin: ${targetAdmin.username}`);
+
+      return NextResponse.json({ success: true, message: `Admin ${targetAdmin.username} berhasil di-unlock` });
+    }
+
+    return NextResponse.json({ success: false, error: 'Action tidak valid' }, { status: 400 });
+  } catch (error) {
+    console.error('Update admin error:', error);
+    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const admin = await getAdminFromRequest(request);
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+    }
+
+    if (admin.role !== 'super_admin') {
+      return NextResponse.json({ success: false, error: 'Hanya Super Admin yang bisa menghapus admin' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { id } = body;
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'ID admin wajib diisi' }, { status: 400 });
+    }
+
+    if (id === admin.id) {
+      return NextResponse.json({ success: false, error: 'Tidak bisa menghapus akun sendiri' }, { status: 400 });
+    }
+
+    const targetAdmin = await db.admin.findUnique({ where: { id } });
+    if (!targetAdmin) {
+      return NextResponse.json({ success: false, error: 'Admin tidak ditemukan' }, { status: 404 });
+    }
+
+    await db.admin.delete({ where: { id } });
+
+    await logAdminAction(admin.id, 'DELETE_ADMIN', `Deleted admin: ${targetAdmin.username} (${targetAdmin.email})`);
+
+    return NextResponse.json({ success: true, message: `Admin ${targetAdmin.username} berhasil dihapus` });
+  } catch (error) {
+    console.error('Delete admin error:', error);
+    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}

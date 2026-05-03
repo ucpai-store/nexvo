@@ -4,17 +4,20 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Shield, Key, UserPlus, ScrollText, Lock, Eye, EyeOff,
-  Loader2, ChevronRight, AlertTriangle, CheckCircle2,
-  Trash2, Users, Clock
+  Loader2, AlertTriangle, CheckCircle2,
+  Trash2, Users, Clock, Unlock
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { useAppStore } from '@/stores/app-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
+} from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import { formatNumber, timeAgo } from '@/lib/auth';
 
@@ -41,7 +44,6 @@ interface LogEntry {
 
 export default function AdminSettingsPage() {
   const { adminToken, admin } = useAuthStore();
-  const { navigate } = useAppStore();
   
   // Password change state
   const [oldPassword, setOldPassword] = useState('');
@@ -58,6 +60,10 @@ export default function AdminSettingsPage() {
   const [addPassword, setAddPassword] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
+
+  // Delete admin state
+  const [deleteTarget, setDeleteTarget] = useState<AdminInfo | null>(null);
+  const [deletingAdmin, setDeletingAdmin] = useState(false);
 
   // Data state
   const [admins, setAdmins] = useState<AdminInfo[]>([]);
@@ -119,7 +125,7 @@ export default function AdminSettingsPage() {
       });
       const data = await res.json();
       if (data.success) {
-        toast({ title: '✅ Berhasil', description: 'Password berhasil diubah' });
+        toast({ title: 'Berhasil', description: 'Password berhasil diubah' });
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -153,7 +159,7 @@ export default function AdminSettingsPage() {
       });
       const data = await res.json();
       if (data.success) {
-        toast({ title: '✅ Berhasil', description: `Admin ${addUsername} berhasil ditambahkan` });
+        toast({ title: 'Berhasil', description: `Admin ${addUsername} berhasil ditambahkan` });
         setAddUsername('');
         setAddEmail('');
         setAddName('');
@@ -170,6 +176,51 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const handleUnlockAdmin = async (targetAdmin: AdminInfo) => {
+    try {
+      const res = await fetch('/api/admin/auth/add-admin', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ id: targetAdmin.id, action: 'unlock' }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Berhasil', description: `Admin ${targetAdmin.username} berhasil di-unlock` });
+        fetchData();
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+    }
+  };
+
+  const handleDeleteAdmin = async () => {
+    if (!deleteTarget) return;
+    setDeletingAdmin(true);
+    try {
+      const res = await fetch('/api/admin/auth/add-admin', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ id: deleteTarget.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Berhasil', description: `Admin ${deleteTarget.username} berhasil dihapus` });
+        setDeleteTarget(null);
+        fetchData();
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setDeletingAdmin(false);
+    }
+  };
+
+  const isLocked = (a: AdminInfo) => a.lockedUntil && new Date(a.lockedUntil) > new Date();
+
   const getActionBadge = (action: string) => {
     switch (action) {
       case 'LOGIN_SUCCESS':
@@ -180,6 +231,10 @@ export default function AdminSettingsPage() {
         return <Badge className="bg-blue-400/10 text-blue-400 border-blue-400/20 text-[10px]">Password</Badge>;
       case 'ADD_ADMIN':
         return <Badge className="bg-purple-400/10 text-purple-400 border-purple-400/20 text-[10px]">Admin Baru</Badge>;
+      case 'DELETE_ADMIN':
+        return <Badge className="bg-red-400/10 text-red-400 border-red-400/20 text-[10px]">Hapus Admin</Badge>;
+      case 'UNLOCK_ADMIN':
+        return <Badge className="bg-emerald-400/10 text-emerald-400 border-emerald-400/20 text-[10px]">Unlock Admin</Badge>;
       default:
         return <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px]">{action}</Badge>;
     }
@@ -373,19 +428,68 @@ export default function AdminSettingsPage() {
                               {a.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                             </Badge>
                           </div>
-                          <p className="text-muted-foreground text-xs">{a.username} • {a.email}</p>
+                          <p className="text-muted-foreground text-xs">{a.username} &bull; {a.email}</p>
                           <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
                             <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{a.lastLogin ? timeAgo(new Date(a.lastLogin)) : 'Belum login'}</span>
-                            {a.lockedUntil && new Date(a.lockedUntil) > new Date() && (
+                            {isLocked(a) && (
                               <span className="text-red-400 flex items-center gap-1"><Lock className="w-3 h-3" />Terkunci</span>
                             )}
                           </div>
                         </div>
                       </div>
-                      <CheckCircle2 className={`w-5 h-5 ${a.lockedUntil && new Date(a.lockedUntil) > new Date() ? 'text-red-400' : 'text-emerald-400'}`} />
+                      <div className="flex items-center gap-2">
+                        {isLocked(a) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleUnlockAdmin(a)}
+                            className="h-8 rounded-lg border-emerald-400/30 text-emerald-400 hover:bg-emerald-400/10 text-xs gap-1"
+                          >
+                            <Unlock className="w-3.5 h-3.5" />
+                            Unlock
+                          </Button>
+                        )}
+                        {a.id !== admin?.id && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setDeleteTarget(a)}
+                            className="h-8 rounded-lg border-red-400/30 text-red-400 hover:bg-red-400/10 text-xs gap-1"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Hapus
+                          </Button>
+                        )}
+                        {!isLocked(a) && a.id === admin?.id && (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                        )}
+                      </div>
                     </motion.div>
                   ))}
                 </div>
+
+                {/* Delete Confirmation Dialog */}
+                <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+                  <AlertDialogContent className="glass-strong border-red-400/20">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="text-foreground">Hapus Admin</AlertDialogTitle>
+                      <AlertDialogDescription className="text-muted-foreground">
+                        Apakah Anda yakin ingin menghapus admin <span className="text-foreground font-medium">{deleteTarget?.name}</span> ({deleteTarget?.username})? Tindakan ini tidak dapat dibatalkan.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="rounded-xl" disabled={deletingAdmin}>Batal</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDeleteAdmin}
+                        disabled={deletingAdmin}
+                        className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
+                      >
+                        {deletingAdmin ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                        Hapus Admin
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </>
             )}
           </motion.div>

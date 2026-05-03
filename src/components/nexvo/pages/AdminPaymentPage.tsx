@@ -3,16 +3,14 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
-  CreditCard, Upload, Save, Loader2, QrCode,
-  Image as ImageIcon, Settings, CheckCircle2
+  Upload, Save, Loader2, QrCode,
+  Settings, CheckCircle2
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -75,19 +73,26 @@ export default function AdminPaymentPage() {
         { key: 'qris_image', value: qrisImage },
         { key: 'auto_payment', value: autoPayment.toString() },
       ];
-      for (const setting of settings) {
-        await fetch('/api/admin/settings', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${adminToken}`,
-          },
-          body: JSON.stringify(setting),
-        });
+      const results = await Promise.all(
+        settings.map((setting) =>
+          fetch('/api/admin/settings', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${adminToken}`,
+            },
+            body: JSON.stringify(setting),
+          }).then((r) => r.json())
+        )
+      );
+      const failed = results.filter((r) => !r.success);
+      if (failed.length > 0) {
+        toast({ title: 'Gagal menyimpan pengaturan', description: `${failed.length} pengaturan gagal disimpan`, variant: 'destructive' });
+      } else {
+        toast({ title: 'Pengaturan pembayaran disimpan' });
       }
-      toast({ title: 'Pengaturan pembayaran disimpan' });
     } catch {
-      toast({ title: 'Gagal menyimpan pengaturan', variant: 'destructive' });
+      toast({ title: 'Gagal menyimpan pengaturan', description: 'Kesalahan jaringan', variant: 'destructive' });
     } finally {
       setSaving(false);
     }

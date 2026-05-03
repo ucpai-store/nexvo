@@ -3,11 +3,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Database, Search, TrendingUp, StopCircle, Loader2,
-  Filter, CheckCircle2, XCircle
+  Database, Search, TrendingUp, Square, CheckCircle, Loader2,
+  ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatRupiah, timeAgo } from '@/lib/auth';
+import { formatRupiah } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -45,43 +45,67 @@ interface Purchase {
   product: { name: string; price: number };
 }
 
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 type StatusFilter = 'all' | 'active' | 'completed' | 'stopped';
+
+const PAGE_SIZE = 10;
 
 /* ═══════════════════════════════════════════
    ADMIN ASSET PAGE
    ═══════════════════════════════════════════ */
 export default function AdminAssetPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
   const [profitDialog, setProfitDialog] = useState<string | null>(null);
   const [profitAmount, setProfitAmount] = useState('');
   const [addingProfit, setAddingProfit] = useState(false);
+  const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({});
   const { adminToken } = useAuthStore();
   const { toast } = useToast();
 
-  const fetchPurchases = useCallback(() => {
+  const fetchPurchases = useCallback((page?: number) => {
     if (!adminToken) return;
-    fetch('/api/admin/asset?limit=100', { headers: { Authorization: `Bearer ${adminToken}` } })
+    setLoading(true);
+    const p = page ?? pagination.page;
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(p) });
+    if (statusFilter !== 'all') params.set('status', statusFilter);
+    fetch(`/api/admin/asset?${params.toString()}`, { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
-      .then((res) => res.success && setPurchases(res.data.purchases || []))
+      .then((res) => {
+        if (res.success) {
+          setPurchases(res.data.purchases || []);
+          setPagination(res.data.pagination || { page: p, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+        }
+      })
       .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken, toast]);
+  }, [adminToken, toast, statusFilter, pagination.page]);
 
   useEffect(() => {
-    fetchPurchases();
-  }, [fetchPurchases]);
+    fetchPurchases(1);
+  }, [adminToken, statusFilter, fetchPurchases]);
 
+  /* Client-side search filter on top of server-side data */
   const filtered = purchases.filter((p) => {
-    const matchStatus = statusFilter === 'all' || p.status === statusFilter;
-    const matchSearch = !search ||
-      p.user?.name?.toLowerCase().includes(search.toLowerCase()) ||
-      p.product?.name?.toLowerCase().includes(search.toLowerCase());
-    return matchStatus && matchSearch;
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      p.user?.name?.toLowerCase().includes(q) ||
+      p.product?.name?.toLowerCase().includes(q) ||
+      p.user?.userId?.toLowerCase().includes(q)
+    );
   });
 
+  /* ── Actions ── */
   const handleAddProfit = async () => {
     if (!profitDialog || !profitAmount || !adminToken) return;
     const amount = parseFloat(profitAmount);
@@ -93,10 +117,7 @@ export default function AdminAssetPage() {
     try {
       const res = await fetch('/api/admin/asset', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify({ purchaseId: profitDialog, profitEarned: amount, action: 'add-profit' }),
       });
       const data = await res.json();
@@ -119,6 +140,33 @@ export default function AdminAssetPage() {
     }
   };
 
+  const handleStatusAction = async (purchaseId: string, action: 'stop' | 'complete') => {
+    if (!adminToken) return;
+    setActionLoading((prev) => ({ ...prev, [purchaseId]: true }));
+    try {
+      const res = await fetch('/api/admin/asset', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ purchaseId, action }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const newStatus = action === 'stop' ? 'stopped' : 'completed';
+        toast({ title: action === 'stop' ? 'Aset berhasil dihentikan' : 'Aset berhasil diselesaikan' });
+        setPurchases((prev) =>
+          prev.map((p) => (p.id === purchaseId ? { ...p, status: newStatus } : p))
+        );
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Kesalahan Jaringan', variant: 'destructive' });
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [purchaseId]: false }));
+    }
+  };
+
+  /* ── Helpers ── */
   const statusConfig: Record<string, { color: string; bg: string; label: string }> = {
     active: { color: 'text-emerald-400', bg: 'bg-emerald-400/10', label: 'Aktif' },
     completed: { color: 'text-blue-400', bg: 'bg-blue-400/10', label: 'Selesai' },
@@ -132,9 +180,13 @@ export default function AdminAssetPage() {
     { key: 'stopped', label: 'Dihentikan' },
   ];
 
-  // Totals
   const totalValue = filtered.reduce((sum, p) => sum + p.totalPrice, 0);
   const totalProfit = filtered.reduce((sum, p) => sum + p.profitEarned, 0);
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > pagination.totalPages) return;
+    fetchPurchases(page);
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -146,7 +198,7 @@ export default function AdminAssetPage() {
       >
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gold-gradient">Kelola Aset</h1>
-          <p className="text-muted-foreground text-sm">{purchases.length} aset terdaftar</p>
+          <p className="text-muted-foreground text-sm">{pagination.total} aset terdaftar</p>
         </div>
         <div className="relative max-w-xs w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -196,7 +248,7 @@ export default function AdminAssetPage() {
         {filterTabs.map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setStatusFilter(tab.key)}
+            onClick={() => { setStatusFilter(tab.key); setSearch(''); }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
               statusFilter === tab.key
                 ? 'bg-[#D4AF37]/15 text-[#D4AF37] glow-gold'
@@ -240,6 +292,7 @@ export default function AdminAssetPage() {
                 <TableBody>
                   {filtered.map((purchase) => {
                     const sc = statusConfig[purchase.status] || statusConfig.active;
+                    const isLoading = actionLoading[purchase.id];
                     return (
                       <TableRow key={purchase.id} className="border-[#D4AF37]/5 hover:bg-white/[0.02]">
                         <TableCell>
@@ -255,14 +308,39 @@ export default function AdminAssetPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           {purchase.status === 'active' && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setProfitDialog(purchase.id)}
-                              className="rounded-xl border-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/10 h-7 text-xs"
-                            >
-                              <TrendingUp className="w-3 h-3 mr-1" /> Profit
-                            </Button>
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                onClick={() => setProfitDialog(purchase.id)}
+                                className="w-8 h-8 rounded-lg bg-[#D4AF37]/10 flex items-center justify-center hover:bg-[#D4AF37]/20 transition-colors"
+                                title="Tambah Profit"
+                              >
+                                <TrendingUp className="w-4 h-4 text-[#D4AF37]" />
+                              </button>
+                              <button
+                                onClick={() => handleStatusAction(purchase.id, 'stop')}
+                                disabled={isLoading}
+                                className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                                title="Hentikan Aset"
+                              >
+                                {isLoading ? (
+                                  <Loader2 className="w-4 h-4 text-red-400 animate-spin" />
+                                ) : (
+                                  <Square className="w-4 h-4 text-red-400" />
+                                )}
+                              </button>
+                              <button
+                                onClick={() => handleStatusAction(purchase.id, 'complete')}
+                                disabled={isLoading}
+                                className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                                title="Selesaikan Aset"
+                              >
+                                {isLoading ? (
+                                  <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
+                                ) : (
+                                  <CheckCircle className="w-4 h-4 text-emerald-400" />
+                                )}
+                              </button>
+                            </div>
                           )}
                         </TableCell>
                       </TableRow>
@@ -276,6 +354,7 @@ export default function AdminAssetPage() {
             <div className="lg:hidden space-y-3 p-4 max-h-[60vh] overflow-y-auto">
               {filtered.map((purchase) => {
                 const sc = statusConfig[purchase.status] || statusConfig.active;
+                const isLoading = actionLoading[purchase.id];
                 return (
                   <div key={purchase.id} className="glass rounded-xl p-4">
                     <div className="flex items-center justify-between mb-2">
@@ -285,7 +364,7 @@ export default function AdminAssetPage() {
                       </div>
                       <Badge className={`${sc.bg} ${sc.color} border-0 text-[10px]`}>{sc.label}</Badge>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-xs mb-2">
+                    <div className="grid grid-cols-3 gap-2 text-xs mb-3">
                       <div>
                         <span className="text-muted-foreground">Qty</span>
                         <p className="text-foreground font-medium">{purchase.quantity}</p>
@@ -300,14 +379,36 @@ export default function AdminAssetPage() {
                       </div>
                     </div>
                     {purchase.status === 'active' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setProfitDialog(purchase.id)}
-                        className="w-full rounded-xl border-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/10 h-8 text-xs"
-                      >
-                        <TrendingUp className="w-3 h-3 mr-1" /> Tambah Profit
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setProfitDialog(purchase.id)}
+                          className="flex-1 rounded-xl border-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/10 h-8 text-xs"
+                        >
+                          <TrendingUp className="w-3 h-3 mr-1" /> Profit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleStatusAction(purchase.id, 'stop')}
+                          disabled={isLoading}
+                          className="flex-1 rounded-xl border-red-400/30 text-red-400 hover:bg-red-500/10 h-8 text-xs"
+                        >
+                          {isLoading ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Square className="w-3 h-3 mr-1" />}
+                          Stop
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleStatusAction(purchase.id, 'complete')}
+                          disabled={isLoading}
+                          className="flex-1 rounded-xl border-emerald-400/30 text-emerald-400 hover:bg-emerald-500/10 h-8 text-xs"
+                        >
+                          {isLoading ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <CheckCircle className="w-3 h-3 mr-1" />}
+                          Selesai
+                        </Button>
+                      </div>
                     )}
                   </div>
                 );
@@ -321,6 +422,57 @@ export default function AdminAssetPage() {
           </div>
         )}
       </motion.div>
+
+      {/* Pagination */}
+      {pagination.totalPages > 1 && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="flex items-center justify-between mt-4 px-2"
+        >
+          <p className="text-muted-foreground text-xs">
+            Halaman {pagination.page} dari {pagination.totalPages} &middot; {pagination.total} total
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => goToPage(pagination.page - 1)}
+              disabled={pagination.page <= 1}
+              className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4 text-foreground" />
+            </button>
+            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
+              .filter((p) => p === 1 || p === pagination.totalPages || Math.abs(p - pagination.page) <= 1)
+              .map((p, idx, arr) => {
+                const prev = arr[idx - 1];
+                const showEllipsis = prev !== undefined && p - prev > 1;
+                return (
+                  <span key={p} className="flex items-center">
+                    {showEllipsis && <span className="text-muted-foreground/40 text-xs px-1">&hellip;</span>}
+                    <button
+                      onClick={() => goToPage(p)}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium transition-colors ${
+                        p === pagination.page
+                          ? 'bg-[#D4AF37]/15 text-[#D4AF37]'
+                          : 'glass text-foreground/60 hover:bg-white/5'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  </span>
+                );
+              })}
+            <button
+              onClick={() => goToPage(pagination.page + 1)}
+              disabled={pagination.page >= pagination.totalPages}
+              className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
+        </motion.div>
+      )}
 
       {/* Add Profit Dialog */}
       <Dialog open={!!profitDialog} onOpenChange={(open) => { if (!open) { setProfitDialog(null); setProfitAmount(''); } }}>

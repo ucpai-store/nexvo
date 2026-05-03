@@ -130,6 +130,28 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: true, data: updatedPurchase });
     }
 
+    if (action === 'stop') {
+      if (purchase.status !== 'active') {
+        return NextResponse.json({ success: false, error: 'Hanya aset aktif yang dapat dihentikan' }, { status: 400 });
+      }
+      const updated = await db.purchase.update({
+        where: { id: purchaseId },
+        data: { status: 'stopped' },
+      });
+      return NextResponse.json({ success: true, data: updated });
+    }
+
+    if (action === 'complete') {
+      if (purchase.status !== 'active') {
+        return NextResponse.json({ success: false, error: 'Hanya aset aktif yang dapat diselesaikan' }, { status: 400 });
+      }
+      const updated = await db.purchase.update({
+        where: { id: purchaseId },
+        data: { status: 'completed' },
+      });
+      return NextResponse.json({ success: true, data: updated });
+    }
+
     return NextResponse.json({ success: false, error: 'Action tidak valid' }, { status: 400 });
   } catch (error) {
     console.error('Update admin asset error:', error);

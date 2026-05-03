@@ -7,7 +7,7 @@ import {
   Loader2, Landmark, Clock
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatRupiah, timeAgo, maskWhatsApp } from '@/lib/auth';
+import { formatRupiah, timeAgo } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -60,6 +60,7 @@ export default function AdminWithdrawalsPage() {
   const [processing, setProcessing] = useState<Record<string, boolean>>({});
   const [rejectDialog, setRejectDialog] = useState<string | null>(null);
   const [rejectNote, setRejectNote] = useState('');
+  const [approveDialog, setApproveDialog] = useState<string | null>(null);
   const { adminToken } = useAuthStore();
   const { toast } = useToast();
 
@@ -190,7 +191,7 @@ export default function AdminWithdrawalsPage() {
         ) : filtered.length > 0 ? (
           <>
             {/* Desktop */}
-            <div className="hidden xl:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="border-[#D4AF37]/10 hover:bg-transparent">
@@ -232,7 +233,7 @@ export default function AdminWithdrawalsPage() {
                           {wd.status === 'pending' && (
                             <div className="flex items-center justify-end gap-1">
                               <button
-                                onClick={() => handleAction(wd.id, 'approved')}
+                                onClick={() => setApproveDialog(wd.id)}
                                 disabled={processing[wd.id]}
                                 className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
                                 title="Setujui"
@@ -262,7 +263,7 @@ export default function AdminWithdrawalsPage() {
             </div>
 
             {/* Mobile / Tablet */}
-            <div className="xl:hidden space-y-3 p-4">
+            <div className="lg:hidden space-y-3 p-4">
               {filtered.map((wd) => {
                 const sc = statusConfig[wd.status] || statusConfig.pending;
                 return (
@@ -297,7 +298,7 @@ export default function AdminWithdrawalsPage() {
                       {wd.status === 'pending' && (
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => handleAction(wd.id, 'approved')}
+                            onClick={() => setApproveDialog(wd.id)}
                             disabled={processing[wd.id]}
                             className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 disabled:opacity-50"
                           >
@@ -325,6 +326,49 @@ export default function AdminWithdrawalsPage() {
           </div>
         )}
       </motion.div>
+
+      {/* Approve Confirmation Dialog */}
+      <Dialog open={!!approveDialog} onOpenChange={() => setApproveDialog(null)}>
+        <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Setujui Withdrawal</DialogTitle>
+          </DialogHeader>
+          <div className="py-2">
+            <p className="text-muted-foreground text-sm">
+              Apakah Anda yakin ingin menyetujui withdrawal ini? Dana akan dikirim ke rekening pengguna.
+            </p>
+            {approveDialog && (() => {
+              const wd = withdrawals.find((w) => w.id === approveDialog);
+              if (!wd) return null;
+              return (
+                <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1 text-sm">
+                  <p className="text-foreground font-medium">{wd.user?.name || 'Unknown'}</p>
+                  <p className="text-muted-foreground">{wd.bankName} • {wd.accountNo}</p>
+                  <p className="text-emerald-400 font-semibold">{formatRupiah(wd.netAmount)}</p>
+                </div>
+              );
+            })()}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setApproveDialog(null)}
+              className="rounded-xl border-[#D4AF37]/20 text-foreground"
+            >
+              Batal
+            </Button>
+            <Button
+              onClick={() => {
+                if (approveDialog) handleAction(approveDialog, 'approved');
+                setApproveDialog(null);
+              }}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              Ya, Setujui
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Reject Dialog */}
       <Dialog open={!!rejectDialog} onOpenChange={() => { setRejectDialog(null); setRejectNote(''); }}>
