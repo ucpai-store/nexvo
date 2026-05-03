@@ -7,17 +7,19 @@ async function seed() {
   console.log('Seeding database...');
 
   // Create default admin
-  const existingAdmin = await prisma.admin.findUnique({ where: { username: 'admin' } });
+  const existingAdmin = await prisma.admin.findFirst();
   if (!existingAdmin) {
-    const hashedPassword = await bcrypt.hash('admin123', 10);
+    const hashedPassword = await bcrypt.hash('nexvo12$', 10);
     await prisma.admin.create({
       data: {
-        username: 'admin',
+        username: 'TKA1$NEK',
+        email: 'gsnsakti@gmail.com',
         password: hashedPassword,
-        name: 'Administrator',
+        name: 'Super Admin',
+        role: 'super_admin',
       },
     });
-    console.log('✅ Default admin created (username: admin, password: admin123)');
+    console.log('✅ Default admin created (username: TKA1$NEK, email: gsnsakti@gmail.com)');
   } else {
     console.log('⏭️ Admin already exists');
   }

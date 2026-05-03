@@ -11,7 +11,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, password } = body;
+    const { name, password, oldPassword } = body;
 
     const updateData: { name?: string; password?: string } = {};
 
@@ -22,6 +22,18 @@ export async function PUT(request: NextRequest) {
     if (password) {
       if (password.length < 6) {
         return NextResponse.json({ success: false, error: 'Password minimal 6 karakter' }, { status: 400 });
+      }
+      // Verify old password
+      if (!oldPassword) {
+        return NextResponse.json({ success: false, error: 'Password lama wajib diisi' }, { status: 400 });
+      }
+      const fullUser = await db.user.findUnique({ where: { id: user.id } });
+      if (!fullUser) {
+        return NextResponse.json({ success: false, error: 'User tidak ditemukan' }, { status: 404 });
+      }
+      const isValid = await bcrypt.compare(oldPassword, fullUser.password);
+      if (!isValid) {
+        return NextResponse.json({ success: false, error: 'Password lama salah' }, { status: 401 });
       }
       updateData.password = await bcrypt.hash(password, 8);
     }

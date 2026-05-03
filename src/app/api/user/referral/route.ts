@@ -32,22 +32,22 @@ export async function GET(request: NextRequest) {
     const totalBonus = referrals.reduce((sum, r) => sum + r.bonus, 0);
 
     const referredUsers = referrals.map((r) => ({
-      userId: r.referred.userId,
+      id: r.id,
       name: r.referred.name || r.referred.userId,
       whatsapp: maskWhatsApp(r.referred.whatsapp),
       bonus: r.bonus,
       level: r.level,
-      joinedAt: r.referred.createdAt,
+      createdAt: r.referred.createdAt,
     }));
 
     return NextResponse.json({
       success: true,
       data: {
         referralCode: user.referralCode,
-        totalReferrals,
+        referrals: referredUsers,
         totalBonus,
         referralBonus: parseFloat(referralBonus),
-        referredUsers,
+        totalReferrals,
       },
     });
   } catch (error) {

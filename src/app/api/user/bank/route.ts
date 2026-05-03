@@ -99,8 +99,18 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    // Try to get ID from body first, then from searchParams
+    let id: string | null = null;
+    try {
+      const body = await request.json();
+      id = body.id || null;
+    } catch {
+      // Body is not JSON, try searchParams
+    }
+    if (!id) {
+      const { searchParams } = new URL(request.url);
+      id = searchParams.get('id');
+    }
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID rekening wajib diisi' }, { status: 400 });
