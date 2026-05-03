@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
+import { writeFile, unlink } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import { getAdminFromRequest, logAdminAction } from '@/lib/auth';
@@ -37,6 +37,22 @@ export async function POST(request: NextRequest) {
     if (!existsSync(UPLOAD_DIR)) {
       const { mkdir } = await import('fs/promises');
       await mkdir(UPLOAD_DIR, { recursive: true });
+    }
+
+    // Get old logo and delete it
+    const oldSetting = await db.systemSettings.findUnique({
+      where: { key: 'site_logo' },
+    });
+    if (oldSetting?.value && oldSetting.value.startsWith('/uploads/')) {
+      const oldFilePath = path.join('/home/z/my-project', oldSetting.value);
+      if (existsSync(oldFilePath)) {
+        try {
+          await unlink(oldFilePath);
+        } catch (e) {
+          console.error('Failed to delete old logo:', e);
+          // Non-critical: continue even if delete fails
+        }
+      }
     }
 
     // Generate unique filename
