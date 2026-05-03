@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAdminFromRequest } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 
 export async function POST(request: NextRequest) {
   try {
+    // Require admin authentication for seeding
+    const admin = await getAdminFromRequest(request);
+    if (!admin) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized. Admin authentication required.' },
+        { status: 401 }
+      );
+    }
+
     // Seed admin with specific credentials
     const existingAdmin = await db.admin.findFirst();
     if (!existingAdmin) {
@@ -14,7 +24,7 @@ export async function POST(request: NextRequest) {
           email: 'gsnsakti@gmail.com',
           password: hashedPassword,
           name: 'Super Admin',
-          role: 'admin',
+          role: 'super_admin',
         },
       });
     }
@@ -99,9 +109,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ success: true, message: 'Database seeded successfully' });
+    return NextResponse.json({ success: true, data: { message: 'Database seeded successfully' } });
   } catch (error) {
     console.error('Seed error:', error);
-    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -4,11 +4,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   History, ArrowDownCircle, ArrowUpCircle, ShoppingBag,
-  TrendingUp, Clock, Filter
+  TrendingUp, Clock, Filter, AlertTriangle, RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
 
 interface Deposit {
   id: string;
@@ -105,6 +106,7 @@ export default function HistoryPage() {
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all');
 
   const fetchData = useCallback(async () => {
@@ -124,7 +126,7 @@ export default function HistoryPage() {
         setWithdrawals((withdrawData.data || []).map((w: Withdrawal) => ({ ...w, _type: 'withdraw' as const })));
       }
     } catch {
-      // Silent fail
+      setError('Gagal memuat riwayat transaksi. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -149,6 +151,12 @@ export default function HistoryPage() {
   const totalDeposit = deposits.filter((d) => d.status === 'success' || d.status === 'approved').reduce((acc, d) => acc + d.amount, 0);
   const totalWithdraw = withdrawals.filter((w) => w.status === 'success' || w.status === 'approved').reduce((acc, w) => acc + w.amount, 0);
 
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    fetchData();
+  };
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -159,6 +167,27 @@ export default function HistoryPage() {
               <div key={i} className="glass rounded-2xl p-4 h-16" />
             ))}
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="glass glow-gold rounded-2xl p-8 sm:p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-7 h-7 text-red-400" />
+          </div>
+          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <p className="text-muted-foreground text-sm mb-6">{error}</p>
+          <Button
+            onClick={retry}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );

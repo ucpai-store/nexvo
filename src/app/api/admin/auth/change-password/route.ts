@@ -39,7 +39,7 @@ export async function PUT(request: NextRequest) {
 
     await logAdminAction(admin.id, 'CHANGE_PASSWORD', 'Admin changed their password');
 
-    return NextResponse.json({ success: true, message: 'Password berhasil diubah' });
+    return NextResponse.json({ success: true, data: { message: 'Password berhasil diubah' } });
   } catch (error) {
     console.error('Change password error:', error);
     return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });

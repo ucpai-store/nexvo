@@ -132,7 +132,22 @@ export default function ProductDetailPage() {
     );
   }
 
-  if (!product) return null;
+  if (!product) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="glass rounded-3xl p-8 sm:p-12 text-center max-w-md mx-auto glow-gold animate-fade-in">
+          <div className="w-16 h-16 rounded-2xl bg-red-400/10 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-8 h-8 text-red-400" />
+          </div>
+          <h2 className="text-foreground text-xl font-semibold mb-2">Produk Tidak Ditemukan</h2>
+          <p className="text-muted-foreground text-sm mb-4">Produk yang Anda cari tidak tersedia atau telah dihapus.</p>
+          <Button onClick={() => navigate('products')} className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl">
+            Kembali ke Produk
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pb-6">

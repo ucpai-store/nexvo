@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowUpCircle, AlertTriangle, Clock, CheckCircle2,
-  XCircle, Landmark, Loader2, Info
+  XCircle, Landmark, Loader2, Info, RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAppStore } from '@/stores/app-store';
@@ -89,6 +89,7 @@ export default function WithdrawPage() {
   const [selectedBankId, setSelectedBankId] = useState('');
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -112,7 +113,7 @@ export default function WithdrawPage() {
       if (withdrawData.success) setWithdrawals(withdrawData.data || []);
       if (settingsData.success) setSettings(settingsData.data || {});
     } catch {
-      // Silent fail
+      setError('Gagal memuat data withdraw. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -178,12 +179,39 @@ export default function WithdrawPage() {
     return parseInt(num).toLocaleString('id-ID');
   };
 
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    fetchData();
+  };
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="animate-pulse space-y-4">
           <div className="glass rounded-2xl p-6 h-64" />
           <div className="glass rounded-2xl p-6 h-48" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="glass glow-gold rounded-2xl p-8 sm:p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-7 h-7 text-red-400" />
+          </div>
+          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <p className="text-muted-foreground text-sm mb-6">{error}</p>
+          <Button
+            onClick={retry}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );

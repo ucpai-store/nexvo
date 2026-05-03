@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   Wallet, TrendingUp, ArrowDownCircle, ArrowUpCircle,
   Crown, Shield, Clock, ChevronRight, RefreshCw,
-  ShoppingBag, Award, Zap
+  ShoppingBag, Award, Zap, AlertTriangle
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -62,6 +62,7 @@ export default function UserDashboard() {
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchUserData = useCallback(async () => {
     if (!token) return;
@@ -80,7 +81,7 @@ export default function UserDashboard() {
       if (depositData.success) setDeposits(depositData.data || []);
       if (withdrawData.success) setWithdrawals(withdrawData.data || []);
     } catch {
-      // Silent fail
+      setError('Gagal memuat data. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -115,6 +116,12 @@ export default function UserDashboard() {
     visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
   };
 
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    fetchUserData();
+  };
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -125,6 +132,27 @@ export default function UserDashboard() {
             <div className="glass rounded-2xl p-6 h-28" />
           </div>
           <div className="glass rounded-2xl p-6 h-40" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="glass glow-gold rounded-2xl p-8 sm:p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-7 h-7 text-red-400" />
+          </div>
+          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <p className="text-muted-foreground text-sm mb-6">{error}</p>
+          <Button
+            onClick={retry}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );

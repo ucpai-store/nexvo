@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     const apiKey = request.headers.get('x-api-key');
     if (!apiKey) {
       return NextResponse.json(
-        { success: false, message: 'API key is required in X-API-Key header' },
+        { success: false, error: 'API key is required in X-API-Key header' },
         { status: 401 }
       );
     }
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const isValid = await validateApiKey(apiKey);
     if (!isValid) {
       return NextResponse.json(
-        { success: false, message: 'Invalid or inactive API key' },
+        { success: false, error: 'Invalid or inactive API key' },
         { status: 401 }
       );
     }
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
 
     if (!whatsapp || typeof whatsapp !== 'string' || whatsapp.trim().length === 0) {
       return NextResponse.json(
-        { success: false, message: 'whatsapp number is required' },
+        { success: false, error: 'whatsapp number is required' },
         { status: 400 }
       );
     }
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     const user = await db.user.findUnique({ where: { whatsapp: whatsapp.trim() } });
     if (!user) {
       return NextResponse.json(
-        { success: false, message: 'User not found' },
+        { success: false, error: 'User not found' },
         { status: 404 }
       );
     }
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       data: { otpCode: otp, otpExpiry },
     });
 
-    // In production, send via WhatsApp. Here just return it.
+    // Return OTP - in production, this would be sent via WhatsApp
     return NextResponse.json({
       success: true,
       data: {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Send OTP error:', error);
     return NextResponse.json(
-      { success: false, message: 'Internal server error' },
+      { success: false, error: 'Internal server error' },
       { status: 500 }
     );
   }

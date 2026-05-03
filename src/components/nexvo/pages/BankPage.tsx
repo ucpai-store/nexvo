@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Landmark, Plus, Pencil, Trash2, Star, CheckCircle2,
-  Building2, User, Hash, Loader2
+  Building2, User, Hash, Loader2, AlertTriangle, RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ export default function BankPage() {
   const { token } = useAuthStore();
   const [banks, setBanks] = useState<Bank[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editingBank, setEditingBank] = useState<Bank | null>(null);
@@ -48,7 +49,7 @@ export default function BankPage() {
       const data = await res.json();
       if (data.success) setBanks(data.data || []);
     } catch {
-      // Silent fail
+      setError('Gagal memuat data rekening. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -141,6 +142,12 @@ export default function BankPage() {
     }
   };
 
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    fetchBanks();
+  };
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -148,6 +155,27 @@ export default function BankPage() {
           {[1, 2].map((i) => (
             <div key={i} className="glass rounded-2xl p-6 h-32" />
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="glass glow-gold rounded-2xl p-8 sm:p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-7 h-7 text-red-400" />
+          </div>
+          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <p className="text-muted-foreground text-sm mb-6">{error}</p>
+          <Button
+            onClick={retry}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );

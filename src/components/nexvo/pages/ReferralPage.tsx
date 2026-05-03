@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Users, Copy, Share2, Gift, Crown, ChevronRight,
-  CheckCircle2, UserPlus, TrendingUp, Award
+  CheckCircle2, UserPlus, TrendingUp, Award, AlertTriangle, RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah, maskWhatsApp } from '@/lib/auth';
@@ -28,6 +28,7 @@ export default function ReferralPage() {
   const { user, token } = useAuthStore();
   const [referralData, setReferralData] = useState<ReferralData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const fetchReferral = useCallback(async () => {
@@ -39,7 +40,7 @@ export default function ReferralPage() {
       const data = await res.json();
       if (data.success) setReferralData(data.data);
     } catch {
-      // Silent fail
+      setError('Gagal memuat data referral. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -90,6 +91,12 @@ export default function ReferralPage() {
     { level: 3, label: 'Level 3', desc: 'Undangan dari Level 2', bonus: '1%', color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
   ];
 
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    fetchReferral();
+  };
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -97,6 +104,27 @@ export default function ReferralPage() {
           <div className="glass rounded-2xl p-6 h-48" />
           <div className="glass rounded-2xl p-6 h-32" />
           <div className="glass rounded-2xl p-6 h-32" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="glass glow-gold rounded-2xl p-8 sm:p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-7 h-7 text-red-400" />
+          </div>
+          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <p className="text-muted-foreground text-sm mb-6">{error}</p>
+          <Button
+            onClick={retry}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );
@@ -128,7 +156,7 @@ export default function ReferralPage() {
 
           <div className="glass rounded-xl p-4 inline-flex items-center gap-3 mb-4">
             <span className="text-2xl sm:text-3xl font-bold text-gold-gradient tracking-wider font-mono">
-              {referralCode || 'LOADING'}
+              {referralCode || user?.referralCode || '-'}
             </span>
             <button
               onClick={handleCopy}
