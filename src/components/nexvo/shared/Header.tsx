@@ -92,6 +92,14 @@ export default function Header() {
                 </Button>
               ) : (
                 <>
+                  <button
+                    onClick={() => navigate('admin-login')}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#D4AF37]/5 transition-all text-xs font-medium"
+                    title="Admin Panel Login"
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    <span className="hidden lg:inline">Admin</span>
+                  </button>
                   <Button
                     variant="ghost"
                     onClick={() => navigate('login')}
@@ -190,6 +198,16 @@ export default function Header() {
                     </Button>
                   ) : (
                     <>
+                      <button
+                        onClick={() => {
+                          navigate('admin-login');
+                          setMobileMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[#D4AF37]/60 hover:text-[#D4AF37] hover:bg-[#D4AF37]/5 transition-all text-xs font-medium"
+                      >
+                        <Shield className="w-3.5 h-3.5" />
+                        Login Admin
+                      </button>
                       <Button
                         variant="outline"
                         onClick={() => {

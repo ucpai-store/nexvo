@@ -172,9 +172,10 @@ export default function LoginPage() {
             </p>
             <button
               onClick={() => navigate('admin-login')}
-              className="text-muted-foreground/60 text-xs hover:text-muted-foreground transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#D4AF37]/5 transition-all text-xs font-medium"
             >
-              Login Admin
+              <Shield className="w-3.5 h-3.5" />
+              Admin Panel
             </button>
           </div>
         </div>
