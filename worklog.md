@@ -179,3 +179,25 @@ Stage Summary:
 - All 9 logo references across 5 components now use dynamic logoUrl from Zustand site store
 - All img tags have onError fallback to /nexvo-logo-new.png
 - Site settings are fetched on app load and available globally via useSiteStore()
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix logo not changing when admin uploads new logo
+
+Work Log:
+- Diagnosed root cause: `fetchSettings()` was overwriting the new logo URL with stale/default data from the API
+- The `site_logo` key didn't exist in SystemSettings DB, so `fetchSettings()` always fell back to default logo
+- Seeded `site_logo` and `site_name` into SystemSettings database
+- Fixed site-store.ts: `setLogoUrl()` now always adds cache buster (`?t=timestamp`), `fetchSettings()` compares base URLs before overwriting
+- Fixed AdminAppearancePage.tsx: Removed the `fetchSettings()` call after upload (which was overwriting with stale data), now only uses `setLogoUrl()` which properly updates the global store
+- Added `key` prop to img tags for forced re-render when logo changes
+- Fixed server.sh: Added `NODE_OPTIONS="--max-old-space-size=1024"` to prevent Node.js OOM crashes
+- Fixed standalone server stability issue (was crashing due to memory limits)
+- Rebuilt and restarted server successfully
+
+Stage Summary:
+- Logo upload flow now works: Upload → API saves file + DB → setLogoUrl() updates store → all components re-render with new logo + cache buster
+- Old logo file is automatically deleted when new one is uploaded
+- Server is stable with 1024MB memory allocation
+- All lint checks pass

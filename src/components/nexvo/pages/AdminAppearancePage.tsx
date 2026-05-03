@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Upload, Image as ImageIcon, Save, RotateCcw, Check, AlertCircle, Loader2, Trash2 } from 'lucide-react';
+import { Upload, Image as ImageIcon, Save, RotateCcw, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
 import { Button } from '@/components/ui/button';
 
 export default function AdminAppearancePage() {
   const { adminToken } = useAuthStore();
-  const { logoUrl, fetchSettings, setLogoUrl } = useSiteStore();
+  const { logoUrl: storeLogoUrl, setLogoUrl } = useSiteStore();
   const [currentLogo, setCurrentLogo] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -31,12 +31,12 @@ export default function AdminAppearancePage() {
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          setCurrentLogo(data.data.url);
-          setLogoUrl(data.data.url);
+          const url = data.data.url + '?t=' + Date.now();
+          setCurrentLogo(url);
+          setLogoUrl(url);
         }
       }
     } catch {
-      // Use default
       setCurrentLogo('/nexvo-logo-new.png');
     } finally {
       setLoading(false);
@@ -47,14 +47,12 @@ export default function AdminAppearancePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
     if (!allowedTypes.includes(file.type)) {
       setMessage({ type: 'error', text: 'Tipe file tidak diizinkan. Gunakan JPG, PNG, GIF, WebP, atau SVG.' });
       return;
     }
 
-    // Validate file size (5MB)
     if (file.size > 5 * 1024 * 1024) {
       setMessage({ type: 'error', text: 'File terlalu besar. Maksimum 5MB.' });
       return;
@@ -63,7 +61,6 @@ export default function AdminAppearancePage() {
     setSelectedFile(file);
     setMessage(null);
 
-    // Create preview
     const reader = new FileReader();
     reader.onload = (ev) => {
       setPreviewUrl(ev.target?.result as string);
@@ -90,15 +87,14 @@ export default function AdminAppearancePage() {
       const data = await res.json();
 
       if (data.success) {
-        const newUrl = data.data.url + '?t=' + Date.now(); // cache bust
+        // Update logo with cache buster
+        const newUrl = data.data.url + '?t=' + Date.now();
         setCurrentLogo(newUrl);
+        // This updates the global store so ALL components see the new logo
         setLogoUrl(newUrl);
         setPreviewUrl(null);
         setSelectedFile(null);
         setMessage({ type: 'success', text: 'Logo website berhasil diperbarui!' });
-
-        // Refresh site settings globally
-        fetchSettings();
 
         // Reset file input
         if (fileInputRef.current) {
@@ -218,6 +214,7 @@ export default function AdminAppearancePage() {
             <h3 className="text-foreground text-sm font-medium mb-3">Logo Saat Ini</h3>
             <div className="glass-strong rounded-xl p-6 flex items-center justify-center min-h-[200px]">
               <img
+                key={currentLogo}
                 src={currentLogo}
                 alt="Current Logo"
                 className="max-h-32 max-w-full object-contain"
@@ -343,57 +340,25 @@ export default function AdminAppearancePage() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-          {/* Large */}
-          <div className="text-center">
-            <div className="glass-strong rounded-xl p-4 flex items-center justify-center h-24 mb-2">
-              <img
-                src={currentLogo}
-                alt="Large preview"
-                className="h-16 max-w-full object-contain"
-                onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }}
-              />
+          {[
+            { size: 'h-16', label: 'Besar (h-16)' },
+            { size: 'h-10', label: 'Sedang (h-10)' },
+            { size: 'h-8', label: 'Kecil (h-8)' },
+            { size: 'h-6', label: 'Mini (h-6)' },
+          ].map(({ size, label }) => (
+            <div key={size} className="text-center">
+              <div className="glass-strong rounded-xl p-4 flex items-center justify-center h-24 mb-2">
+                <img
+                  key={currentLogo + size}
+                  src={currentLogo}
+                  alt={label}
+                  className={`${size} max-w-full object-contain`}
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }}
+                />
+              </div>
+              <p className="text-muted-foreground text-xs">{label}</p>
             </div>
-            <p className="text-muted-foreground text-xs">Besar (h-16)</p>
-          </div>
-
-          {/* Medium */}
-          <div className="text-center">
-            <div className="glass-strong rounded-xl p-4 flex items-center justify-center h-24 mb-2">
-              <img
-                src={currentLogo}
-                alt="Medium preview"
-                className="h-10 max-w-full object-contain"
-                onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }}
-              />
-            </div>
-            <p className="text-muted-foreground text-xs">Sedang (h-10)</p>
-          </div>
-
-          {/* Small */}
-          <div className="text-center">
-            <div className="glass-strong rounded-xl p-4 flex items-center justify-center h-24 mb-2">
-              <img
-                src={currentLogo}
-                alt="Small preview"
-                className="h-8 max-w-full object-contain"
-                onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }}
-              />
-            </div>
-            <p className="text-muted-foreground text-xs">Kecil (h-8)</p>
-          </div>
-
-          {/* Mini */}
-          <div className="text-center">
-            <div className="glass-strong rounded-xl p-4 flex items-center justify-center h-24 mb-2">
-              <img
-                src={currentLogo}
-                alt="Mini preview"
-                className="h-6 max-w-full object-contain"
-                onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }}
-              />
-            </div>
-            <p className="text-muted-foreground text-xs">Mini (h-6)</p>
-          </div>
+          ))}
         </div>
       </motion.div>
     </div>
