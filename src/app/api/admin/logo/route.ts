@@ -5,7 +5,8 @@ import path from 'path';
 import { getAdminFromRequest, logAdminAction } from '@/lib/auth';
 import { db } from '@/lib/db';
 
-const UPLOAD_DIR = '/home/z/my-project/uploads';
+const PUBLIC_DIR = '/home/z/my-project/public';
+const STANDALONE_PUBLIC_DIR = '/home/z/my-project/.next/standalone/public';
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
 
@@ -33,25 +34,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Tipe file tidak diizinkan (hanya JPG, PNG, GIF, WebP, SVG)' }, { status: 400 });
     }
 
-    // Ensure upload directory exists
-    if (!existsSync(UPLOAD_DIR)) {
+    // Ensure public directory exists
+    if (!existsSync(PUBLIC_DIR)) {
       const { mkdir } = await import('fs/promises');
-      await mkdir(UPLOAD_DIR, { recursive: true });
+      await mkdir(PUBLIC_DIR, { recursive: true });
     }
 
-    // Get old logo and delete it
+    // Get old logo and delete old custom logo files from public dir
     const oldSetting = await db.systemSettings.findUnique({
       where: { key: 'site_logo' },
     });
-    if (oldSetting?.value) {
+    if (oldSetting?.value && oldSetting.value.startsWith('/site-logo-')) {
       const oldFilename = oldSetting.value.split('/').pop();
       if (oldFilename) {
-        const oldFilePath = path.join(UPLOAD_DIR, oldFilename);
-        if (existsSync(oldFilePath)) {
-          try {
-            await unlink(oldFilePath);
-          } catch {
-            // Non-critical: continue even if delete fails
+        // Delete from both public dirs
+        for (const dir of [PUBLIC_DIR, STANDALONE_PUBLIC_DIR]) {
+          const oldFilePath = path.join(dir, oldFilename);
+          if (existsSync(oldFilePath)) {
+            try { await unlink(oldFilePath); } catch { /* non-critical */ }
           }
         }
       }
@@ -60,17 +60,19 @@ export async function POST(request: NextRequest) {
     // Generate unique filename
     const ext = path.extname(file.name) || '.png';
     const filename = `site-logo-${Date.now()}${ext}`;
-    const filepath = path.join(UPLOAD_DIR, filename);
+    const logoUrl = `/${filename}`;
 
-    // Write file
+    // Write file to both public directories
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    await writeFile(filepath, buffer);
+
+    for (const dir of [PUBLIC_DIR, STANDALONE_PUBLIC_DIR]) {
+      if (existsSync(dir)) {
+        await writeFile(path.join(dir, filename), buffer);
+      }
+    }
 
     // Store the logo URL in SystemSettings
-    // The /api/logo route will serve this file dynamically
-    const logoUrl = `/uploads/${filename}`;
-
     await db.systemSettings.upsert({
       where: { key: 'site_logo' },
       update: { value: logoUrl },

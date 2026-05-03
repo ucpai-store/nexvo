@@ -6,14 +6,6 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
-  async rewrites() {
-    return [
-      {
-        source: "/uploads/:path*",
-        destination: "/api/upload?file=:path*",
-      },
-    ];
-  },
 };
 
 export default nextConfig;

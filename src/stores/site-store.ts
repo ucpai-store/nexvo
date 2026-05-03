@@ -17,12 +17,12 @@ interface SiteState {
  * - /uploads/xxx -> /api/upload?file=xxx (served by the upload API route)
  * - /xxx (public) -> /xxx (served as static file)
  */
-function logoPathToUrl(path: string): string {
-  if (path.startsWith('/uploads/')) {
-    const filename = path.replace('/uploads/', '');
+function logoPathToUrl(logoPath: string): string {
+  if (logoPath.startsWith('/uploads/')) {
+    const filename = logoPath.replace('/uploads/', '');
     return `/api/upload?file=${encodeURIComponent(filename)}`;
   }
-  return path;
+  return logoPath;
 }
 
 export const useSiteStore = create<SiteState>((set, get) => ({
