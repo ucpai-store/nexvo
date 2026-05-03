@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { title, subtitle, description, ctaText, ctaLink, image, order, isActive } = body;
 
-    if (!title || !image) {
-      return NextResponse.json({ success: false, error: 'Title dan image wajib diisi' }, { status: 400 });
+    if (!title) {
+      return NextResponse.json({ success: false, error: 'Title wajib diisi' }, { status: 400 });
     }
 
     const banner = await db.banner.create({

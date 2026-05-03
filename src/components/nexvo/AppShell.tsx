@@ -61,6 +61,7 @@ export default function AppShell() {
   // Admin pages - with route protection
   const isAdminPage = currentPage.startsWith('admin');
   if (isAdminPage) {
+    // If on admin-login AND already has token → redirect to dashboard
     if (currentPage === 'admin-login' && adminToken) {
       return (
         <div className="min-h-screen bg-[#070B14]">
@@ -73,6 +74,16 @@ export default function AppShell() {
       );
     }
 
+    // If on admin-login AND no token → show login page
+    if (currentPage === 'admin-login' && !adminToken) {
+      return (
+        <div className="min-h-screen bg-[#070B14]">
+          <AdminLoginPage />
+        </div>
+      );
+    }
+
+    // If on any other admin page AND no token → redirect to admin login
     if (currentPage !== 'admin-login' && !adminToken) {
       return (
         <div className="min-h-screen bg-[#070B14]">
@@ -81,6 +92,7 @@ export default function AppShell() {
       );
     }
 
+    // Authenticated admin pages
     const adminPages: Record<string, React.ReactNode> = {
       'admin-dashboard': <AdminDashboardPage />,
       'admin-users': <AdminUsersPage />,
@@ -100,11 +112,11 @@ export default function AppShell() {
 
     return (
       <div className="min-h-screen bg-[#070B14]">
-        {currentPage !== 'admin-login' && <AdminHeader />}
-        <main className={currentPage !== 'admin-login' ? 'lg:ml-[260px]' : ''}>
+        <AdminHeader />
+        <main className="lg:ml-[260px]">
           {adminPages[currentPage] || <PlaceholderPage title="404" icon={Shield} />}
         </main>
-        {currentPage !== 'admin-login' && <AIChatBubble />}
+        <AIChatBubble />
       </div>
     );
   }
