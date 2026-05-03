@@ -3,124 +3,193 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Settings, Save, Loader2, AlertTriangle, Info,
-  Clock, DollarSign, Users, Percent, Shield
+  Shield, Key, UserPlus, ScrollText, Lock, Eye, EyeOff,
+  Loader2, ChevronRight, AlertTriangle, CheckCircle2,
+  Trash2, Users, Clock
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
+import { useAppStore } from '@/stores/app-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { toast } from '@/hooks/use-toast';
+import { formatNumber, timeAgo } from '@/lib/auth';
 
-/* ───────── Settings Config ───────── */
-interface SettingField {
-  key: string;
-  label: string;
-  type: 'number' | 'text';
-  placeholder: string;
-  icon: React.ElementType;
-  group: string;
-  warning?: string;
-  suffix?: string;
+interface AdminInfo {
+  id: string;
+  username: string;
+  email: string;
+  name: string;
+  role: string;
+  lastLogin: string | null;
+  loginAttempts: number;
+  lockedUntil: string | null;
+  createdAt: string;
 }
 
-const settingFields: SettingField[] = [
-  { key: 'min_withdraw', label: 'Minimal Withdraw', type: 'number', placeholder: '50000', icon: DollarSign, group: 'Keuangan', suffix: 'Rp' },
-  { key: 'withdraw_fee', label: 'Fee Withdraw', type: 'number', placeholder: '5000', icon: DollarSign, group: 'Keuangan', suffix: 'Rp' },
-  { key: 'referral_bonus', label: 'Bonus Referral', type: 'number', placeholder: '25000', icon: Users, group: 'Keuangan', suffix: 'Rp' },
-  { key: 'cashback_percent', label: 'Persentase Cashback', type: 'number', placeholder: '5', icon: Percent, group: 'Keuangan', suffix: '%' },
-  { key: 'work_start_hour', label: 'Jam Mulai Kerja', type: 'number', placeholder: '8', icon: Clock, group: 'Operasional', suffix: 'WIB' },
-  { key: 'work_end_hour', label: 'Jam Selesai Kerja', type: 'number', placeholder: '22', icon: Clock, group: 'Operasional', suffix: 'WIB' },
-  { key: 'total_members', label: 'Total Member (display)', type: 'text', placeholder: '1250', icon: Users, group: 'Display' },
-  { key: 'total_transactions', label: 'Total Transaksi (display)', type: 'text', placeholder: '8500', icon: DollarSign, group: 'Display' },
-  { key: 'uptime', label: 'Uptime (display)', type: 'text', placeholder: '99.9', icon: Shield, group: 'Display', suffix: '%' },
-  { key: 'satisfaction', label: 'Kepuasan (display)', type: 'text', placeholder: '98', icon: Percent, group: 'Display', suffix: '%' },
-];
+interface LogEntry {
+  id: string;
+  action: string;
+  detail: string;
+  ip: string;
+  createdAt: string;
+  admin: { name: string; username: string };
+}
 
-/* ═══════════════════════════════════════════
-   ADMIN SETTINGS PAGE
-   ═══════════════════════════════════════════ */
 export default function AdminSettingsPage() {
-  const [settings, setSettings] = useState<Record<string, string>>({});
+  const { adminToken, admin } = useAuthStore();
+  const { navigate } = useAppStore();
+  
+  // Password change state
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showOldPass, setShowOldPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Add admin state
+  const [addUsername, setAddUsername] = useState('');
+  const [addEmail, setAddEmail] = useState('');
+  const [addName, setAddName] = useState('');
+  const [addPassword, setAddPassword] = useState('');
+  const [addingAdmin, setAddingAdmin] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+
+  // Data state
+  const [admins, setAdmins] = useState<AdminInfo[]>([]);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<Record<string, boolean>>({});
-  const [savingAll, setSavingAll] = useState(false);
-  const { adminToken } = useAuthStore();
-  const { toast } = useToast();
 
-  useEffect(() => {
+  const isSuperAdmin = admin?.role === 'super_admin';
+
+  const fetchData = async () => {
     if (!adminToken) return;
-    fetch('/api/admin/settings', { headers: { Authorization: `Bearer ${adminToken}` } })
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.success && res.data) {
-          const map: Record<string, string> = {};
-          (res.data as Record<string, string>[]).forEach((s) => { map[s.key] = s.value; });
-          setSettings(map);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [adminToken]);
-
-  const handleSaveOne = async (key: string) => {
-    setSaving((p) => ({ ...p, [key]: true }));
     try {
-      const res = await fetch('/api/admin/settings', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ key, value: settings[key] || '' }),
+      const res = await fetch('/api/admin/auth/me', {
+        headers: { Authorization: `Bearer ${adminToken}` },
       });
       const data = await res.json();
       if (data.success) {
-        toast({ title: `${settingFields.find((f) => f.key === key)?.label || key} disimpan` });
-      } else {
-        toast({ title: 'Gagal menyimpan', variant: 'destructive' });
+        setAdmins(data.data.admins || []);
       }
-    } catch {
-      toast({ title: 'Kesalahan Jaringan', variant: 'destructive' });
+
+      const logsRes = await fetch('/api/admin/auth/logs?limit=50', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const logsData = await logsRes.json();
+      if (logsData.success) {
+        setLogs(logsData.data || []);
+      }
+    } catch (error) {
+      console.error('Fetch error:', error);
     } finally {
-      setSaving((p) => ({ ...p, [key]: false }));
+      setLoading(false);
     }
   };
 
-  const handleSaveAll = async () => {
-    setSavingAll(true);
+  useEffect(() => {
+    fetchData();
+  }, [adminToken]);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      toast({ title: 'Error', description: 'Semua field wajib diisi', variant: 'destructive' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: 'Error', description: 'Password baru tidak cocok', variant: 'destructive' });
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast({ title: 'Error', description: 'Password baru minimal 6 karakter', variant: 'destructive' });
+      return;
+    }
+
+    setChangingPassword(true);
     try {
-      for (const [key, value] of Object.entries(settings)) {
-        await fetch('/api/admin/settings', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${adminToken}`,
-          },
-          body: JSON.stringify({ key, value }),
-        });
+      const res = await fetch('/api/admin/auth/change-password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: '✅ Berhasil', description: 'Password berhasil diubah' });
+        setOldPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
       }
-      toast({ title: 'Semua pengaturan disimpan' });
     } catch {
-      toast({ title: 'Gagal menyimpan beberapa pengaturan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
     } finally {
-      setSavingAll(false);
+      setChangingPassword(false);
     }
   };
 
-  const groups = [...new Set(settingFields.map((f) => f.group))];
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addUsername || !addEmail || !addName || !addPassword) {
+      toast({ title: 'Error', description: 'Semua field wajib diisi', variant: 'destructive' });
+      return;
+    }
+    if (addPassword.length < 6) {
+      toast({ title: 'Error', description: 'Password minimal 6 karakter', variant: 'destructive' });
+      return;
+    }
+
+    setAddingAdmin(true);
+    try {
+      const res = await fetch('/api/admin/auth/add-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ username: addUsername, email: addEmail, name: addName, password: addPassword }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: '✅ Berhasil', description: `Admin ${addUsername} berhasil ditambahkan` });
+        setAddUsername('');
+        setAddEmail('');
+        setAddName('');
+        setAddPassword('');
+        setAddDialogOpen(false);
+        fetchData();
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setAddingAdmin(false);
+    }
+  };
+
+  const getActionBadge = (action: string) => {
+    switch (action) {
+      case 'LOGIN_SUCCESS':
+        return <Badge className="bg-emerald-400/10 text-emerald-400 border-emerald-400/20 text-[10px]">Login</Badge>;
+      case 'LOGIN_FAILED':
+        return <Badge className="bg-red-400/10 text-red-400 border-red-400/20 text-[10px]">Gagal</Badge>;
+      case 'CHANGE_PASSWORD':
+        return <Badge className="bg-blue-400/10 text-blue-400 border-blue-400/20 text-[10px]">Password</Badge>;
+      case 'ADD_ADMIN':
+        return <Badge className="bg-purple-400/10 text-purple-400 border-purple-400/20 text-[10px]">Admin Baru</Badge>;
+      default:
+        return <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px]">{action}</Badge>;
+    }
+  };
 
   if (loading) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8">
-        <Skeleton className="h-10 w-64 mb-6" />
-        <div className="space-y-6 max-w-2xl">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 rounded-2xl" />
-          ))}
-        </div>
+      <div className="p-4 sm:p-6 lg:p-8 space-y-4">
+        <div className="h-10 w-48 bg-white/5 rounded-xl animate-pulse" />
+        <div className="h-64 bg-white/5 rounded-2xl animate-pulse" />
       </div>
     );
   }
@@ -128,119 +197,245 @@ export default function AdminSettingsPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6"
-      >
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gold-gradient">Pengaturan Sistem</h1>
-          <p className="text-muted-foreground text-sm">Kelola pengaturan dan konfigurasi sistem</p>
-        </div>
-        <Button
-          onClick={handleSaveAll}
-          disabled={savingAll}
-          className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
-        >
-          {savingAll ? (
-            <Loader2 className="w-4 h-4 animate-spin mr-2" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          Simpan Semua
-        </Button>
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gold-gradient">Keamanan & Pengaturan Admin</h1>
+        <p className="text-muted-foreground text-sm">Kelola keamanan, akun admin, dan log aktivitas</p>
       </motion.div>
 
-      <div className="max-w-2xl space-y-6">
-        {groups.map((group, gi) => (
-          <motion.div
-            key={group}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: gi * 0.1 }}
-            className="glass glow-gold rounded-2xl p-5 sm:p-6"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <Settings className="w-5 h-5 text-[#D4AF37]" />
-              <h3 className="text-foreground font-semibold">{group}</h3>
-            </div>
+      <Tabs defaultValue="password" className="space-y-6">
+        <TabsList className="bg-[#0F172A]/60 border border-[#D4AF37]/10 rounded-xl p-1">
+          <TabsTrigger value="password" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
+            <Key className="w-4 h-4 mr-2" />
+            Ganti Password
+          </TabsTrigger>
+          <TabsTrigger value="admins" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm" disabled={!isSuperAdmin}>
+            <Users className="w-4 h-4 mr-2" />
+            Daftar Admin
+          </TabsTrigger>
+          <TabsTrigger value="logs" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
+            <ScrollText className="w-4 h-4 mr-2" />
+            Log Aktivitas
+          </TabsTrigger>
+        </TabsList>
 
-            <div className="space-y-4">
-              {settingFields
-                .filter((f) => f.group === group)
-                .map((field) => (
-                  <div key={field.key}>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-[#D4AF37]/10 flex items-center justify-center shrink-0">
-                        <field.icon className="w-4 h-4 text-[#D4AF37]" />
-                      </div>
-                      <div className="flex-1">
-                        <Label className="text-muted-foreground text-xs mb-1 block">{field.label}</Label>
-                        <div className="flex items-center gap-2">
-                          <div className="relative flex-1">
-                            <Input
-                              type={field.type}
-                              value={settings[field.key] || ''}
-                              onChange={(e) =>
-                                setSettings((prev) => ({ ...prev, [field.key]: e.target.value }))
-                              }
-                              placeholder={field.placeholder}
-                              className="glass rounded-xl border-[#D4AF37]/20 bg-transparent text-foreground pr-12"
-                            />
-                            {field.suffix && (
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">
-                                {field.suffix}
-                              </span>
-                            )}
-                          </div>
-                          <Button
-                            size="sm"
-                            onClick={() => handleSaveOne(field.key)}
-                            disabled={saving[field.key]}
-                            className="rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 border-0 h-9 px-3"
-                          >
-                            {saving[field.key] ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Save className="w-3.5 h-3.5" />
-                            )}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                    {field.warning && (
-                      <div className="flex items-start gap-2 mt-2 ml-12">
-                        <AlertTriangle className="w-3.5 h-3.5 text-yellow-400 mt-0.5 shrink-0" />
-                        <p className="text-yellow-400/70 text-xs">{field.warning}</p>
-                      </div>
-                    )}
+        {/* Change Password Tab */}
+        <TabsContent value="password">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg">
+            <div className="glass glow-gold rounded-2xl p-6">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center">
+                  <Lock className="w-6 h-6 text-[#D4AF37]" />
+                </div>
+                <div>
+                  <h3 className="text-foreground font-semibold">Ganti Password</h3>
+                  <p className="text-muted-foreground text-xs">Ubah password akun admin Anda</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleChangePassword} className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-foreground text-sm">Password Lama</Label>
+                  <div className="relative">
+                    <Input
+                      type={showOldPass ? 'text' : 'password'}
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      placeholder="Masukkan password lama"
+                      className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl pr-10"
+                    />
+                    <button type="button" onClick={() => setShowOldPass(!showOldPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-[#D4AF37]">
+                      {showOldPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
-                ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-foreground text-sm">Password Baru</Label>
+                  <div className="relative">
+                    <Input
+                      type={showNewPass ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Masukkan password baru"
+                      className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl pr-10"
+                    />
+                    <button type="button" onClick={() => setShowNewPass(!showNewPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-[#D4AF37]">
+                      {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {newPassword && newPassword.length < 6 && (
+                    <p className="text-yellow-400 text-xs flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" />
+                      Password minimal 6 karakter
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-foreground text-sm">Konfirmasi Password Baru</Label>
+                  <Input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Ulangi password baru"
+                    className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl"
+                  />
+                  {confirmPassword && newPassword !== confirmPassword && (
+                    <p className="text-red-400 text-xs flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" />
+                      Password tidak cocok
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={changingPassword || !oldPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+                  className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all"
+                >
+                  {changingPassword ? (
+                    <><Loader2 className="w-4 h-4 animate-spin mr-2" />Menyimpan...</>
+                  ) : (
+                    <><Key className="w-4 h-4 mr-2" />Ubah Password</>
+                  )}
+                </Button>
+              </form>
             </div>
           </motion.div>
-        ))}
+        </TabsContent>
 
-        {/* Critical Warning */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: groups.length * 0.1 }}
-          className="glass rounded-2xl p-5 border border-yellow-500/20"
-        >
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-            <div>
-              <h4 className="text-yellow-400 font-semibold text-sm mb-1">Perhatian</h4>
-              <ul className="text-yellow-400/70 text-xs space-y-1">
-                <li>• Perubahan pengaturan keuangan akan langsung berlaku untuk transaksi baru</li>
-                <li>• Pengaturan &quot;display&quot; hanya mengubah tampilan di homepage, bukan data asli</li>
-                <li>• Fee withdraw yang terlalu tinggi dapat mengurangi minat pengguna</li>
-                <li>• Jam kerja mempengaruhi proses otomatis deposit dan withdrawal</li>
-              </ul>
+        {/* Admin List Tab */}
+        <TabsContent value="admins">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            {!isSuperAdmin ? (
+              <div className="glass rounded-2xl p-8 text-center">
+                <Shield className="w-12 h-12 text-red-400/50 mx-auto mb-3" />
+                <p className="text-muted-foreground">Hanya Super Admin yang bisa mengakses fitur ini</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-foreground font-semibold">Daftar Admin ({admins.length})</h3>
+                  <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90">
+                        <UserPlus className="w-4 h-4 mr-2" />
+                        Tambah Admin
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-md">
+                      <DialogHeader>
+                        <DialogTitle className="text-gold-gradient">Tambah Admin Baru</DialogTitle>
+                      </DialogHeader>
+                      <form onSubmit={handleAddAdmin} className="space-y-4 mt-4">
+                        <div className="space-y-2">
+                          <Label className="text-sm">Nama Lengkap</Label>
+                          <Input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="Nama admin" className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm">Username</Label>
+                          <Input value={addUsername} onChange={(e) => setAddUsername(e.target.value)} placeholder="Username login" className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm">Email</Label>
+                          <Input type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="Email admin" className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm">Password</Label>
+                          <Input type="password" value={addPassword} onChange={(e) => setAddPassword(e.target.value)} placeholder="Minimal 6 karakter" className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl" />
+                        </div>
+                        <Button type="submit" disabled={addingAdmin} className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl">
+                          {addingAdmin ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserPlus className="w-4 h-4 mr-2" />}
+                          Tambah Admin
+                        </Button>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+
+                <div className="space-y-3">
+                  {admins.map((a, i) => (
+                    <motion.div
+                      key={a.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                      className="glass rounded-2xl p-4 flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-gold-gradient flex items-center justify-center text-sm font-bold text-[#070B14]">
+                          {a.name.charAt(0)}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-foreground font-medium text-sm">{a.name}</p>
+                            <Badge className={`${a.role === 'super_admin' ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'bg-blue-400/10 text-blue-400'} text-[9px] border-0`}>
+                              {a.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+                            </Badge>
+                          </div>
+                          <p className="text-muted-foreground text-xs">{a.username} • {a.email}</p>
+                          <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
+                            <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{a.lastLogin ? timeAgo(new Date(a.lastLogin)) : 'Belum login'}</span>
+                            {a.lockedUntil && new Date(a.lockedUntil) > new Date() && (
+                              <span className="text-red-400 flex items-center gap-1"><Lock className="w-3 h-3" />Terkunci</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <CheckCircle2 className={`w-5 h-5 ${a.lockedUntil && new Date(a.lockedUntil) > new Date() ? 'text-red-400' : 'text-emerald-400'}`} />
+                    </motion.div>
+                  ))}
+                </div>
+              </>
+            )}
+          </motion.div>
+        </TabsContent>
+
+        {/* Logs Tab */}
+        <TabsContent value="logs">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-foreground font-semibold">Log Aktivitas Admin ({formatNumber(logs.length)})</h3>
+              <Button variant="outline" onClick={fetchData} className="rounded-xl border-[#D4AF37]/20 text-foreground hover:bg-white/5 text-xs">
+                Refresh
+              </Button>
             </div>
-          </div>
-        </motion.div>
-      </div>
+
+            <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+              {logs.map((log, i) => (
+                <motion.div
+                  key={log.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.02 }}
+                  className="glass rounded-xl p-3 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/10 flex items-center justify-center text-xs font-bold text-[#D4AF37]">
+                      {log.admin?.name?.charAt(0) || '?'}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-foreground text-xs font-medium">{log.admin?.name || 'Unknown'}</span>
+                        {getActionBadge(log.action)}
+                      </div>
+                      <p className="text-muted-foreground text-[11px] mt-0.5">{log.detail || log.action}</p>
+                    </div>
+                  </div>
+                  <span className="text-muted-foreground text-[10px] shrink-0 ml-3">{timeAgo(new Date(log.createdAt))}</span>
+                </motion.div>
+              ))}
+
+              {logs.length === 0 && (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <ScrollText className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-muted-foreground text-sm">Belum ada log aktivitas</p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

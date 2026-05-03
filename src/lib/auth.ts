@@ -7,6 +7,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'nexvo-secret-key-2024';
 export interface JWTPayload {
   userId: string;
   type: 'user' | 'admin';
+  role?: string;
 }
 
 export function signToken(payload: JWTPayload): string {
@@ -58,10 +59,20 @@ export async function getAdminFromRequest(request: NextRequest) {
   
   const admin = await db.admin.findUnique({
     where: { id: payload.userId },
-    select: { id: true, username: true, name: true },
+    select: { id: true, username: true, email: true, name: true, role: true, lastLogin: true },
   });
   
   return admin;
+}
+
+export async function logAdminAction(adminId: string, action: string, detail: string = '', ip: string = '') {
+  try {
+    await db.adminLog.create({
+      data: { adminId, action, detail, ip },
+    });
+  } catch (error) {
+    console.error('Failed to log admin action:', error);
+  }
 }
 
 export function generateUserId(): string {

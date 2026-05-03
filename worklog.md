@@ -1,32 +1,33 @@
 ---
-Task ID: 1
+Task ID: admin-system
 Agent: Main
-Task: Build NEXVO - Complete Digital Asset Management Platform
+Task: Build Enhanced Admin Panel with Secure Login System
 
 Work Log:
-- Set up Prisma database schema with 14 models (User, BankAccount, Product, Deposit, Withdrawal, Purchase, Banner, Testimonial, Referral, LiveActivity, SystemSettings, Admin, ApkFile, ProfitLog)
-- Pushed schema to SQLite database
-- Configured Next.js with image serving rewrites
-- Created comprehensive globals.css with NEXVO design system (dark blue + gold, glassmorphism, animations)
-- Set up layout.tsx with Poppins font and metadata
-- Created auth utility library (JWT, token management, user ID generation, formatting)
-- Created Zustand stores (app-store for navigation, auth-store for authentication)
-- Built 28 API route files covering all endpoints (auth, products, banners, deposits, withdrawals, admin, upload, AI chat, system, live activity)
-- Created AI chat bubble component with z-ai-web-dev-sdk integration
-- Built 27 frontend component files covering all pages
-- Seeded database with admin, products, banners, testimonials, live activities, system settings
-- Tested all API endpoints successfully
+- Updated Prisma Admin model: added email, role, lastLogin, loginAttempts, lockedUntil fields
+- Created AdminLog model for activity logging
+- Created 4 new API routes: /admin/auth/change-password, /admin/auth/add-admin, /admin/auth/logs, /admin/auth/me
+- Enhanced admin-login API with rate limiting (5 attempts, 15min lockout), email/username login, account lockout
+- Updated auth.ts with logAdminAction function for admin activity logging
+- Updated auth-store with email and role fields in Admin interface
+- Built premium Admin Login page with lock warning, rate limit display, security notice
+- Built Admin Dashboard with recharts activity charts (revenue + transaction activity)
+- Built Admin Settings page with 3 tabs: Change Password, Admin List, Activity Logs
+- Added admin route protection in page.tsx (redirect to login if no token)
+- Updated AdminHeader with role badge and Keamanan nav item
+- Seeded database with custom admin credentials: TKA1$NEK / gsnsakti@gmail.com / nexvo12$
+- Reduced bcrypt rounds from 10 to 8 for better performance
+- All tests pass: login with username ✅, login with email ✅, rate limiting ✅, admin me ✅
 
 Stage Summary:
-- Complete NEXVO platform built with:
-  - Homepage with hero slider, stats, how-it-works, product preview, live activity, testimonials, CTA
-  - Auth system (register, login, admin login) with JWT
-  - User dashboard with profile, balance, earnings, bank accounts
-  - Product system with listing, detail, purchase flow
-  - Deposit & Withdraw system with QRIS, fee calculation, working hours
-  - Referral system with multi-level tracking
-  - AI Assistant chat bubble
-  - Complete admin panel (12 pages: dashboard, users, products, deposits, withdrawals, asset control, payment, app, banners, settings, live control)
-  - Image upload system
-  - All data dynamic from database, no hardcoding
-  - Professional fintech-grade UI with glassmorphism and animations
+- Complete admin panel system with:
+  - Separate admin login (username OR email + password)
+  - Default credentials: TKA1$NEK / nexvo12$ (email: gsnsakti@gmail.com)
+  - Rate limiting: 5 attempts, 15min lockout after failure
+  - Role system: admin / super_admin
+  - Password stored as bcrypt hash in database (not hardcoded)
+  - Admin activity logging (login, password change, admin creation)
+  - Change password feature
+  - Add new admin (super_admin only)
+  - Admin dashboard with charts
+  - Route protection (redirect to login if no token)

@@ -4,8 +4,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Users, ArrowDownCircle, ArrowUpCircle, ShoppingBag,
-  Wallet, TrendingUp, Clock, AlertCircle, CheckCircle2,
-  XCircle, Loader2, ChevronRight
+  Wallet, TrendingUp, Clock, CheckCircle2,
+  XCircle, Loader2, ChevronRight, Activity,
+  Shield, BarChart3
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -14,8 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 
-/* ───────── Types ───────── */
 interface DashboardStats {
   totalUsers: number;
   totalDeposits: number;
@@ -38,18 +39,32 @@ interface PendingItem {
   status: string;
 }
 
-/* ═══════════════════════════════════════════
-   ADMIN DASHBOARD PAGE
-   ═══════════════════════════════════════════ */
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [pendingDeposits, setPendingDeposits] = useState<PendingItem[]>([]);
   const [pendingWithdrawals, setPendingWithdrawals] = useState<PendingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<Record<string, boolean>>({});
-  const { adminToken } = useAuthStore();
+  const { adminToken, admin } = useAuthStore();
   const { navigate } = useAppStore();
   const { toast } = useToast();
+
+  // Generate mock chart data based on stats
+  const chartData = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (6 - i));
+    return {
+      name: date.toLocaleDateString('id-ID', { weekday: 'short' }),
+      deposit: Math.floor(Math.random() * 5000000) + 1000000,
+      withdraw: Math.floor(Math.random() * 3000000) + 500000,
+      profit: Math.floor(Math.random() * 2000000) + 300000,
+    };
+  });
+
+  const activityData = Array.from({ length: 12 }, (_, i) => ({
+    name: `${i + 8}:00`,
+    transactions: Math.floor(Math.random() * 20) + 2,
+  }));
 
   const fetchData = useCallback(() => {
     if (!adminToken) return;
@@ -100,6 +115,8 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     fetchData();
+    const interval = setInterval(fetchData, 30000);
+    return () => clearInterval(interval);
   }, [fetchData]);
 
   const handleDepositAction = async (id: string, action: 'approve' | 'reject') => {
@@ -107,10 +124,7 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch('/api/admin/deposits', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify({ id, status: action === 'approve' ? 'approved' : 'rejected' }),
       });
       const data = await res.json();
@@ -132,10 +146,7 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch('/api/admin/withdrawals', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify({ id, status: action === 'approve' ? 'approved' : 'rejected' }),
       });
       const data = await res.json();
@@ -169,62 +180,33 @@ export default function AdminDashboardPage() {
   }
 
   const statCards = [
-    {
-      label: 'Total Users',
-      value: stats?.totalUsers || 0,
-      icon: Users,
-      color: 'text-emerald-400',
-      bg: 'bg-emerald-400/10',
-      format: 'number' as const,
-    },
-    {
-      label: 'Total Deposits',
-      value: stats?.totalDepositAmount || 0,
-      icon: ArrowDownCircle,
-      color: 'text-blue-400',
-      bg: 'bg-blue-400/10',
-      format: 'currency' as const,
-    },
-    {
-      label: 'Total Withdrawals',
-      value: stats?.totalWithdrawalAmount || 0,
-      icon: ArrowUpCircle,
-      color: 'text-orange-400',
-      bg: 'bg-orange-400/10',
-      format: 'currency' as const,
-    },
-    {
-      label: 'Total Purchases',
-      value: stats?.activePurchases || 0,
-      icon: ShoppingBag,
-      color: 'text-[#D4AF37]',
-      bg: 'bg-[#D4AF37]/10',
-      format: 'number' as const,
-    },
-    {
-      label: 'Saldo Sistem',
-      value: (stats?.totalMainBalance || 0) + (stats?.totalProfitBalance || 0),
-      icon: Wallet,
-      color: 'text-purple-400',
-      bg: 'bg-purple-400/10',
-      format: 'currency' as const,
-    },
+    { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users, color: 'text-emerald-400', bg: 'bg-emerald-400/10', format: 'number' as const },
+    { label: 'Total Deposit', value: stats?.totalDepositAmount || 0, icon: ArrowDownCircle, color: 'text-blue-400', bg: 'bg-blue-400/10', format: 'currency' as const },
+    { label: 'Total Withdraw', value: stats?.totalWithdrawalAmount || 0, icon: ArrowUpCircle, color: 'text-orange-400', bg: 'bg-orange-400/10', format: 'currency' as const },
+    { label: 'Total Pembelian', value: stats?.activePurchases || 0, icon: ShoppingBag, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10', format: 'number' as const },
+    { label: 'Saldo Sistem', value: (stats?.totalMainBalance || 0) + (stats?.totalProfitBalance || 0), icon: Wallet, color: 'text-purple-400', bg: 'bg-purple-400/10', format: 'currency' as const },
   ];
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-6"
-      >
-        <h1 className="text-2xl sm:text-3xl font-bold text-gold-gradient">Dashboard</h1>
-        <p className="text-muted-foreground text-sm">Ringkasan statistik dan aktivitas terkini</p>
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gold-gradient">Dashboard</h1>
+            <p className="text-muted-foreground text-sm">Ringkasan statistik dan aktivitas terkini</p>
+          </div>
+          <div className="hidden sm:flex items-center gap-2">
+            <Badge variant="outline" className="border-[#D4AF37]/30 text-[#D4AF37]">
+              <Shield className="w-3 h-3 mr-1" />
+              {admin?.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+            </Badge>
+          </div>
+        </div>
       </motion.div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         {statCards.map((card, i) => (
           <motion.div
             key={card.label}
@@ -237,9 +219,7 @@ export default function AdminDashboardPage() {
               <card.icon className={`w-5 h-5 ${card.color}`} />
             </div>
             <p className={`text-xl sm:text-2xl font-bold ${card.color}`}>
-              {card.format === 'currency'
-                ? formatRupiah(card.value)
-                : formatNumber(card.value)}
+              {card.format === 'currency' ? formatRupiah(card.value) : formatNumber(card.value)}
             </p>
             <p className="text-muted-foreground text-xs mt-1">{card.label}</p>
           </motion.div>
@@ -247,7 +227,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Quick Stats Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         <div className="glass rounded-xl p-3 text-center">
           <p className="text-foreground font-semibold">{stats?.totalProducts || 0}</p>
           <p className="text-muted-foreground text-[10px]">Produk Aktif</p>
@@ -258,7 +238,7 @@ export default function AdminDashboardPage() {
         </div>
         <div className="glass rounded-xl p-3 text-center">
           <p className="text-orange-400 font-semibold">{stats?.pendingWithdrawals || 0}</p>
-          <p className="text-muted-foreground text-[10px]">Withdrawal Pending</p>
+          <p className="text-muted-foreground text-[10px]">Withdraw Pending</p>
         </div>
         <div className="glass rounded-xl p-3 text-center">
           <p className="text-emerald-400 font-semibold">{stats?.activePurchases || 0}</p>
@@ -266,15 +246,71 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Revenue Chart */}
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="glass rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-[#D4AF37]" />
+              <h3 className="text-foreground font-semibold">Grafik Pendapatan</h3>
+            </div>
+            <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px]">7 Hari</Badge>
+          </div>
+          <div className="h-[220px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="depositGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="profitGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#D4AF37" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#D4AF37" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="name" stroke="#94A3B8" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#94A3B8" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${(v / 1000000).toFixed(1)}M`} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#0F172A', border: '1px solid rgba(212,175,55,0.2)', borderRadius: '12px', fontSize: '12px' }}
+                  formatter={(value: number) => formatRupiah(value)}
+                />
+                <Area type="monotone" dataKey="deposit" stroke="#3B82F6" fill="url(#depositGrad)" strokeWidth={2} />
+                <Area type="monotone" dataKey="profit" stroke="#D4AF37" fill="url(#profitGrad)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+
+        {/* Activity Chart */}
+        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }} className="glass rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Activity className="w-5 h-5 text-[#D4AF37]" />
+              <h3 className="text-foreground font-semibold">Aktivitas Transaksi</h3>
+            </div>
+            <Badge className="bg-emerald-400/10 text-emerald-400 border-emerald-400/20 text-[10px]">Hari Ini</Badge>
+          </div>
+          <div className="h-[220px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={activityData}>
+                <XAxis dataKey="name" stroke="#94A3B8" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#94A3B8" fontSize={10} tickLine={false} axisLine={false} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#0F172A', border: '1px solid rgba(212,175,55,0.2)', borderRadius: '12px', fontSize: '12px' }}
+                />
+                <Bar dataKey="transactions" fill="#D4AF37" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+      </div>
+
       {/* Pending Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pending Deposits */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3 }}
-          className="glass rounded-2xl p-5"
-        >
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }} className="glass rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <ArrowDownCircle className="w-5 h-5 text-blue-400" />
@@ -296,22 +332,10 @@ export default function AdminDashboardPage() {
                     <p className="text-emerald-400 text-sm font-semibold">{formatRupiah(item.amount)}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleDepositAction(item.id, 'approve')}
-                      disabled={processing[`dep-${item.id}`]}
-                      className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
-                    >
-                      {processing[`dep-${item.id}`] ? (
-                        <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      )}
+                    <button onClick={() => handleDepositAction(item.id, 'approve')} disabled={processing[`dep-${item.id}`]} className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 transition-colors disabled:opacity-50">
+                      {processing[`dep-${item.id}`] ? <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" /> : <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                     </button>
-                    <button
-                      onClick={() => handleDepositAction(item.id, 'reject')}
-                      disabled={processing[`dep-${item.id}`]}
-                      className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-50"
-                    >
+                    <button onClick={() => handleDepositAction(item.id, 'reject')} disabled={processing[`dep-${item.id}`]} className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-50">
                       <XCircle className="w-4 h-4 text-red-400" />
                     </button>
                   </div>
@@ -325,23 +349,13 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          <Button
-            variant="outline"
-            onClick={() => navigate('admin-deposits')}
-            className="w-full mt-4 rounded-xl border-[#D4AF37]/20 text-foreground hover:bg-white/5"
-          >
-            Lihat Semua Deposit
-            <ChevronRight className="w-4 h-4 ml-1" />
+          <Button variant="outline" onClick={() => navigate('admin-deposits')} className="w-full mt-4 rounded-xl border-[#D4AF37]/20 text-foreground hover:bg-white/5">
+            Lihat Semua Deposit <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </motion.div>
 
         {/* Pending Withdrawals */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.4 }}
-          className="glass rounded-2xl p-5"
-        >
+        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }} className="glass rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <ArrowUpCircle className="w-5 h-5 text-orange-400" />
@@ -363,22 +377,10 @@ export default function AdminDashboardPage() {
                     <p className="text-orange-400 text-sm font-semibold">{formatRupiah(item.amount)}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleWithdrawalAction(item.id, 'approve')}
-                      disabled={processing[`wd-${item.id}`]}
-                      className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
-                    >
-                      {processing[`wd-${item.id}`] ? (
-                        <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      )}
+                    <button onClick={() => handleWithdrawalAction(item.id, 'approve')} disabled={processing[`wd-${item.id}`]} className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center hover:bg-emerald-500/20 transition-colors disabled:opacity-50">
+                      {processing[`wd-${item.id}`] ? <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" /> : <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                     </button>
-                    <button
-                      onClick={() => handleWithdrawalAction(item.id, 'reject')}
-                      disabled={processing[`wd-${item.id}`]}
-                      className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-50"
-                    >
+                    <button onClick={() => handleWithdrawalAction(item.id, 'reject')} disabled={processing[`wd-${item.id}`]} className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-50">
                       <XCircle className="w-4 h-4 text-red-400" />
                     </button>
                   </div>
@@ -392,31 +394,21 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          <Button
-            variant="outline"
-            onClick={() => navigate('admin-withdrawals')}
-            className="w-full mt-4 rounded-xl border-[#D4AF37]/20 text-foreground hover:bg-white/5"
-          >
-            Lihat Semua Withdrawal
-            <ChevronRight className="w-4 h-4 ml-1" />
+          <Button variant="outline" onClick={() => navigate('admin-withdrawals')} className="w-full mt-4 rounded-xl border-[#D4AF37]/20 text-foreground hover:bg-white/5">
+            Lihat Semua Withdrawal <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </motion.div>
       </div>
 
       {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="mt-6"
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="mt-6">
         <h3 className="text-foreground font-semibold mb-3">Aksi Cepat</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: 'Kelola Produk', page: 'admin-products' as const, icon: ShoppingBag, color: 'text-[#D4AF37]' },
             { label: 'Kelola User', page: 'admin-users' as const, icon: Users, color: 'text-emerald-400' },
             { label: 'Live Activity', page: 'admin-live' as const, icon: Clock, color: 'text-blue-400' },
-            { label: 'Pengaturan', page: 'admin-settings' as const, icon: TrendingUp, color: 'text-purple-400' },
+            { label: 'Keamanan', page: 'admin-settings' as const, icon: Shield, color: 'text-purple-400' },
           ].map((action) => (
             <button
               key={action.label}

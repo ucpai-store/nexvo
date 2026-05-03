@@ -25,6 +25,7 @@ const adminNavItems: { label: string; page: Page; icon: React.ElementType; group
   { label: 'App', page: 'admin-app', icon: Smartphone, group: 'Sistem' },
   { label: 'Banners', page: 'admin-banners', icon: Image, group: 'Konten' },
   { label: 'Settings', page: 'admin-settings', icon: Settings, group: 'Konten' },
+  { label: 'Keamanan', page: 'admin-settings', icon: Shield, group: 'Keamanan' },
   { label: 'Live', page: 'admin-live', icon: Radio, group: 'Konten' },
 ];
 
@@ -120,7 +121,7 @@ export default function AdminHeader() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-foreground text-sm font-medium truncate">{admin?.name || 'Admin'}</p>
-                <p className="text-muted-foreground text-xs truncate">{admin?.username || 'admin'}</p>
+                <p className="text-muted-foreground text-xs truncate">{admin?.email || admin?.username || 'admin'}</p>
               </div>
             </div>
             <button
@@ -154,6 +155,10 @@ export default function AdminHeader() {
             <Badge variant="outline" className="text-[10px] border-[#D4AF37]/30 text-[#D4AF37]">
               <Radio className="w-3 h-3 mr-1" />
               System Online
+            </Badge>
+            <Badge className={`text-[10px] border-0 ${admin?.role === 'super_admin' ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'bg-blue-400/10 text-blue-400'}`}>
+              <Shield className="w-3 h-3 mr-1" />
+              {admin?.role === 'super_admin' ? 'Super Admin' : 'Admin'}
             </Badge>
           </div>
         </div>

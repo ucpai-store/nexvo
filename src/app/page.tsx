@@ -88,16 +88,39 @@ function PageRouter() {
     'admin-live': <AdminLivePage />,
   };
 
-  // Admin pages
+  // Admin pages - with route protection
   const isAdminPage = currentPage.startsWith('admin');
   if (isAdminPage) {
+    // If on admin-login page and already logged in as admin, redirect to dashboard
+    if (currentPage === 'admin-login' && adminToken) {
+      return (
+        <div className="min-h-screen bg-[#070B14]">
+          <AdminHeader />
+          <main className="lg:ml-[260px]">
+            <AdminDashboardPage />
+          </main>
+          <AIChatBubble />
+        </div>
+      );
+    }
+
+    // If trying to access protected admin page without token, show admin login
+    if (currentPage !== 'admin-login' && !adminToken) {
+      return (
+        <div className="min-h-screen bg-[#070B14]">
+          <AdminLoginPage />
+        </div>
+      );
+    }
+
+    // Admin is logged in, show admin layout
     return (
       <div className="min-h-screen bg-[#070B14]">
         {currentPage !== 'admin-login' && <AdminHeader />}
-        <main>
+        <main className={currentPage !== 'admin-login' ? 'lg:ml-[260px]' : ''}>
           {adminPages[currentPage] || <PlaceholderPage title="404" icon={Shield} />}
         </main>
-        <AIChatBubble />
+        {currentPage !== 'admin-login' && <AIChatBubble />}
       </div>
     );
   }

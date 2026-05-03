@@ -23,7 +23,7 @@ export async function PUT(request: NextRequest) {
       if (password.length < 6) {
         return NextResponse.json({ success: false, error: 'Password minimal 6 karakter' }, { status: 400 });
       }
-      updateData.password = await bcrypt.hash(password, 10);
+      updateData.password = await bcrypt.hash(password, 8);
     }
 
     if (Object.keys(updateData).length === 0) {

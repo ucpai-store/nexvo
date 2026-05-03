@@ -20,7 +20,10 @@ interface User {
 interface Admin {
   id: string;
   username: string;
+  email: string;
   name: string;
+  role: string;
+  lastLogin: string | null;
 }
 
 interface AuthState {

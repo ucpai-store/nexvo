@@ -172,11 +172,30 @@ model SystemSettings {
 }
 
 model Admin {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  email         String    @unique
+  password      String
+  name          String    @default("Admin")
+  role          String    @default("admin")
+  lastLogin     DateTime?
+  loginAttempts Int       @default(0)
+  lockedUntil   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  logs          AdminLog[]
+}
+
+model AdminLog {
   id        String   @id @default(cuid())
-  username  String   @unique
-  password  String
-  name      String   @default("Admin")
+  adminId   String
+  action    String
+  detail    String   @default("")
+  ip        String   @default("")
   createdAt DateTime @default(now())
+
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
 }
 
 model ApkFile {

@@ -4,14 +4,22 @@ import bcrypt from 'bcryptjs';
 
 export async function POST(request: NextRequest) {
   try {
+    // Seed admin with specific credentials
     const existingAdmin = await db.admin.findFirst();
     if (!existingAdmin) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
+      const hashedPassword = await bcrypt.hash('nexvo12$', 8);
       await db.admin.create({
-        data: { username: 'admin', password: hashedPassword, name: 'Super Admin' },
+        data: {
+          username: 'TKA1$NEK',
+          email: 'gsnsakti@gmail.com',
+          password: hashedPassword,
+          name: 'Super Admin',
+          role: 'admin',
+        },
       });
     }
 
+    // Seed system settings
     const settings = [
       { key: 'min_withdraw', value: '50000' },
       { key: 'withdraw_fee', value: '10' },
@@ -36,6 +44,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Seed products
     const existingProducts = await db.product.count();
     if (existingProducts === 0) {
       await db.product.createMany({
@@ -48,6 +57,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Seed banners
     const existingBanners = await db.banner.count();
     if (existingBanners === 0) {
       await db.banner.createMany({
@@ -61,6 +71,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Seed testimonials
     const existingTestimonials = await db.testimonial.count();
     if (existingTestimonials === 0) {
       await db.testimonial.createMany({
@@ -74,6 +85,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Seed live activities
     const existingActivities = await db.liveActivity.count();
     if (existingActivities === 0) {
       await db.liveActivity.createMany({
