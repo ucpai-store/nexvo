@@ -1,0 +1,35 @@
+import { create } from 'zustand';
+
+export type Page = 
+  | 'home' | 'login' | 'register' | 'otp'
+  | 'dashboard' | 'products' | 'product-detail' | 'deposit' | 'withdraw'
+  | 'bank' | 'history' | 'settings' | 'referral' | 'download'
+  | 'admin-login' | 'admin-dashboard' | 'admin-users' | 'admin-products'
+  | 'admin-deposits' | 'admin-withdrawals' | 'admin-asset' | 'admin-payment'
+  | 'admin-app' | 'admin-banners' | 'admin-settings' | 'admin-live';
+
+interface AppState {
+  currentPage: Page;
+  pageData: Record<string, unknown>;
+  sidebarOpen: boolean;
+  adminSidebarOpen: boolean;
+  
+  navigate: (page: Page, data?: Record<string, unknown>) => void;
+  setSidebarOpen: (open: boolean) => void;
+  setAdminSidebarOpen: (open: boolean) => void;
+}
+
+export const useAppStore = create<AppState>((set) => ({
+  currentPage: 'home',
+  pageData: {},
+  sidebarOpen: false,
+  adminSidebarOpen: false,
+  
+  navigate: (page, data = {}) => {
+    set({ currentPage: page, pageData: data, sidebarOpen: false, adminSidebarOpen: false });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  
+  setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  setAdminSidebarOpen: (open) => set({ adminSidebarOpen: open }),
+}));

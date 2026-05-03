@@ -1,0 +1,914 @@
+'use client';
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
+import {
+  Users, ArrowLeftRight, Clock, ThumbsUp,
+  ArrowDown, ArrowUp, ShoppingBag, Star,
+  ChevronRight, Shield, Smartphone, CreditCard,
+  Eye, TrendingUp, UserPlus, Sparkles,
+  Play, CheckCircle2
+} from 'lucide-react';
+import { useAppStore } from '@/stores/app-store';
+import { useAuthStore } from '@/stores/auth-store';
+import { formatRupiah, formatNumber, timeAgo, maskWhatsApp } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+
+/* ───────── Types ───────── */
+interface Banner {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  ctaText: string;
+  ctaLink: string;
+  image: string;
+  order: number;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  duration: number;
+  estimatedProfit: number;
+  quota: number;
+  quotaUsed: number;
+  description: string;
+  profitRate: number;
+  banner: string;
+}
+
+interface Activity {
+  id: string;
+  type: string;
+  userName: string;
+  amount: number;
+  productName: string | null;
+  isFake: boolean;
+  createdAt: string;
+}
+
+interface Testimonial {
+  id: string;
+  name: string;
+  rating: number;
+  comment: string;
+  avatar: string;
+}
+
+interface SystemSettings {
+  total_members: string;
+  total_transactions: string;
+  uptime: string;
+  satisfaction: string;
+}
+
+/* ───────── Animated Counter ───────── */
+function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
+  const [count, setCount] = useState(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const isInView = useInView(ref, { once: true });
+
+  useEffect(() => {
+    if (!isInView) return;
+    let start = 0;
+    const duration = 1500;
+    const startTime = Date.now();
+
+    const tick = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      start = Math.floor(eased * target);
+      setCount(start);
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, [isInView, target]);
+
+  return (
+    <span ref={ref}>
+      {formatNumber(count)}{suffix}
+    </span>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   HERO BANNER SLIDER
+   ═══════════════════════════════════════════ */
+function HeroBanner() {
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [current, setCurrent] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
+
+  useEffect(() => {
+    fetch('/api/banners')
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data?.length) {
+          setBanners(res.data);
+        } else {
+          // Fallback banners
+          setBanners([
+            {
+              id: '1',
+              title: 'Selamat Datang di NEXVO',
+              subtitle: 'Platform Manajemen Aset Digital #1',
+              description: 'Mulai investasi digital Anda bersama NEXVO dan dapatkan profit harian yang menarik.',
+              ctaText: 'Mulai Sekarang',
+              ctaLink: '/products',
+              image: '',
+              order: 1,
+            },
+            {
+              id: '2',
+              title: 'Bonus Referral Besar',
+              subtitle: 'Ajak Teman, Dapatkan Bonus',
+              description: 'Dapatkan bonus untuk setiap teman yang bergabung menggunakan kode referral Anda.',
+              ctaText: 'Lihat Detail',
+              ctaLink: '/referral',
+              image: '',
+              order: 2,
+            },
+          ]);
+        }
+      })
+      .catch(() => {
+        setBanners([
+          {
+            id: '1',
+            title: 'Selamat Datang di NEXVO',
+            subtitle: 'Platform Manajemen Aset Digital #1',
+            description: 'Mulai investasi digital Anda dan dapatkan profit harian menarik.',
+            ctaText: 'Mulai Sekarang',
+            ctaLink: '/products',
+            image: '',
+            order: 1,
+          },
+        ]);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Auto-slide
+  useEffect(() => {
+    if (banners.length <= 1) return;
+    const interval = setInterval(() => {
+      setCurrent((prev) => (prev + 1) % banners.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [banners.length]);
+
+  // Touch handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.changedTouches[0].screenX;
+  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    touchEndX.current = e.changedTouches[0].screenX;
+    const diff = touchStartX.current - touchEndX.current;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) setCurrent((p) => (p + 1) % banners.length);
+      else setCurrent((p) => (p - 1 + banners.length) % banners.length);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="relative h-[70vh] sm:h-[80vh] flex items-center justify-center bg-nexvo-gradient">
+        <div className="animate-pulse space-y-4 text-center px-4">
+          <div className="h-8 w-64 bg-white/10 rounded-2xl mx-auto" />
+          <div className="h-6 w-48 bg-white/5 rounded-xl mx-auto" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section id="hero" className="relative h-[70vh] sm:h-[85vh] overflow-hidden">
+      {/* Background */}
+      <div className="absolute inset-0 bg-nexvo-gradient">
+        {/* Decorative patterns */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-[#D4AF37] blur-[120px]" />
+          <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-[#1E3A5F] blur-[150px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-[#D4AF37]/10" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full border border-[#D4AF37]/5" />
+        </div>
+      </div>
+
+      {/* Slider */}
+      <div
+        className="relative h-full"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={current}
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -50 }}
+            transition={{ duration: 0.5 }}
+            className="absolute inset-0 flex items-center"
+          >
+            {banners[current] && (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                <div className="max-w-2xl">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                    className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4 sm:mb-6"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {banners[current].subtitle}
+                  </motion.div>
+                  <motion.h1
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3 }}
+                    className="text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-4 sm:mb-6"
+                  >
+                    <span className="text-gold-gradient">{banners[current].title}</span>
+                  </motion.h1>
+                  <motion.p
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                    className="text-foreground/70 text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 max-w-lg"
+                  >
+                    {banners[current].description}
+                  </motion.p>
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5 }}
+                    className="flex flex-wrap gap-3"
+                  >
+                    <Button
+                      onClick={() => {
+                        const { navigate } = useAppStore.getState();
+                        navigate('register');
+                      }}
+                      className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold-strong px-6 sm:px-8 h-12 sm:h-14 text-sm sm:text-base"
+                    >
+                      {banners[current].ctaText || 'Mulai Sekarang'}
+                      <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 ml-1" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="rounded-2xl border-[#D4AF37]/30 text-foreground hover:bg-white/5 px-6 sm:px-8 h-12 sm:h-14 text-sm sm:text-base"
+                    >
+                      <Play className="w-4 h-4 mr-2" />
+                      Lihat Produk
+                    </Button>
+                  </motion.div>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Dot indicators */}
+        {banners.length > 1 && (
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2">
+            {banners.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrent(i)}
+                className={`transition-all duration-300 rounded-full ${
+                  i === current
+                    ? 'w-8 h-2.5 bg-gold-gradient'
+                    : 'w-2.5 h-2.5 bg-white/20 hover:bg-white/40'
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom gradient fade */}
+      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#070B14] to-transparent" />
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STATISTICS SECTION
+   ═══════════════════════════════════════════ */
+function StatisticsSection() {
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+
+  useEffect(() => {
+    fetch('/api/system')
+      .then((r) => r.json())
+      .then((res) => res.success && setSettings(res.data))
+      .catch(() => {});
+  }, []);
+
+  const stats = [
+    {
+      icon: Users,
+      label: 'Total Member',
+      value: settings ? parseInt(settings.total_members) || 1250 : 1250,
+      suffix: '+',
+      color: 'text-emerald-400',
+      bg: 'bg-emerald-400/10',
+    },
+    {
+      icon: ArrowLeftRight,
+      label: 'Total Transaksi',
+      value: settings ? parseInt(settings.total_transactions) || 8500 : 8500,
+      suffix: '+',
+      color: 'text-blue-400',
+      bg: 'bg-blue-400/10',
+    },
+    {
+      icon: Clock,
+      label: 'Uptime',
+      value: settings ? parseFloat(settings.uptime) || 99.9 : 99.9,
+      suffix: '%',
+      color: 'text-[#D4AF37]',
+      bg: 'bg-[#D4AF37]/10',
+    },
+    {
+      icon: ThumbsUp,
+      label: 'Kepuasan',
+      value: settings ? parseFloat(settings.satisfaction) || 98 : 98,
+      suffix: '%',
+      color: 'text-purple-400',
+      bg: 'bg-purple-400/10',
+    },
+  ];
+
+  return (
+    <section className="relative py-16 sm:py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {stats.map((stat, i) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className="glass glow-gold rounded-2xl p-5 sm:p-6 text-center group hover:glow-gold-strong transition-all"
+            >
+              <div className={`inline-flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${stat.bg} mb-3 sm:mb-4 group-hover:scale-110 transition-transform`}>
+                <stat.icon className={`w-6 h-6 sm:w-7 sm:h-7 ${stat.color}`} />
+              </div>
+              <div className="text-2xl sm:text-3xl font-bold text-foreground mb-1">
+                <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+              </div>
+              <div className="text-muted-foreground text-xs sm:text-sm">{stat.label}</div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   HOW IT WORKS (Cara Kerja)
+   ═══════════════════════════════════════════ */
+function HowItWorks() {
+  const steps = [
+    { icon: UserPlus, title: 'Daftar', desc: 'Buat akun NEXVO dengan data valid' },
+    { icon: Smartphone, title: 'Verifikasi OTP', desc: 'Verifikasi nomor WhatsApp Anda' },
+    { icon: CreditCard, title: 'Deposit', desc: 'Top up saldo melalui transfer bank' },
+    { icon: ShoppingBag, title: 'Pilih Produk', desc: 'Pilih paket investasi yang sesuai' },
+    { icon: TrendingUp, title: 'Monitoring', desc: 'Pantau profit harian secara real-time' },
+  ];
+
+  return (
+    <section id="how-it-works" className="relative py-16 sm:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12 sm:mb-16"
+        >
+          <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
+            <Eye className="w-3.5 h-3.5" />
+            Cara Kerja
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-bold mb-3">
+            <span className="text-gold-gradient">5 Langkah Mudah</span>
+          </h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
+            Mulai perjalanan investasi digital Anda dalam hitungan menit
+          </p>
+        </motion.div>
+
+        {/* Steps */}
+        <div className="relative">
+          {/* Desktop connecting line */}
+          <div className="hidden lg:block absolute top-[52px] left-[10%] right-[10%] h-0.5 bg-gradient-to-r from-transparent via-[#D4AF37]/30 to-transparent" />
+
+          <div className="flex flex-col lg:flex-row items-center gap-6 lg:gap-4">
+            {steps.map((step, i) => (
+              <motion.div
+                key={step.title}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.12 }}
+                className="flex-1 w-full"
+              >
+                <div className="glass glow-gold rounded-2xl p-6 sm:p-8 text-center relative group hover:glow-gold-strong transition-all">
+                  {/* Step number */}
+                  <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-gold-gradient flex items-center justify-center text-xs font-bold text-[#070B14] glow-gold">
+                    {i + 1}
+                  </div>
+                  {/* Icon */}
+                  <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#D4AF37]/10 mb-4 group-hover:scale-110 transition-transform">
+                    <step.icon className="w-7 h-7 sm:w-8 sm:h-8 text-[#D4AF37]" />
+                  </div>
+                  <h3 className="text-foreground font-semibold text-base sm:text-lg mb-2">{step.title}</h3>
+                  <p className="text-muted-foreground text-xs sm:text-sm">{step.desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   PRODUCT PREVIEW
+   ═══════════════════════════════════════════ */
+function ProductPreview() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const { navigate } = useAppStore();
+
+  useEffect(() => {
+    fetch('/api/products')
+      .then((r) => r.json())
+      .then((res) => res.success && setProducts(res.data))
+      .catch(() => {});
+  }, []);
+
+  const displayProducts = products.slice(0, 4);
+
+  return (
+    <section id="products" className="relative py-16 sm:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12 sm:mb-16"
+        >
+          <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
+            <Sparkles className="w-3.5 h-3.5" />
+            Produk Unggulan
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-bold mb-3">
+            <span className="text-gold-gradient">Pilih Paket Investasi</span>
+          </h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
+            Pilih paket yang sesuai dengan kemampuan dan tujuan investasi Anda
+          </p>
+        </motion.div>
+
+        {/* Products Grid / Horizontal Scroll */}
+        {displayProducts.length > 0 ? (
+          <>
+            {/* Mobile: horizontal scroll */}
+            <div className="flex lg:hidden gap-4 overflow-x-auto no-scrollbar pb-4 snap-x snap-mandatory -mx-4 px-4">
+              {displayProducts.map((product, i) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                  className="min-w-[280px] max-w-[300px] snap-start"
+                >
+                  <ProductCard product={product} navigate={navigate} />
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Desktop: grid */}
+            <div className="hidden lg:grid grid-cols-2 xl:grid-cols-4 gap-6">
+              {displayProducts.map((product, i) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                >
+                  <ProductCard product={product} navigate={navigate} />
+                </motion.div>
+              ))}
+            </div>
+
+            {/* View all */}
+            <div className="text-center mt-8 sm:mt-10">
+              <Button
+                variant="outline"
+                onClick={() => navigate('products')}
+                className="rounded-2xl border-[#D4AF37]/30 text-foreground hover:bg-white/5"
+              >
+                Lihat Semua Produk
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="glass rounded-2xl p-8 sm:p-12 text-center">
+            <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">Belum ada produk tersedia</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProductCard({ product, navigate }: { product: Product; navigate: (page: any, data?: any) => void }) {
+  const quotaPercent = product.quota > 0 ? Math.round((product.quotaUsed / product.quota) * 100) : 0;
+  const remaining = product.quota - product.quotaUsed;
+
+  return (
+    <div className="glass glow-gold rounded-2xl overflow-hidden group hover:glow-gold-strong transition-all h-full flex flex-col">
+      {/* Card header gradient */}
+      <div className="bg-card-gradient p-5 sm:p-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-[#D4AF37]/5 blur-2xl" />
+        <div className="flex items-start justify-between mb-3">
+          <h3 className="text-foreground font-semibold text-base sm:text-lg">{product.name}</h3>
+          <span className="text-xs font-medium text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded-full">
+            {product.profitRate}% / {product.duration}h
+          </span>
+        </div>
+        <div className="text-2xl sm:text-3xl font-bold text-gold-gradient mb-1">
+          {formatRupiah(product.price)}
+        </div>
+        <div className="text-muted-foreground text-xs sm:text-sm">
+          Est. profit: <span className="text-emerald-400 font-medium">{formatRupiah(product.estimatedProfit)}</span>
+        </div>
+      </div>
+
+      {/* Card body */}
+      <div className="p-5 sm:p-6 flex-1 flex flex-col">
+        {/* Duration */}
+        <div className="flex items-center justify-between text-sm mb-4">
+          <span className="text-muted-foreground">Durasi</span>
+          <span className="text-foreground font-medium">{product.duration} Hari</span>
+        </div>
+
+        {/* Quota bar */}
+        <div className="mb-5">
+          <div className="flex items-center justify-between text-xs mb-1.5">
+            <span className="text-muted-foreground">Kuota Terisi</span>
+            <span className="text-foreground font-medium">{quotaPercent}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              whileInView={{ width: `${quotaPercent}%` }}
+              viewport={{ once: true }}
+              transition={{ duration: 1, delay: 0.3 }}
+              className="h-full rounded-full bg-gold-gradient"
+            />
+          </div>
+          <div className="flex items-center justify-between text-xs mt-1.5">
+            <span className="text-muted-foreground">Tersisa: {remaining}</span>
+            <span className="text-muted-foreground">{product.quotaUsed}/{product.quota}</span>
+          </div>
+        </div>
+
+        {/* CTA */}
+        <Button
+          onClick={() => navigate('product-detail', { productId: product.id })}
+          className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all mt-auto"
+        >
+          Lihat Detail
+          <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   LIVE ACTIVITY
+   ═══════════════════════════════════════════ */
+function LiveActivity() {
+  const [activities, setActivities] = useState<Activity[]>([]);
+
+  const fetchActivities = useCallback(() => {
+    fetch('/api/live')
+      .then((r) => r.json())
+      .then((res) => res.success && setActivities(res.data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchActivities();
+    const interval = setInterval(fetchActivities, 5000);
+    return () => clearInterval(interval);
+  }, [fetchActivities]);
+
+  const getTypeConfig = (type: string) => {
+    switch (type) {
+      case 'deposit':
+        return { icon: ArrowDown, color: 'text-emerald-400', bg: 'bg-emerald-400/10', label: 'Deposit' };
+      case 'withdraw':
+        return { icon: ArrowUp, color: 'text-blue-400', bg: 'bg-blue-400/10', label: 'Withdraw' };
+      case 'purchase':
+        return { icon: ShoppingBag, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10', label: 'Purchase' };
+      default:
+        return { icon: ArrowDown, color: 'text-emerald-400', bg: 'bg-emerald-400/10', label: type };
+    }
+  };
+
+  return (
+    <section id="live" className="relative py-16 sm:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12 sm:mb-16"
+        >
+          <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            Aktivitas Live
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-bold mb-3">
+            <span className="text-gold-gradient">Transaksi Terkini</span>
+          </h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
+            Pantau aktivitas terbaru dari seluruh pengguna NEXVO secara real-time
+          </p>
+        </motion.div>
+
+        {activities.length > 0 ? (
+          <div className="max-w-2xl mx-auto space-y-3 max-h-96 overflow-y-auto pr-1">
+            {activities.map((activity, i) => {
+              const config = getTypeConfig(activity.type);
+              return (
+                <motion.div
+                  key={activity.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.03 }}
+                  className="glass rounded-2xl p-4 flex items-center gap-4 hover:glow-gold transition-all"
+                >
+                  <div className={`w-10 h-10 rounded-xl ${config.bg} flex items-center justify-center shrink-0`}>
+                    <config.icon className={`w-5 h-5 ${config.color}`} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-foreground font-medium text-sm truncate">
+                        {maskWhatsApp(activity.userName)}
+                      </span>
+                      <span className={`text-xs font-medium ${config.color} px-2 py-0.5 rounded-full ${config.bg}`}>
+                        {config.label}
+                      </span>
+                    </div>
+                    {activity.productName && (
+                      <p className="text-muted-foreground text-xs truncate">{activity.productName}</p>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className={`font-semibold text-sm ${config.color}`}>
+                      {formatRupiah(activity.amount)}
+                    </div>
+                    <div className="text-muted-foreground text-xs">
+                      {timeAgo(new Date(activity.createdAt))}
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="glass rounded-2xl p-8 text-center max-w-md mx-auto">
+            <Clock className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground text-sm">Belum ada aktivitas terbaru</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   TESTIMONIALS
+   ═══════════════════════════════════════════ */
+function Testimonials() {
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+
+  useEffect(() => {
+    fetch('/api/testimonials')
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data?.length) {
+          setTestimonials(res.data);
+        } else {
+          // Fallback testimonials
+          setTestimonials([
+            { id: '1', name: 'Ahmad Rizki', rating: 5, comment: 'Platform yang sangat transparan dan profesional. Profit selalu tepat waktu!', avatar: '' },
+            { id: '2', name: 'Siti Nurhaliza', rating: 5, comment: 'Sudah 6 bulan bergabung dan sangat puas dengan hasilnya. Recommended!', avatar: '' },
+            { id: '3', name: 'Budi Santoso', rating: 4, comment: 'Customer service sangat responsif. Proses deposit dan withdraw cepat.', avatar: '' },
+            { id: '4', name: 'Dewi Lestari', rating: 5, comment: 'Investasi digital terbaik yang pernah saya coba. Aman dan terpercaya.', avatar: '' },
+          ]);
+        }
+      })
+      .catch(() => {
+        setTestimonials([
+          { id: '1', name: 'Ahmad Rizki', rating: 5, comment: 'Platform yang sangat transparan dan profesional!', avatar: '' },
+          { id: '2', name: 'Siti Nurhaliza', rating: 5, comment: 'Sudah 6 bulan bergabung dan sangat puas. Recommended!', avatar: '' },
+          { id: '3', name: 'Budi Santoso', rating: 4, comment: 'Customer service responsif. Proses cepat.', avatar: '' },
+        ]);
+      });
+  }, []);
+
+  return (
+    <section id="testimonials" className="relative py-16 sm:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12 sm:mb-16"
+        >
+          <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
+            <Star className="w-3.5 h-3.5" />
+            Testimoni
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-bold mb-3">
+            <span className="text-gold-gradient">Apa Kata Mereka</span>
+          </h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
+            Testimoni nyata dari pengguna NEXVO yang telah merasakan manfaatnya
+          </p>
+        </motion.div>
+
+        {/* Testimonial cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {testimonials.slice(0, 4).map((t, i) => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className="glass glow-gold rounded-2xl p-5 sm:p-6 hover:glow-gold-strong transition-all"
+            >
+              {/* Stars */}
+              <div className="flex items-center gap-1 mb-3">
+                {Array.from({ length: 5 }).map((_, si) => (
+                  <Star
+                    key={si}
+                    className={`w-4 h-4 ${
+                      si < t.rating
+                        ? 'text-[#D4AF37] fill-[#D4AF37]'
+                        : 'text-white/10'
+                    }`}
+                  />
+                ))}
+              </div>
+              {/* Comment */}
+              <p className="text-foreground/80 text-sm leading-relaxed mb-4 line-clamp-3">
+                &ldquo;{t.comment}&rdquo;
+              </p>
+              {/* User */}
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gold-gradient flex items-center justify-center text-sm font-bold text-[#070B14]">
+                  {t.name.charAt(0)}
+                </div>
+                <div>
+                  <p className="text-foreground font-medium text-sm">{t.name}</p>
+                  <p className="text-muted-foreground text-xs">Member NEXVO</p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   CTA SECTION
+   ═══════════════════════════════════════════ */
+function CtaSection() {
+  const { navigate } = useAppStore();
+
+  return (
+    <section id="about" className="relative py-16 sm:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true }}
+          className="relative overflow-hidden rounded-3xl"
+        >
+          {/* Background */}
+          <div className="absolute inset-0 bg-gold-gradient opacity-90" />
+          <div className="absolute inset-0 bg-[#070B14]/20" />
+          {/* Decorative */}
+          <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/10 blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-black/10 blur-3xl" />
+
+          <div className="relative p-8 sm:p-12 lg:p-16 text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.2 }}
+            >
+              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-[#070B14] mb-4 sm:mb-6">
+                Bergabung Sekarang
+              </h2>
+              <p className="text-[#070B14]/70 text-sm sm:text-lg max-w-xl mx-auto mb-6 sm:mb-8">
+                Mulai perjalanan investasi digital Anda bersama NEXVO. Daftar gratis dan dapatkan profit harian yang menarik!
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                <Button
+                  onClick={() => navigate('register')}
+                  className="bg-[#070B14] text-[#D4AF37] font-semibold rounded-2xl hover:bg-[#0F172A] transition-colors px-8 h-12 sm:h-14 text-sm sm:text-base w-full sm:w-auto"
+                >
+                  Daftar Gratis
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 ml-1" />
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate('login')}
+                  className="border-[#070B14]/30 text-[#070B14] hover:bg-[#070B14]/10 rounded-2xl px-8 h-12 sm:h-14 text-sm sm:text-base w-full sm:w-auto"
+                >
+                  Sudah Punya Akun
+                </Button>
+              </div>
+            </motion.div>
+
+            {/* Trust badges */}
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-8 sm:mt-10">
+              {[
+                { icon: Shield, text: 'Aman & Terpercaya' },
+                { icon: CheckCircle2, text: 'Profit Harian' },
+                { icon: Clock, text: '24/7 Support' },
+              ].map((badge) => (
+                <div key={badge.text} className="flex items-center gap-2 text-[#070B14]/70 text-xs sm:text-sm">
+                  <badge.icon className="w-4 h-4" />
+                  {badge.text}
+                </div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   HOME PAGE (Main Component)
+   ═══════════════════════════════════════════ */
+export default function HomePage() {
+  const { pageData } = useAppStore();
+
+  // Handle scroll from navigation
+  useEffect(() => {
+    const scrollTo = pageData?.scrollTo as string;
+    if (scrollTo) {
+      setTimeout(() => {
+        const el = document.getElementById(scrollTo as string);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+    }
+  }, [pageData]);
+
+  return (
+    <div className="min-h-screen">
+      <HeroBanner />
+      <StatisticsSection />
+      <HowItWorks />
+      <ProductPreview />
+      <LiveActivity />
+      <Testimonials />
+      <CtaSection />
+    </div>
+  );
+}

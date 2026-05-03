@@ -1,0 +1,189 @@
+'use client';
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Shield, Eye, EyeOff, Phone, Lock, ChevronRight, ArrowLeft } from 'lucide-react';
+import { useAppStore } from '@/stores/app-store';
+import { useAuthStore } from '@/stores/auth-store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { toast } from '@/hooks/use-toast';
+
+export default function LoginPage() {
+  const { navigate } = useAppStore();
+  const { setToken, setUser } = useAuthStore();
+  const [whatsapp, setWhatsapp] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!whatsapp || !password) {
+      toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ whatsapp, password }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        setToken(data.data.token);
+        setUser(data.data.user);
+
+        // Fetch full profile
+        try {
+          const profileRes = await fetch('/api/user', {
+            headers: { Authorization: `Bearer ${data.data.token}` },
+          });
+          const profileData = await profileRes.json();
+          if (profileData.success) {
+            setUser(profileData.data);
+          }
+        } catch {
+          // Profile fetch failed, continue with login data
+        }
+
+        toast({ title: 'Berhasil', description: 'Selamat datang kembali!' });
+        navigate('dashboard');
+      } else {
+        toast({ title: 'Gagal', description: data.message || 'Login gagal', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-4 py-8 relative overflow-hidden">
+      {/* Background decorations */}
+      <div className="absolute inset-0 bg-nexvo-gradient">
+        <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-[#D4AF37]/5 blur-[120px]" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-[#1E3A5F]/10 blur-[150px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full border border-[#D4AF37]/5" />
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="w-full max-w-md relative z-10"
+      >
+        <div className="glass-strong rounded-3xl p-6 sm:p-8 glow-gold">
+          {/* Back button */}
+          <button
+            onClick={() => navigate('home')}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="text-sm">Kembali</span>
+          </button>
+
+          {/* Logo */}
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 rounded-2xl bg-gold-gradient flex items-center justify-center mx-auto mb-4 glow-gold-strong animate-float">
+              <Shield className="w-8 h-8 text-[#070B14]" />
+            </div>
+            <h1 className="text-3xl font-bold text-gold-gradient mb-1">NEXVO</h1>
+            <p className="text-muted-foreground text-sm">Masuk ke akun Anda</p>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleLogin} className="space-y-5">
+            {/* WhatsApp */}
+            <div className="space-y-2">
+              <Label className="text-foreground text-sm font-medium">Nomor WhatsApp</Label>
+              <div className="relative">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-muted-foreground text-sm font-medium">
+                  <Phone className="w-4 h-4" />
+                  <span>+62</span>
+                </div>
+                <Input
+                  type="tel"
+                  placeholder="8123456789"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="pl-20 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div className="space-y-2">
+              <Label className="text-foreground text-sm font-medium">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Masukkan password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Submit */}
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold text-sm"
+            >
+              {loading ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
+                  Memproses...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  Masuk
+                  <ChevronRight className="w-4 h-4" />
+                </div>
+              )}
+            </Button>
+          </form>
+
+          {/* Links */}
+          <div className="mt-6 text-center space-y-3">
+            <p className="text-muted-foreground text-sm">
+              Belum punya akun?{' '}
+              <button
+                onClick={() => navigate('register')}
+                className="text-[#D4AF37] font-medium hover:underline"
+              >
+                Daftar
+              </button>
+            </p>
+            <button
+              onClick={() => navigate('admin-login')}
+              className="text-muted-foreground/60 text-xs hover:text-muted-foreground transition-colors"
+            >
+              Login Admin
+            </button>
+          </div>
+        </div>
+
+        {/* Decorative bottom text */}
+        <p className="text-center text-muted-foreground/40 text-xs mt-6">
+          &copy; 2024 NEXVO. All rights reserved.
+        </p>
+      </motion.div>
+    </div>
+  );
+}

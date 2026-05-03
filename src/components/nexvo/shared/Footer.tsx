@@ -1,0 +1,152 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { Shield, Mail, Phone, MapPin, ChevronRight, Heart } from 'lucide-react';
+import { useAppStore } from '@/stores/app-store';
+
+export default function Footer() {
+  const { navigate } = useAppStore();
+
+  const quickLinks = [
+    { label: 'Home', section: 'hero' },
+    { label: 'Produk', section: 'products' },
+    { label: 'Cara Kerja', section: 'how-it-works' },
+    { label: 'Testimoni', section: 'testimonials' },
+  ];
+
+  const handleLinkClick = (section: string) => {
+    const el = document.getElementById(section);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      navigate('home', { scrollTo: section });
+    }
+  };
+
+  return (
+    <footer className="relative bg-[#040711] border-t border-border">
+      {/* Top decorative line */}
+      <div className="h-px bg-gold-gradient w-full" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+          {/* Brand */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="sm:col-span-2 lg:col-span-1"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-gold-gradient flex items-center justify-center glow-gold">
+                <Shield className="w-6 h-6 text-[#070B14]" />
+              </div>
+              <span className="text-2xl font-bold text-gold-gradient">NEXVO</span>
+            </div>
+            <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
+              Platform manajemen aset digital berbasis komoditas terpercaya. Build Value, Grow Future.
+            </p>
+            <div className="flex items-center gap-3">
+              {['M', 'T', 'I', 'Y'].map((letter, i) => (
+                <div
+                  key={i}
+                  className="w-9 h-9 rounded-xl glass flex items-center justify-center text-xs font-bold text-gold-gradient cursor-pointer hover:glow-gold transition-all"
+                >
+                  {letter}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Quick Links */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 }}
+          >
+            <h4 className="text-foreground font-semibold mb-4 text-sm uppercase tracking-wider">
+              Navigasi
+            </h4>
+            <ul className="space-y-2.5">
+              {quickLinks.map((link) => (
+                <li key={link.label}>
+                  <button
+                    onClick={() => handleLinkClick(link.section)}
+                    className="flex items-center gap-1.5 text-muted-foreground hover:text-[#D4AF37] transition-colors text-sm group"
+                  >
+                    <ChevronRight className="w-3 h-3 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all" />
+                    {link.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+
+          {/* Services */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+          >
+            <h4 className="text-foreground font-semibold mb-4 text-sm uppercase tracking-wider">
+              Layanan
+            </h4>
+            <ul className="space-y-2.5">
+              {['Manajemen Aset', 'Investasi Komoditas', 'Profit Harian', 'Referral Program'].map(
+                (item) => (
+                  <li key={item}>
+                    <button
+                      onClick={() => navigate('products')}
+                      className="flex items-center gap-1.5 text-muted-foreground hover:text-[#D4AF37] transition-colors text-sm group"
+                    >
+                      <ChevronRight className="w-3 h-3 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all" />
+                      {item}
+                    </button>
+                  </li>
+                )
+              )}
+            </ul>
+          </motion.div>
+
+          {/* Contact */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.3 }}
+          >
+            <h4 className="text-foreground font-semibold mb-4 text-sm uppercase tracking-wider">
+              Kontak
+            </h4>
+            <ul className="space-y-3">
+              <li className="flex items-start gap-3 text-muted-foreground text-sm">
+                <Mail className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
+                <span>support@nexvo.id</span>
+              </li>
+              <li className="flex items-start gap-3 text-muted-foreground text-sm">
+                <Phone className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
+                <span>+62 812-3456-7890</span>
+              </li>
+              <li className="flex items-start gap-3 text-muted-foreground text-sm">
+                <MapPin className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
+                <span>Jakarta, Indonesia</span>
+              </li>
+            </ul>
+          </motion.div>
+        </div>
+
+        {/* Bottom Bar */}
+        <div className="mt-12 pt-8 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-muted-foreground text-xs">
+            &copy; {new Date().getFullYear()} NEXVO. All rights reserved.
+          </p>
+          <p className="text-muted-foreground text-xs flex items-center gap-1">
+            Made with <Heart className="w-3 h-3 text-red-500 fill-red-500" /> in Indonesia
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

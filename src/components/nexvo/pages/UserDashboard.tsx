@@ -1,0 +1,334 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Wallet, TrendingUp, ArrowDownCircle, ArrowUpCircle,
+  Crown, Shield, Clock, ChevronRight, RefreshCw,
+  ShoppingBag, Award, Zap
+} from 'lucide-react';
+import { useAppStore } from '@/stores/app-store';
+import { useAuthStore } from '@/stores/auth-store';
+import { formatRupiah, maskWhatsApp } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+
+interface Deposit {
+  id: string;
+  amount: number;
+  status: string;
+  createdAt: string;
+}
+
+interface Withdrawal {
+  id: string;
+  amount: number;
+  fee: number;
+  netAmount: number;
+  status: string;
+  createdAt: string;
+}
+
+const levelConfig: Record<string, { color: string; bg: string; border: string }> = {
+  Bronze: { color: 'text-amber-600', bg: 'bg-amber-600/10', border: 'border-amber-600/20' },
+  Silver: { color: 'text-gray-300', bg: 'bg-gray-300/10', border: 'border-gray-300/20' },
+  Gold: { color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10', border: 'border-[#D4AF37]/20' },
+  Platinum: { color: 'text-cyan-400', bg: 'bg-cyan-400/10', border: 'border-cyan-400/20' },
+};
+
+function formatDate(dateStr: string) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function getStatusConfig(status: string) {
+  switch (status) {
+    case 'success':
+    case 'approved':
+      return { label: 'Berhasil', color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
+    case 'pending':
+      return { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
+    case 'failed':
+    case 'rejected':
+      return { label: 'Gagal', color: 'text-red-400', bg: 'bg-red-400/10' };
+    default:
+      return { label: status, color: 'text-muted-foreground', bg: 'bg-white/5' };
+  }
+}
+
+export default function UserDashboard() {
+  const { navigate } = useAppStore();
+  const { user, token, setUser } = useAuthStore();
+  const [deposits, setDeposits] = useState<Deposit[]>([]);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchUserData = useCallback(async () => {
+    if (!token) return;
+    try {
+      const [userRes, depositRes, withdrawRes] = await Promise.all([
+        fetch('/api/user', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/deposit', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/withdraw', { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+
+      const userData = await userRes.json();
+      const depositData = await depositRes.json();
+      const withdrawData = await withdrawRes.json();
+
+      if (userData.success) setUser(userData.data);
+      if (depositData.success) setDeposits(depositData.data || []);
+      if (withdrawData.success) setWithdrawals(withdrawData.data || []);
+    } catch {
+      // Silent fail
+    } finally {
+      setLoading(false);
+    }
+  }, [token, setUser]);
+
+  useEffect(() => {
+    fetchUserData();
+    const interval = setInterval(fetchUserData, 30000);
+    return () => clearInterval(interval);
+  }, [fetchUserData]);
+
+  const level = levelConfig[user?.level || 'Bronze'] || levelConfig.Bronze;
+
+  // Combine recent transactions
+  const recentTransactions = [
+    ...deposits.map((d) => ({ ...d, type: 'deposit' as const })),
+    ...withdrawals.map((w) => ({ ...w, type: 'withdraw' as const })),
+  ]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: 0.08 },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="animate-pulse space-y-6">
+          <div className="glass rounded-2xl p-6 h-32" />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="glass rounded-2xl p-6 h-28" />
+            <div className="glass rounded-2xl p-6 h-28" />
+          </div>
+          <div className="glass rounded-2xl p-6 h-40" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
+    >
+      {/* Profile Card */}
+      <motion.div variants={itemVariants} className="glass glow-gold rounded-2xl p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          {/* Avatar */}
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gold-gradient flex items-center justify-center text-xl sm:text-2xl font-bold text-[#070B14] shrink-0">
+            {user?.name?.charAt(0) || 'U'}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <h2 className="text-foreground font-semibold text-base sm:text-lg truncate">
+                {user?.name || 'User'}
+              </h2>
+              <Badge className={`${level.bg} ${level.color} ${level.border} border text-[10px] font-semibold`}>
+                <Crown className="w-3 h-3 mr-0.5" />
+                {user?.level || 'Bronze'}
+              </Badge>
+            </div>
+            <p className="text-muted-foreground text-xs sm:text-sm">
+              ID: {user?.userId || '-'}
+            </p>
+            <p className="text-muted-foreground text-xs sm:text-sm">
+              {user?.whatsapp ? maskWhatsApp(user.whatsapp) : '-'}
+            </p>
+          </div>
+          <button
+            onClick={() => fetchUserData()}
+            className="p-2 rounded-xl hover:bg-white/5 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
+      </motion.div>
+
+      {/* Balance Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <motion.div variants={itemVariants} className="glass-gold glow-gold rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-[#D4AF37]/5 blur-2xl" />
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center">
+              <Wallet className="w-5 h-5 text-[#D4AF37]" />
+            </div>
+            <span className="text-muted-foreground text-sm">Saldo Utama</span>
+          </div>
+          <p className="text-2xl sm:text-3xl font-bold text-gold-gradient">
+            {formatRupiah(user?.mainBalance || 0)}
+          </p>
+        </motion.div>
+
+        <motion.div variants={itemVariants} className="glass glow-gold rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-emerald-500/5 blur-2xl" />
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-emerald-400" />
+            </div>
+            <span className="text-muted-foreground text-sm">Saldo Profit</span>
+          </div>
+          <p className="text-2xl sm:text-3xl font-bold text-emerald-400">
+            {formatRupiah(user?.profitBalance || 0)}
+          </p>
+        </motion.div>
+      </div>
+
+      {/* Quick Actions */}
+      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-4">
+        <Button
+          onClick={() => navigate('deposit')}
+          className="h-14 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold-strong text-sm"
+        >
+          <ArrowDownCircle className="w-5 h-5 mr-2" />
+          Deposit
+        </Button>
+        <Button
+          onClick={() => navigate('withdraw')}
+          className="h-14 bg-card-gradient border border-[#D4AF37]/20 text-foreground font-semibold rounded-xl hover:bg-white/5 hover:border-[#D4AF37]/40 transition-all text-sm"
+        >
+          <ArrowUpCircle className="w-5 h-5 mr-2 text-[#D4AF37]" />
+          Withdraw
+        </Button>
+      </motion.div>
+
+      {/* Earnings Summary */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { icon: ArrowDownCircle, label: 'Total Deposit', value: user?.totalDeposit || 0, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+          { icon: ArrowUpCircle, label: 'Total Withdraw', value: user?.totalWithdraw || 0, color: 'text-blue-400', bg: 'bg-blue-400/10' },
+          { icon: TrendingUp, label: 'Total Profit', value: user?.totalProfit || 0, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
+          { icon: Award, label: 'Level', value: user?.level || 'Bronze', color: level.color, bg: level.bg, isText: true },
+        ].map((item) => (
+          <motion.div
+            key={item.label}
+            variants={itemVariants}
+            className="glass rounded-2xl p-4 text-center hover:glow-gold transition-all"
+          >
+            <div className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${item.bg} mb-2`}>
+              {typeof item.icon === 'function' && !item.isText ? (
+                <item.icon className={`w-4 h-4 ${item.color}`} />
+              ) : (
+                <Crown className={`w-4 h-4 ${item.color}`} />
+              )}
+            </div>
+            <p className={`font-bold text-sm ${item.color}`}>
+              {item.isText ? item.value : formatRupiah(item.value as number)}
+            </p>
+            <p className="text-muted-foreground text-[10px] sm:text-xs mt-0.5">{item.label}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Quick Nav */}
+      <motion.div variants={itemVariants} className="grid grid-cols-4 gap-3">
+        {[
+          { icon: ShoppingBag, label: 'Produk', page: 'products' as const, color: 'text-[#D4AF37]' },
+          { icon: Shield, label: 'Bank', page: 'bank' as const, color: 'text-blue-400' },
+          { icon: Clock, label: 'Riwayat', page: 'history' as const, color: 'text-purple-400' },
+          { icon: Zap, label: 'Referral', page: 'referral' as const, color: 'text-emerald-400' },
+        ].map((item) => (
+          <button
+            key={item.page}
+            onClick={() => navigate(item.page)}
+            className="glass rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 hover:glow-gold transition-all group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <item.icon className={`w-5 h-5 ${item.color}`} />
+            </div>
+            <span className="text-foreground text-[10px] sm:text-xs font-medium">{item.label}</span>
+          </button>
+        ))}
+      </motion.div>
+
+      {/* Recent Activity */}
+      <motion.div variants={itemVariants} className="glass rounded-2xl p-5 sm:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-foreground font-semibold text-sm sm:text-base">Aktivitas Terbaru</h3>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('history')}
+            className="text-[#D4AF37] text-xs hover:text-[#F0D060] hover:bg-[#D4AF37]/10 rounded-xl"
+          >
+            Lihat Semua
+            <ChevronRight className="w-3 h-3 ml-1" />
+          </Button>
+        </div>
+
+        {recentTransactions.length > 0 ? (
+          <div className="space-y-3">
+            {recentTransactions.map((tx) => {
+              const statusCfg = getStatusConfig(tx.status);
+              const isDeposit = tx.type === 'deposit';
+              return (
+                <div key={tx.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    isDeposit ? 'bg-emerald-400/10' : 'bg-blue-400/10'
+                  }`}>
+                    {isDeposit ? (
+                      <ArrowDownCircle className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <ArrowUpCircle className="w-4 h-4 text-blue-400" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-foreground text-sm font-medium">
+                      {isDeposit ? 'Deposit' : 'Withdraw'}
+                    </p>
+                    <p className="text-muted-foreground text-xs">{formatDate(tx.createdAt)}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className={`text-sm font-semibold ${isDeposit ? 'text-emerald-400' : 'text-blue-400'}`}>
+                      {isDeposit ? '+' : '-'}{formatRupiah(tx.amount)}
+                    </p>
+                    <span className={`text-[10px] font-medium ${statusCfg.color} ${statusCfg.bg} px-1.5 py-0.5 rounded-full`}>
+                      {statusCfg.label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <Clock className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+            <p className="text-muted-foreground text-sm">Belum ada aktivitas</p>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Member Since */}
+      <motion.div variants={itemVariants} className="text-center pb-4">
+        <p className="text-muted-foreground/50 text-xs">
+          Member sejak {user?.createdAt ? formatDate(user.createdAt) : '-'}
+        </p>
+      </motion.div>
+    </motion.div>
+  );
+}
