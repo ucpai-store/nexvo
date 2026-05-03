@@ -15,9 +15,8 @@ function AppLoader() {
   return (
     <div className="min-h-screen bg-[#070B14] flex items-center justify-center">
       <div className="text-center animate-fade-in">
-        <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-12 mb-3 mx-auto" />
+        <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-20 mb-3 mx-auto" />
         <Loader2 className="w-6 h-6 text-[#D4AF37] animate-spin mx-auto" />
-        <p className="text-muted-foreground text-xs mt-3">Build Value, Grow Future</p>
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ export default function UserHeader() {
               className="flex items-center gap-2 cursor-pointer"
               onClick={() => navigate('dashboard')}
             >
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-8" />
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
             </div>
 
             {/* Desktop Nav */}
@@ -141,7 +141,7 @@ export default function UserHeader() {
             className="flex items-center gap-2 cursor-pointer"
             onClick={() => navigate('dashboard')}
           >
-            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-7" />
+            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
           </div>
 
           <div className="flex items-center gap-2">

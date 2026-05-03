@@ -72,7 +72,7 @@ export default function AdminHeader() {
               className="flex items-center gap-2.5 cursor-pointer"
               onClick={() => navigate('admin-dashboard')}
             >
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
               <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
                 ADMIN
               </Badge>
@@ -171,7 +171,7 @@ export default function AdminHeader() {
       >
         <div className="flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-2.5">
-            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-7" />
+            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
             <span className="text-[9px] font-semibold text-[#D4AF37] bg-[#D4AF37]/10 px-1.5 py-0.5 rounded">
               ADMIN
             </span>
@@ -210,7 +210,7 @@ export default function AdminHeader() {
                 {/* Sidebar Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-8" />
+                    <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
                     <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
                       ADMIN
                     </Badge>

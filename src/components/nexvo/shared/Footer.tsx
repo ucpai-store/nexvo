@@ -38,7 +38,7 @@ export default function Footer() {
             className="sm:col-span-2 lg:col-span-1"
           >
             <div className="flex items-center gap-2 mb-4">
-              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-14" />
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
               Platform manajemen aset digital berbasis komoditas terpercaya. Build Value, Grow Future.
