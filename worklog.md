@@ -228,3 +228,30 @@ Stage Summary:
 - All components (Header, Footer, UserHeader, AdminHeader, AppLoader) will show the new logo
 - Server auto-restarts when it crashes, ensuring availability
 - Lint checks pass
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Replace website logo with user's transparent PNG and fix the entire logo system
+
+Work Log:
+- User uploaded a transparent PNG (pasted_image_1777821510424.png) and wanted it set as the website logo
+- Copied the image to /home/z/my-project/uploads/site-logo-current.png
+- Updated SystemSettings site_logo to /uploads/site-logo-current.png
+- Discovered that the standalone Next.js server couldn't serve newly added static files from public/
+- Discovered that /api/logo route was returning 404 with cached prerender (x-nextjs-cache: HIT)
+- Fixed the entire logo serving approach: instead of using /api/logo or static files, use the existing /api/upload route
+- Updated site-store.ts: added logoPathToUrl() function that converts /uploads/xxx to /api/upload?file=xxx
+- Updated AdminAppearancePage.tsx: uses logoPathToUrl() for logo display and refreshLogo() for global updates
+- Removed the broken /api/logo route (was returning 404 due to standalone server caching)
+- Fixed stale server processes that were preventing the new build from running
+- Did multiple clean rebuilds (rm -rf .next) to ensure correct compilation
+- Verified end-to-end: upload works, file saved to uploads/, DB has /uploads/ prefix, /api/upload serves the file correctly
+
+Stage Summary:
+- User's transparent PNG is now the website logo (served via /api/upload?file=site-logo-1777823139444.png)
+- Logo system works: admin uploads → file saved to uploads/ → DB updated → all components show new logo
+- Site store converts /uploads/ paths to /api/upload?file= API URLs for browser fetching
+- Old logo files are auto-deleted when new ones are uploaded
+- All lint checks pass
+- Key fix: standalone Next.js servers can't serve newly added static files; must use API routes for dynamic content

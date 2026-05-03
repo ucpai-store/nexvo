@@ -7,9 +7,22 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
 import { Button } from '@/components/ui/button';
 
+/**
+ * Convert a logo path from the database to a fetchable URL
+ * - /uploads/xxx -> /api/upload?file=xxx
+ * - /xxx (public) -> /xxx
+ */
+function logoPathToUrl(path: string): string {
+  if (path.startsWith('/uploads/')) {
+    const filename = path.replace('/uploads/', '');
+    return `/api/upload?file=${encodeURIComponent(filename)}`;
+  }
+  return path;
+}
+
 export default function AdminAppearancePage() {
   const { adminToken } = useAuthStore();
-  const { logoUrl: storeLogoUrl, setLogoUrl } = useSiteStore();
+  const { refreshLogo } = useSiteStore();
   const [currentLogo, setCurrentLogo] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -31,9 +44,8 @@ export default function AdminAppearancePage() {
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          const url = data.data.url + '?t=' + Date.now();
+          const url = logoPathToUrl(data.data.url) + '&t=' + Date.now();
           setCurrentLogo(url);
-          setLogoUrl(url);
         }
       }
     } catch {
@@ -87,11 +99,11 @@ export default function AdminAppearancePage() {
       const data = await res.json();
 
       if (data.success) {
-        // Update logo with cache buster
-        const newUrl = data.data.url + '?t=' + Date.now();
+        // Refresh the logo in the admin page preview
+        const newUrl = logoPathToUrl(data.data.url) + '&t=' + Date.now();
         setCurrentLogo(newUrl);
         // This updates the global store so ALL components see the new logo
-        setLogoUrl(newUrl);
+        refreshLogo();
         setPreviewUrl(null);
         setSelectedFile(null);
         setMessage({ type: 'success', text: 'Logo website berhasil diperbarui!' });

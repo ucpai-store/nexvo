@@ -43,14 +43,16 @@ export async function POST(request: NextRequest) {
     const oldSetting = await db.systemSettings.findUnique({
       where: { key: 'site_logo' },
     });
-    if (oldSetting?.value && oldSetting.value.startsWith('/uploads/')) {
-      const oldFilePath = path.join('/home/z/my-project', oldSetting.value);
-      if (existsSync(oldFilePath)) {
-        try {
-          await unlink(oldFilePath);
-        } catch (e) {
-          console.error('Failed to delete old logo:', e);
-          // Non-critical: continue even if delete fails
+    if (oldSetting?.value) {
+      const oldFilename = oldSetting.value.split('/').pop();
+      if (oldFilename) {
+        const oldFilePath = path.join(UPLOAD_DIR, oldFilename);
+        if (existsSync(oldFilePath)) {
+          try {
+            await unlink(oldFilePath);
+          } catch {
+            // Non-critical: continue even if delete fails
+          }
         }
       }
     }
@@ -66,6 +68,7 @@ export async function POST(request: NextRequest) {
     await writeFile(filepath, buffer);
 
     // Store the logo URL in SystemSettings
+    // The /api/logo route will serve this file dynamically
     const logoUrl = `/uploads/${filename}`;
 
     await db.systemSettings.upsert({

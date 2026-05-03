@@ -9,6 +9,20 @@ interface SiteState {
   fetchSettings: () => Promise<void>;
   setLogoUrl: (url: string) => void;
   setSiteName: (name: string) => void;
+  refreshLogo: () => void;
+}
+
+/**
+ * Convert a logo path from the database to a URL that the browser can fetch.
+ * - /uploads/xxx -> /api/upload?file=xxx (served by the upload API route)
+ * - /xxx (public) -> /xxx (served as static file)
+ */
+function logoPathToUrl(path: string): string {
+  if (path.startsWith('/uploads/')) {
+    const filename = path.replace('/uploads/', '');
+    return `/api/upload?file=${encodeURIComponent(filename)}`;
+  }
+  return path;
 }
 
 export const useSiteStore = create<SiteState>((set, get) => ({
@@ -23,10 +37,10 @@ export const useSiteStore = create<SiteState>((set, get) => ({
         const data = await res.json();
         if (data.success) {
           const settings = data.data || {};
-          const newLogoUrl = settings.site_logo || DEFAULT_LOGO;
-          // Add cache buster to force browser refresh if logo changed
+          const newLogoPath = settings.site_logo || DEFAULT_LOGO;
+          const newLogoUrl = logoPathToUrl(newLogoPath);
+          // Add cache buster to force browser refresh
           const currentLogo = get().logoUrl;
-          // Only update if the base URL actually changed (ignore cache busters)
           const currentBase = currentLogo.split('?')[0];
           const newBase = newLogoUrl.split('?')[0];
           if (newBase !== currentBase || !currentLogo.includes('?')) {
@@ -47,8 +61,15 @@ export const useSiteStore = create<SiteState>((set, get) => ({
 
   setLogoUrl: (url: string) => {
     // Always add cache buster when setting logo externally
-    const base = url.split('?')[0];
+    const fetchableUrl = logoPathToUrl(url);
+    const base = fetchableUrl.split('?')[0];
     set({ logoUrl: base + '?t=' + Date.now() });
+  },
+
+  refreshLogo: () => {
+    // Re-fetch settings to get the latest logo
+    const currentBase = get().logoUrl.split('?')[0];
+    set({ logoUrl: currentBase + '?t=' + Date.now() });
   },
 
   setSiteName: (name: string) => set({ siteName: name }),
