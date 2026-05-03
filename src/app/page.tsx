@@ -27,15 +27,21 @@ function AppLoader() {
 }
 
 export default function App() {
-  const { loadFromStorage } = useAuthStore();
+  const { loadFromStorage, hydrateAdmin, hydrateUser } = useAuthStore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     loadFromStorage();
     // Use requestAnimationFrame to avoid synchronous setState in effect
-    const raf = requestAnimationFrame(() => setMounted(true));
+    const raf = requestAnimationFrame(() => {
+      setMounted(true);
+      // Hydrate admin/user data from API after initial load
+      // This ensures fresh data even after page refresh
+      hydrateAdmin();
+      hydrateUser();
+    });
     return () => cancelAnimationFrame(raf);
-  }, [loadFromStorage]);
+  }, []);
 
   if (!mounted) {
     return <AppLoader />;

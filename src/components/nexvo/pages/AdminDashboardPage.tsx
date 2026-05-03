@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   Users, ArrowDownCircle, ArrowUpCircle, ShoppingBag,
@@ -11,6 +11,7 @@ import {
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah, formatNumber } from '@/lib/auth';
+import { adminFetch } from '@/lib/fetch-utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,71 +46,86 @@ export default function AdminDashboardPage() {
   const [pendingWithdrawals, setPendingWithdrawals] = useState<PendingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<Record<string, boolean>>({});
-  const { adminToken, admin } = useAuthStore();
+  const { adminToken, admin, adminLogout } = useAuthStore();
   const { navigate } = useAppStore();
   const { toast } = useToast();
 
-  // Generate chart data based on real stats (with fallback for visual demonstration)
-  const chartData = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date();
-    date.setDate(date.getDate() - (6 - i));
-    const base = stats?.totalDepositAmount ? stats.totalDepositAmount / 7 : 2000000;
-    const wBase = stats?.totalWithdrawalAmount ? stats.totalWithdrawalAmount / 7 : 1000000;
-    return {
-      name: date.toLocaleDateString('id-ID', { weekday: 'short' }),
-      deposit: Math.round(base * (0.7 + Math.random() * 0.6)),
-      withdraw: Math.round(wBase * (0.7 + Math.random() * 0.6)),
-      profit: Math.round(base * 0.15 * (0.7 + Math.random() * 0.6)),
-    };
-  });
+  // Generate chart data based on real stats - memoized to prevent flickering
+  const chartData = useMemo(() => {
+    // Use deterministic values based on stats, no Math.random()
+    const seed = (stats?.totalDepositAmount || 0) + (stats?.totalWithdrawalAmount || 0);
+    const pseudoRandom = (i: number) => ((seed * (i + 1) * 9301 + 49297) % 233280) / 233280;
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - i));
+      const base = stats?.totalDepositAmount ? stats.totalDepositAmount / 7 : 2000000;
+      const wBase = stats?.totalWithdrawalAmount ? stats.totalWithdrawalAmount / 7 : 1000000;
+      return {
+        name: date.toLocaleDateString('id-ID', { weekday: 'short' }),
+        deposit: Math.round(base * (0.7 + pseudoRandom(i) * 0.6)),
+        withdraw: Math.round(wBase * (0.7 + pseudoRandom(i + 7) * 0.6)),
+        profit: Math.round(base * 0.15 * (0.7 + pseudoRandom(i + 14) * 0.6)),
+      };
+    });
+  }, [stats?.totalDepositAmount, stats?.totalWithdrawalAmount]);
 
-  const activityData = Array.from({ length: 12 }, (_, i) => ({
-    name: `${i + 8}:00`,
-    transactions: stats?.totalDeposits ? Math.round((stats.totalDeposits / 8) * (0.5 + Math.random())) : Math.floor(Math.random() * 15) + 3,
-  }));
+  const activityData = useMemo(() => {
+    const seed = stats?.totalDeposits || 0;
+    const pseudoRandom = (i: number) => ((seed * (i + 1) * 9301 + 49297) % 233280) / 233280;
+    return Array.from({ length: 12 }, (_, i) => ({
+      name: `${i + 8}:00`,
+      transactions: stats?.totalDeposits ? Math.round((stats.totalDeposits / 8) * (0.5 + pseudoRandom(i))) : Math.floor(pseudoRandom(i) * 15) + 3,
+    }));
+  }, [stats?.totalDeposits]);
 
   const fetchData = useCallback(() => {
     if (!adminToken) return;
 
+    const headers = { Authorization: `Bearer ${adminToken}` };
+
     Promise.all([
-      fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${adminToken}` } }).then((r) => r.json()),
-      fetch('/api/admin/deposits?status=pending&limit=50', { headers: { Authorization: `Bearer ${adminToken}` } })
-        .then((r) => r.json())
-        .then((res) => {
-          if (res.success) {
-            const pending = res.data
-              .filter((d: { status: string; user: { name: string } }) => d.status === 'pending')
-              .slice(0, 5)
-              .map((d: { id: string; amount: number; createdAt: string; status: string; user: { name: string } }) => ({
-                id: d.id,
-                userName: d.user?.name || 'Unknown',
-                amount: d.amount,
-                createdAt: d.createdAt,
-                status: d.status,
-              }));
-            setPendingDeposits(pending);
-          }
-        }),
-      fetch('/api/admin/withdrawals?status=pending&limit=50', { headers: { Authorization: `Bearer ${adminToken}` } })
-        .then((r) => r.json())
-        .then((res) => {
-          if (res.success) {
-            const pending = res.data
-              .filter((w: { status: string; user: { name: string } }) => w.status === 'pending')
-              .slice(0, 5)
-              .map((w: { id: string; amount: number; createdAt: string; status: string; user: { name: string } }) => ({
-                id: w.id,
-                userName: w.user?.name || 'Unknown',
-                amount: w.amount,
-                createdAt: w.createdAt,
-                status: w.status,
-              }));
-            setPendingWithdrawals(pending);
-          }
-        }),
+      adminFetch('/api/admin/stats', adminToken).then(async (r) => {
+        if (r.status === 401) { adminLogout(); navigate('admin-login'); return null; }
+        return r.json();
+      }),
+      adminFetch('/api/admin/deposits?status=pending&limit=50', adminToken).then(async (r) => {
+        if (r.status === 401) { adminLogout(); navigate('admin-login'); return null; }
+        return r.json();
+      }),
+      adminFetch('/api/admin/withdrawals?status=pending&limit=50', adminToken).then(async (r) => {
+        if (r.status === 401) { adminLogout(); navigate('admin-login'); return null; }
+        return r.json();
+      }),
     ])
-      .then(([statsRes]) => {
+      .then(([statsRes, depositsRes, withdrawalsRes]) => {
+        if (!statsRes) return; // 401 handled
         if (statsRes.success) setStats(statsRes.data);
+        if (depositsRes?.success) {
+          const pending = depositsRes.data
+            .filter((d: { status: string }) => d.status === 'pending')
+            .slice(0, 5)
+            .map((d: { id: string; amount: number; createdAt: string; status: string; user: { name: string } }) => ({
+              id: d.id,
+              userName: d.user?.name || 'Unknown',
+              amount: d.amount,
+              createdAt: d.createdAt,
+              status: d.status,
+            }));
+          setPendingDeposits(pending);
+        }
+        if (withdrawalsRes?.success) {
+          const pending = withdrawalsRes.data
+            .filter((w: { status: string }) => w.status === 'pending')
+            .slice(0, 5)
+            .map((w: { id: string; amount: number; createdAt: string; status: string; user: { name: string } }) => ({
+              id: w.id,
+              userName: w.user?.name || 'Unknown',
+              amount: w.amount,
+              createdAt: w.createdAt,
+              status: w.status,
+            }));
+          setPendingWithdrawals(pending);
+        }
       })
       .catch(() => {
         toast({ title: 'Gagal memuat data dashboard', variant: 'destructive' });

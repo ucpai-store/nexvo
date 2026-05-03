@@ -1,40 +1,43 @@
 'use client';
 
 import { Shield, Lock } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import Header from '@/components/nexvo/shared/Header';
 import Footer from '@/components/nexvo/shared/Footer';
-import HomePage from '@/components/nexvo/pages/HomePage';
-import LoginPage from '@/components/nexvo/pages/LoginPage';
-import RegisterPage from '@/components/nexvo/pages/RegisterPage';
-import OTPPage from '@/components/nexvo/pages/OTPPage';
-import AdminLoginPage from '@/components/nexvo/pages/AdminLoginPage';
-import UserDashboard from '@/components/nexvo/pages/UserDashboard';
-import BankPage from '@/components/nexvo/pages/BankPage';
-import DepositPage from '@/components/nexvo/pages/DepositPage';
-import WithdrawPage from '@/components/nexvo/pages/WithdrawPage';
-import HistoryPage from '@/components/nexvo/pages/HistoryPage';
-import SettingsPage from '@/components/nexvo/pages/SettingsPage';
-import ReferralPage from '@/components/nexvo/pages/ReferralPage';
-import DownloadPage from '@/components/nexvo/pages/DownloadPage';
-import ProductsPage from '@/components/nexvo/pages/ProductsPage';
-import ProductDetailPage from '@/components/nexvo/pages/ProductDetailPage';
-import AdminDashboardPage from '@/components/nexvo/pages/AdminDashboardPage';
-import AdminUsersPage from '@/components/nexvo/pages/AdminUsersPage';
-import AdminProductsPage from '@/components/nexvo/pages/AdminProductsPage';
-import AdminDepositsPage from '@/components/nexvo/pages/AdminDepositsPage';
-import AdminWithdrawalsPage from '@/components/nexvo/pages/AdminWithdrawalsPage';
-import AdminAssetPage from '@/components/nexvo/pages/AdminAssetPage';
-import AdminPaymentPage from '@/components/nexvo/pages/AdminPaymentPage';
-import AdminAppPage from '@/components/nexvo/pages/AdminAppPage';
-import AdminBannersPage from '@/components/nexvo/pages/AdminBannersPage';
-import AdminSettingsPage from '@/components/nexvo/pages/AdminSettingsPage';
-import AdminApiKeyPage from '@/components/nexvo/pages/AdminApiKeyPage';
-import AdminLivePage from '@/components/nexvo/pages/AdminLivePage';
-import UserHeader from '@/components/nexvo/UserHeader';
 import AdminHeader from '@/components/nexvo/AdminHeader';
-import AIChatBubble from '@/components/nexvo/shared/AIChatBubble';
+import UserHeader from '@/components/nexvo/UserHeader';
+
+/* ───────── Dynamic imports for all pages (reduces bundle size) ───────── */
+const HomePage = dynamic(() => import('@/components/nexvo/pages/HomePage'), { ssr: false });
+const LoginPage = dynamic(() => import('@/components/nexvo/pages/LoginPage'), { ssr: false });
+const RegisterPage = dynamic(() => import('@/components/nexvo/pages/RegisterPage'), { ssr: false });
+const OTPPage = dynamic(() => import('@/components/nexvo/pages/OTPPage'), { ssr: false });
+const AdminLoginPage = dynamic(() => import('@/components/nexvo/pages/AdminLoginPage'), { ssr: false });
+const UserDashboard = dynamic(() => import('@/components/nexvo/pages/UserDashboard'), { ssr: false });
+const BankPage = dynamic(() => import('@/components/nexvo/pages/BankPage'), { ssr: false });
+const DepositPage = dynamic(() => import('@/components/nexvo/pages/DepositPage'), { ssr: false });
+const WithdrawPage = dynamic(() => import('@/components/nexvo/pages/WithdrawPage'), { ssr: false });
+const HistoryPage = dynamic(() => import('@/components/nexvo/pages/HistoryPage'), { ssr: false });
+const SettingsPage = dynamic(() => import('@/components/nexvo/pages/SettingsPage'), { ssr: false });
+const ReferralPage = dynamic(() => import('@/components/nexvo/pages/ReferralPage'), { ssr: false });
+const DownloadPage = dynamic(() => import('@/components/nexvo/pages/DownloadPage'), { ssr: false });
+const ProductsPage = dynamic(() => import('@/components/nexvo/pages/ProductsPage'), { ssr: false });
+const ProductDetailPage = dynamic(() => import('@/components/nexvo/pages/ProductDetailPage'), { ssr: false });
+const AdminDashboardPage = dynamic(() => import('@/components/nexvo/pages/AdminDashboardPage'), { ssr: false });
+const AdminUsersPage = dynamic(() => import('@/components/nexvo/pages/AdminUsersPage'), { ssr: false });
+const AdminProductsPage = dynamic(() => import('@/components/nexvo/pages/AdminProductsPage'), { ssr: false });
+const AdminDepositsPage = dynamic(() => import('@/components/nexvo/pages/AdminDepositsPage'), { ssr: false });
+const AdminWithdrawalsPage = dynamic(() => import('@/components/nexvo/pages/AdminWithdrawalsPage'), { ssr: false });
+const AdminAssetPage = dynamic(() => import('@/components/nexvo/pages/AdminAssetPage'), { ssr: false });
+const AdminPaymentPage = dynamic(() => import('@/components/nexvo/pages/AdminPaymentPage'), { ssr: false });
+const AdminAppPage = dynamic(() => import('@/components/nexvo/pages/AdminAppPage'), { ssr: false });
+const AdminBannersPage = dynamic(() => import('@/components/nexvo/pages/AdminBannersPage'), { ssr: false });
+const AdminSettingsPage = dynamic(() => import('@/components/nexvo/pages/AdminSettingsPage'), { ssr: false });
+const AdminApiKeyPage = dynamic(() => import('@/components/nexvo/pages/AdminApiKeyPage'), { ssr: false });
+const AdminLivePage = dynamic(() => import('@/components/nexvo/pages/AdminLivePage'), { ssr: false });
+const AIChatBubble = dynamic(() => import('@/components/nexvo/shared/AIChatBubble'), { ssr: false });
 
 /* ───────── Placeholder Page ───────── */
 function PlaceholderPage({ title, icon: Icon }: { title: string; icon: React.ElementType }) {

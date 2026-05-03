@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { fetchWithRetry } from '@/lib/fetch-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -382,10 +383,12 @@ export default function AdminLoginPage() {
     setCurrentStep(1);
 
     try {
-      const res = await fetch('/api/auth/admin-login', {
+      const res = await fetchWithRetry('/api/auth/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
+        maxRetries: 3,
+        retryDelay: 1000,
       });
       const data = await res.json();
 

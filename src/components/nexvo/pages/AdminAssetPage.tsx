@@ -72,27 +72,26 @@ export default function AdminAssetPage() {
   const { adminToken } = useAuthStore();
   const { toast } = useToast();
 
-  const fetchPurchases = useCallback((page?: number) => {
+  const fetchPurchases = useCallback((page: number = 1) => {
     if (!adminToken) return;
     setLoading(true);
-    const p = page ?? pagination.page;
-    const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(p) });
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(page) });
     if (statusFilter !== 'all') params.set('status', statusFilter);
     fetch(`/api/admin/asset?${params.toString()}`, { headers: { Authorization: `Bearer ${adminToken}` } })
       .then((r) => r.json())
       .then((res) => {
         if (res.success) {
           setPurchases(res.data.purchases || []);
-          setPagination(res.data.pagination || { page: p, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+          setPagination(res.data.pagination || { page, limit: PAGE_SIZE, total: 0, totalPages: 0 });
         }
       })
       .catch(() => { toast({ title: 'Error', description: 'Gagal memuat data', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [adminToken, toast, statusFilter, pagination.page]);
+  }, [adminToken, toast, statusFilter]);
 
   useEffect(() => {
     fetchPurchases(1);
-  }, [adminToken, statusFilter, fetchPurchases]);
+  }, [adminToken, statusFilter]);
 
   /* Client-side search filter on top of server-side data */
   const filtered = purchases.filter((p) => {

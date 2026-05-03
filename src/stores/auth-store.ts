@@ -32,7 +32,7 @@ interface AuthState {
   token: string | null;
   adminToken: string | null;
   isLoading: boolean;
-  
+
   setUser: (user: User | null) => void;
   setAdmin: (admin: Admin | null) => void;
   setToken: (token: string | null) => void;
@@ -41,17 +41,27 @@ interface AuthState {
   logout: () => void;
   adminLogout: () => void;
   loadFromStorage: () => void;
+  hydrateAdmin: () => Promise<void>;
+  hydrateUser: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   admin: null,
   token: null,
   adminToken: null,
   isLoading: true,
-  
-  setUser: (user) => set({ user }),
-  setAdmin: (admin) => set({ admin }),
+
+  setUser: (user) => {
+    if (user) localStorage.setItem('nexvo_user', JSON.stringify(user));
+    else localStorage.removeItem('nexvo_user');
+    set({ user });
+  },
+  setAdmin: (admin) => {
+    if (admin) localStorage.setItem('nexvo_admin', JSON.stringify(admin));
+    else localStorage.removeItem('nexvo_admin');
+    set({ admin });
+  },
   setToken: (token) => {
     if (token) localStorage.setItem('nexvo_token', token);
     else localStorage.removeItem('nexvo_token');
@@ -65,15 +75,65 @@ export const useAuthStore = create<AuthState>((set) => ({
   setLoading: (isLoading) => set({ isLoading }),
   logout: () => {
     localStorage.removeItem('nexvo_token');
+    localStorage.removeItem('nexvo_user');
     set({ user: null, token: null });
   },
   adminLogout: () => {
     localStorage.removeItem('nexvo_admin_token');
+    localStorage.removeItem('nexvo_admin');
     set({ admin: null, adminToken: null });
   },
   loadFromStorage: () => {
     const token = localStorage.getItem('nexvo_token');
     const adminToken = localStorage.getItem('nexvo_admin_token');
-    set({ token, adminToken, isLoading: false });
+    let user: User | null = null;
+    let admin: Admin | null = null;
+
+    try {
+      const userData = localStorage.getItem('nexvo_user');
+      if (userData) user = JSON.parse(userData);
+    } catch { /* ignore */ }
+
+    try {
+      const adminData = localStorage.getItem('nexvo_admin');
+      if (adminData) admin = JSON.parse(adminData);
+    } catch { /* ignore */ }
+
+    set({ token, adminToken, user, admin, isLoading: false });
+  },
+  hydrateAdmin: async () => {
+    const { adminToken } = get();
+    if (!adminToken) return;
+    try {
+      const res = await fetch('/api/admin/auth/me', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const data = await res.json();
+      if (data.success && data.data?.currentAdmin) {
+        get().setAdmin(data.data.currentAdmin);
+      } else {
+        // Token invalid, clear it
+        get().adminLogout();
+      }
+    } catch {
+      // Network error, keep existing data
+    }
+  },
+  hydrateUser: async () => {
+    const { token } = get();
+    if (!token) return;
+    try {
+      const res = await fetch('/api/user/profile', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        get().setUser(data.data);
+      } else {
+        get().logout();
+      }
+    } catch {
+      // Network error, keep existing data
+    }
   },
 }));
