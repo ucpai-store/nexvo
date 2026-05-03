@@ -4,20 +4,19 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shield, Eye, EyeOff, User, Lock, ChevronRight, ArrowLeft,
-  AlertTriangle, LockKeyhole, Fingerprint, Scan, Wifi, Monitor,
-  ShieldCheck, ShieldAlert, Activity, Clock, MapPin, Cpu,
-  KeyRound, CheckCircle2, XCircle, Loader2, Zap, Globe,
-  Server, Hash, RefreshCw, Terminal
+  AlertTriangle, LockKeyhole, Fingerprint, Scan,
+  ShieldCheck, ShieldAlert, Clock, MapPin, Cpu,
+  KeyRound, CheckCircle2, Loader2, Globe,
+  Server, Hash, Terminal
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
 
-/* ───────── Particle Background ───────── */
+/* ───────── Particle Background (client-only) ───────── */
 function ParticleField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -29,7 +28,7 @@ function ParticleField() {
 
     let animId: number;
     const particles: { x: number; y: number; vx: number; vy: number; size: number; alpha: number }[] = [];
-    const PARTICLE_COUNT = 60;
+    const PARTICLE_COUNT = 50;
 
     const resize = () => {
       canvas.width = window.innerWidth;
@@ -51,8 +50,7 @@ function ParticleField() {
 
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Draw connections
+
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
@@ -69,7 +67,6 @@ function ParticleField() {
         }
       }
 
-      // Draw particles
       particles.forEach((p) => {
         p.x += p.vx;
         p.y += p.vy;
@@ -123,13 +120,35 @@ function HexGrid() {
   );
 }
 
-/* ───────── Security Info Panel ───────── */
+/* ───────── Security Info Panel (safe for SSR) ───────── */
 function SecurityInfoPanel() {
-  const [time, setTime] = useState('');
-  const [ip, setIp] = useState('Loading...');
-  const [securityScore, setSecurityScore] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  const [time, setTime] = useState('--:--:--');
+  const [ip, setIp] = useState('***.***.***.**');
+  const [securityScore] = useState(() => Math.floor(Math.random() * 5) + 95);
+  const [browserInfo, setBrowserInfo] = useState('Browser');
 
   useEffect(() => {
+    // Use rAF to avoid synchronous setState in effect
+    const raf = requestAnimationFrame(() => {
+      setMounted(true);
+      // Safe browser detection
+      if (typeof navigator !== 'undefined') {
+        const ua = navigator.userAgent;
+        if (ua.includes('Chrome') && !ua.includes('Edg')) setBrowserInfo('Chrome');
+        else if (ua.includes('Firefox')) setBrowserInfo('Firefox');
+        else if (ua.includes('Safari') && !ua.includes('Chrome')) setBrowserInfo('Safari');
+        else if (ua.includes('Edg')) setBrowserInfo('Edge');
+        else setBrowserInfo('Browser');
+      }
+      // Generate IP client-side only
+      setIp(`${Math.floor(Math.random() * 200) + 10}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     const updateTime = () => {
       const now = new Date();
       setTime(now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB');
@@ -137,14 +156,18 @@ function SecurityInfoPanel() {
     updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [mounted]);
 
-  useEffect(() => {
-    // Simulate security check
-    const score = Math.floor(Math.random() * 5) + 95;
-    setSecurityScore(score);
-    setIp(`${Math.floor(Math.random() * 200) + 10}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`);
-  }, []);
+  if (!mounted) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 text-[10px] text-muted-foreground/40 font-mono">
+          <Clock className="w-3 h-3" />
+          <span>Loading security info...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -156,23 +179,23 @@ function SecurityInfoPanel() {
       <div className="flex items-center gap-2 text-[10px] text-muted-foreground/60 font-mono">
         <Clock className="w-3 h-3" />
         <span>{time}</span>
-        <span className="text-[#D4AF37]/30">│</span>
+        <span className="text-[#D4AF37]/30">|</span>
         <MapPin className="w-3 h-3" />
         <span>{ip}</span>
       </div>
       <div className="flex items-center gap-2 text-[10px] font-mono">
         <ShieldCheck className="w-3 h-3 text-emerald-400" />
         <span className="text-emerald-400/80">Security Score: {securityScore}/100</span>
-        <span className="text-[#D4AF37]/30">│</span>
+        <span className="text-[#D4AF37]/30">|</span>
         <Cpu className="w-3 h-3 text-muted-foreground/60" />
-        <span className="text-muted-foreground/60">{navigator.userAgent.includes('Chrome') ? 'Chrome' : 'Browser'} • Encrypted</span>
+        <span className="text-muted-foreground/60">{browserInfo} &bull; Encrypted</span>
       </div>
     </motion.div>
   );
 }
 
 /* ───────── Verification Steps Indicator ───────── */
-function VerificationSteps({ step, total = 3 }: { step: number; total?: number }) {
+function VerificationSteps({ step }: { step: number }) {
   const steps = [
     { icon: User, label: 'Identitas' },
     { icon: Lock, label: 'Verifikasi' },
@@ -192,7 +215,7 @@ function VerificationSteps({ step, total = 3 }: { step: number; total?: number }
                 scale: isActive ? 1.1 : 1,
                 backgroundColor: isCompleted ? '#10B981' : isActive ? '#D4AF37' : 'rgba(212,175,55,0.1)',
               }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-shadow ${
                 isCompleted ? 'shadow-[0_0_12px_rgba(16,185,129,0.3)]' :
                 isActive ? 'shadow-[0_0_12px_rgba(212,175,55,0.3)]' : ''
               }`}
@@ -220,24 +243,21 @@ function VerificationSteps({ step, total = 3 }: { step: number; total?: number }
 
 /* ───────── Password Strength ───────── */
 function PasswordStrength({ password }: { password: string }) {
-  const getStrength = () => {
-    if (!password) return { level: 0, label: '', color: '' };
-    let score = 0;
-    if (password.length >= 6) score++;
-    if (password.length >= 10) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    if (/[^A-Za-z0-9]/.test(password)) score++;
-    if (score <= 1) return { level: 1, label: 'Lemah', color: '#EF4444' };
-    if (score <= 2) return { level: 2, label: 'Cukup', color: '#F59E0B' };
-    if (score <= 3) return { level: 3, label: 'Kuat', color: '#3B82F6' };
-    if (score <= 4) return { level: 4, label: 'Sangat Kuat', color: '#10B981' };
-    return { level: 5, label: 'Maximum', color: '#D4AF37' };
-  };
-
-  const { level, label, color } = getStrength();
-
   if (!password) return null;
+
+  let score = 0;
+  if (password.length >= 6) score++;
+  if (password.length >= 10) score++;
+  if (/[A-Z]/.test(password)) score++;
+  if (/[0-9]/.test(password)) score++;
+  if (/[^A-Za-z0-9]/.test(password)) score++;
+
+  let level: number, label: string, color: string;
+  if (score <= 1) { level = 1; label = 'Lemah'; color = '#EF4444'; }
+  else if (score <= 2) { level = 2; label = 'Cukup'; color = '#F59E0B'; }
+  else if (score <= 3) { level = 3; label = 'Kuat'; color = '#3B82F6'; }
+  else if (score <= 4) { level = 4; label = 'Sangat Kuat'; color = '#10B981'; }
+  else { level = 5; label = 'Maximum'; color = '#D4AF37'; }
 
   return (
     <motion.div
@@ -332,7 +352,6 @@ export default function AdminLoginPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [loginAttempts, setLoginAttempts] = useState(0);
   const [cooldown, setCooldown] = useState(0);
-  const formRef = useRef<HTMLFormElement>(null);
 
   // Cooldown timer for failed attempts
   useEffect(() => {
@@ -382,7 +401,7 @@ export default function AdminLoginPage() {
         setVerifying(false);
 
         toast({
-          title: '✅ Akses Diotorisasi',
+          title: 'Akses Diotorisasi',
           description: `Selamat datang, ${data.data.admin.name}!`,
         });
         navigate('admin-dashboard');
@@ -400,9 +419,12 @@ export default function AdminLoginPage() {
         }
 
         // Progressive cooldown on failed attempts
-        if (loginAttempts >= 2) {
-          setCooldown(Math.min(30, (loginAttempts - 1) * 5));
-        }
+        setLoginAttempts((prev) => {
+          if (prev >= 2) {
+            setCooldown(Math.min(30, (prev - 1) * 5));
+          }
+          return prev;
+        });
 
         toast({ title: 'Akses Ditolak', description: data.error, variant: 'destructive' });
       }
@@ -412,7 +434,7 @@ export default function AdminLoginPage() {
     } finally {
       setLoading(false);
     }
-  }, [username, password, cooldown, loginAttempts, navigate, setAdmin, setAdminToken]);
+  }, [username, password, cooldown, navigate, setAdmin, setAdminToken]);
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-6 relative overflow-hidden bg-[#040711]">
@@ -440,9 +462,9 @@ export default function AdminLoginPage() {
         <div className="relative">
           {/* Card glow effect */}
           <div className="absolute -inset-[1px] rounded-[28px] bg-gradient-to-b from-[#D4AF37]/20 via-[#D4AF37]/5 to-transparent z-0" />
-          
+
           <div className="relative rounded-[28px] overflow-hidden bg-[#0B1120]/95 backdrop-blur-xl border border-[#D4AF37]/[0.12] shadow-[0_0_80px_rgba(212,175,55,0.06),0_25px_50px_rgba(0,0,0,0.5)]">
-            
+
             {/* Top accent line */}
             <div className="h-[2px] bg-gradient-to-r from-transparent via-[#D4AF37]/60 to-transparent" />
 
@@ -479,7 +501,7 @@ export default function AdminLoginPage() {
                     }}
                     transition={{ duration: 2, repeat: Infinity }}
                   />
-                  
+
                   <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F0D060] to-[#B8941F] flex items-center justify-center relative animate-float">
                     <Shield className="w-8 h-8 text-[#070B14]" strokeWidth={2.5} />
                     {/* Rotating ring */}
@@ -505,7 +527,7 @@ export default function AdminLoginPage() {
 
                 <h1 className="text-2xl font-bold text-gold-gradient mt-4 mb-0.5 tracking-wide">NEXVO</h1>
                 <p className="text-muted-foreground/70 text-xs font-medium tracking-widest uppercase">Secure Admin Control Panel</p>
-                
+
                 {/* Connection status */}
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -615,7 +637,6 @@ export default function AdminLoginPage() {
                 ) : (
                   <motion.form
                     key="form"
-                    ref={formRef}
                     onSubmit={handleLogin}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -692,9 +713,9 @@ export default function AdminLoginPage() {
                       className="grid grid-cols-3 gap-2"
                     >
                       {[
-                        { icon: Shield, label: 'SSL/TLS', active: true },
-                        { icon: Fingerprint, label: 'Anti-Brute', active: true },
-                        { icon: Scan, label: 'Monitoring', active: true },
+                        { icon: Shield, label: 'SSL/TLS' },
+                        { icon: Fingerprint, label: 'Anti-Brute' },
+                        { icon: Scan, label: 'Monitoring' },
                       ].map((item, i) => (
                         <div
                           key={i}
@@ -734,7 +755,7 @@ export default function AdminLoginPage() {
                       >
                         {/* Shimmer effect */}
                         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                        
+
                         {loading ? (
                           <div className="flex items-center gap-2 relative z-10">
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -801,15 +822,15 @@ export default function AdminLoginPage() {
         >
           <div className="flex items-center justify-center gap-3 text-[9px] text-muted-foreground/20 font-mono">
             <span className="flex items-center gap-1"><Shield className="w-2.5 h-2.5" /> AES-256</span>
-            <span>•</span>
+            <span>&bull;</span>
             <span className="flex items-center gap-1"><Globe className="w-2.5 h-2.5" /> TLS 1.3</span>
-            <span>•</span>
+            <span>&bull;</span>
             <span className="flex items-center gap-1"><Server className="w-2.5 h-2.5" /> JWT</span>
-            <span>•</span>
+            <span>&bull;</span>
             <span className="flex items-center gap-1"><Fingerprint className="w-2.5 h-2.5" /> RBAC</span>
           </div>
           <p className="text-muted-foreground/15 text-[9px] tracking-wider">
-            &copy; {new Date().getFullYear()} NEXVO SECURITY &bull; UNAUTHORIZED ACCESS IS PROHIBITED & MONITORED
+            &copy; {new Date().getFullYear()} NEXVO SECURITY &bull; UNAUTHORIZED ACCESS IS PROHIBITED &amp; MONITORED
           </p>
         </motion.div>
       </motion.div>

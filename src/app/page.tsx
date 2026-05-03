@@ -32,7 +32,9 @@ export default function App() {
 
   useEffect(() => {
     loadFromStorage();
-    setMounted(true);
+    // Use requestAnimationFrame to avoid synchronous setState in effect
+    const raf = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(raf);
   }, [loadFromStorage]);
 
   if (!mounted) {
