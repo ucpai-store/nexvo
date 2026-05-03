@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { amount, proofImage } = body;
+    const { amount, proofImage, paymentMethodId, paymentType, paymentName, paymentAccount } = body;
 
     if (!amount || amount <= 0) {
       return NextResponse.json({ success: false, error: 'Jumlah deposit tidak valid' }, { status: 400 });
@@ -25,6 +25,10 @@ export async function POST(request: NextRequest) {
         userId: user.id,
         amount,
         proofImage: proofImage || '',
+        paymentMethodId: paymentMethodId || null,
+        paymentType: paymentType || '',
+        paymentName: paymentName || '',
+        paymentAccount: paymentAccount || '',
         status: 'pending',
         note: '',
       },

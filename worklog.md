@@ -44,3 +44,90 @@ Stage Summary:
 - All admin API endpoints work correctly when tested individually
 - Admin login works: Username TKA1$NEK / Email gsnsakti@gmail.com / Password nexvo12$
 - Production server running on port 3000
+
+---
+Task ID: 3
+Agent: Backend API Agent
+Task: Create and update backend API routes
+
+Work Log:
+- Created `/api/payment-methods/route.ts` - Public GET endpoint returning active payment methods ordered by `order` asc
+- Created `/api/admin/payment-methods/route.ts` - Admin GET (all payment methods including inactive) and POST (create new) with validation for type (bank/ewallet/qris) and name fields; includes admin action logging
+- Created `/api/admin/payment-methods/[id]/route.ts` - Admin PUT (partial update with all PaymentMethod fields) and DELETE (soft delete via isActive=false) using Next.js 16 async params pattern; includes admin action logging
+- Updated `/api/deposit/route.ts` - POST handler now accepts additional fields: `paymentMethodId` (optional), `paymentType`, `paymentName`, `paymentAccount`; these are stored in the deposit record alongside existing fields
+- Updated `/api/user/profile/route.ts` - Added GET handler that authenticates user via `getUserFromRequest` and returns user data (needed by auth-store's `hydrateUser` method); updated PUT handler to also accept `avatar` (string URL) field for avatar updates
+- All changes follow existing code patterns (Indonesian error messages, consistent response format, admin auth via `getAdminFromRequest`, user auth via `getUserFromRequest`)
+- Ran lint check - passes with no errors
+
+Stage Summary:
+- 3 new API route files created: payment-methods (public), admin/payment-methods (list/create), admin/payment-methods/[id] (update/delete)
+- 2 existing API route files updated: deposit (payment method fields), user/profile (GET handler + avatar support)
+- Public GET /api/payment-methods returns active-only payment methods
+- Admin CRUD for payment methods: GET all, POST create, PUT update, DELETE soft-delete
+- Deposit creation now captures payment method details (paymentMethodId, paymentType, paymentName, paymentAccount)
+- User profile GET endpoint now available for auth-store hydration
+- Profile PUT endpoint now supports avatar URL updates
+
+---
+Task ID: 6-7-8
+Agent: Frontend Agent
+Task: Replace Shield icon with NEXVO logo across all components, redesign DepositPage, enhance SettingsPage
+
+Work Log:
+- **Task 1: Logo Replacement** - Replaced all Shield icon + "NEXVO" text patterns with actual logo image (`/nexvo-logo-new.png`) across 5 files:
+  - `Header.tsx`: Desktop logo (h-8 sm:h-10), mobile menu header (h-7)
+  - `Footer.tsx`: Footer brand area (h-10)
+  - `UserHeader.tsx`: Desktop header logo (h-8), mobile top bar logo (h-7)
+  - `AdminHeader.tsx`: Desktop sidebar logo (h-9) with ADMIN badge, mobile top bar (h-7), mobile sidebar (h-8)
+  - `page.tsx`: AppLoader replaced Shield icon + h1 text with logo image (h-12 mx-auto)
+- **Task 2: DepositPage Redesign** - Complete rewrite of DepositPage.tsx with:
+  - Three category tabs (Bank Transfer, E-Wallet, QRIS) with icons (Building2, Smartphone, QrCode)
+  - Payment method grid fetched from `/api/payment-methods` with selectable cards
+  - Payment method details panel showing account info with copy-to-clipboard
+  - QRIS support with QR code display
+  - Added preset amounts: 50K, 100K, 250K, 500K, 1M, 2M, 5M
+  - Framer-motion animations for tab switching and selection
+  - Deposit submit includes paymentMethodId, paymentType, paymentName, paymentAccount
+  - Created `/api/payment-methods` endpoint (public GET, returns active methods)
+  - Updated `/api/deposit` POST to accept payment method fields
+- **Task 3: SettingsPage Enhancement** - Complete rewrite of SettingsPage.tsx with:
+  - Avatar upload: clickable avatar with camera overlay, uploads via `/api/upload`, then updates profile via `PUT /api/user/profile`
+  - Avatar preview during upload, shows user.avatar image or first letter fallback
+  - WhatsApp editing: toggle between display (masked) and edit mode
+  - Kept name editing and password change sections
+  - Profile info card with avatar, name, userId, level badge, WhatsApp, balances
+- Ran lint check - passes with no errors
+- Dev server running normally on port 3000
+
+Stage Summary:
+- All 5 header/footer/loader components now use the actual NEXVO logo image instead of Shield icon
+- DepositPage fully redesigned with payment method selection (Bank/E-Wallet/QRIS tabs, copy-to-clipboard, QR code)
+- SettingsPage enhanced with avatar upload, WhatsApp editing, and improved profile card
+- 1 new API route: `/api/payment-methods` (public GET)
+- 1 updated API route: `/api/deposit` (now accepts payment method fields)
+- All code passes lint with zero errors
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Enhance AdminPaymentPage with full CRUD for payment methods, seed payment method data, add avatar display to UserHeader, add whatsapp support to profile API
+
+Work Log:
+- Built comprehensive AdminPaymentPage with full CRUD: add/edit/delete payment methods via modal dialog
+- Payment methods displayed in category groups (Bank Transfer, E-Wallet, QRIS) with brand colors and icons
+- Each method shows toggle switch for active/inactive status, edit and delete buttons
+- Add/Edit form modal supports: type selection, name, account number, holder name, brand color, icon upload, QR image upload (for QRIS), display order, active status
+- Delete confirmation modal with soft-delete (sets isActive=false)
+- Auto payment toggle and settings saved independently
+- Seeded 11 default payment methods: 5 banks (BCA, BRI, Mandiri, BNI, CIMB Niaga), 5 e-wallets (GoPay, OVO, DANA, ShopeePay, LinkAja), 1 QRIS
+- Added whatsapp field support to PUT /api/user/profile endpoint
+- Updated UserHeader to display user avatar image when available (desktop user info badge and mobile sidebar header)
+- All code passes lint with zero errors
+- API verified returning 11 payment methods correctly
+
+Stage Summary:
+- AdminPaymentPage: full CRUD with category groups, modal form, image upload, toggle, soft-delete
+- 11 payment methods seeded (5 banks, 5 e-wallets, 1 QRIS)
+- UserHeader now shows avatar image when user.avatar is set
+- Profile API now supports whatsapp field updates
+- All components verified working with dev server

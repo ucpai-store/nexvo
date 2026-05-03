@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   Settings, User, Lock, LogOut, Shield, Phone,
-  Eye, EyeOff, ChevronRight, Loader2, CheckCircle2, Crown
+  Eye, EyeOff, ChevronRight, Loader2, CheckCircle2, Crown,
+  Camera, Upload
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -24,6 +25,11 @@ export default function SettingsPage() {
   const [name, setName] = useState(user?.name || '');
   const [nameLoading, setNameLoading] = useState(false);
 
+  // WhatsApp form
+  const [whatsapp, setWhatsapp] = useState(user?.whatsapp || '');
+  const [whatsappLoading, setWhatsappLoading] = useState(false);
+  const [editingWhatsapp, setEditingWhatsapp] = useState(false);
+
   // Password form
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -31,6 +37,71 @@ export default function SettingsPage() {
   const [showOldPassword, setShowOldPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+
+  // Avatar
+  const [avatarLoading, setAvatarLoading] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarClick = () => {
+    avatarInputRef.current?.click();
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'Error', description: 'Ukuran file maksimal 5MB', variant: 'destructive' });
+      return;
+    }
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = () => setAvatarPreview(reader.result as string);
+    reader.readAsDataURL(file);
+
+    // Upload
+    setAvatarLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploadRes = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const uploadData = await uploadRes.json();
+
+      if (uploadData.success) {
+        const avatarUrl = uploadData.data.url || uploadData.data.filePath || '';
+        // Update profile with avatar URL
+        const res = await fetch('/api/user/profile', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ avatar: avatarUrl }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          setUser(data.data);
+          setAvatarPreview(null);
+          toast({ title: 'Berhasil', description: 'Avatar berhasil diperbarui' });
+        } else {
+          toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui avatar', variant: 'destructive' });
+        }
+      } else {
+        toast({ title: 'Gagal Upload', description: 'Gagal mengupload avatar', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+    } finally {
+      setAvatarLoading(false);
+    }
+  };
 
   const handleUpdateName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +132,39 @@ export default function SettingsPage() {
       toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
     } finally {
       setNameLoading(false);
+    }
+  };
+
+  const handleUpdateWhatsapp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!whatsapp.trim()) {
+      toast({ title: 'Error', description: 'Nomor WhatsApp tidak boleh kosong', variant: 'destructive' });
+      return;
+    }
+
+    setWhatsappLoading(true);
+    try {
+      const res = await fetch('/api/user/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ whatsapp: whatsapp.trim() }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        setUser(data.data);
+        setEditingWhatsapp(false);
+        toast({ title: 'Berhasil', description: 'Nomor WhatsApp berhasil diperbarui' });
+      } else {
+        toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui WhatsApp', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+    } finally {
+      setWhatsappLoading(false);
     }
   };
 
@@ -122,6 +226,10 @@ export default function SettingsPage() {
 
   const level = levelConfig[user?.level || 'Bronze'] || levelConfig.Bronze;
 
+  // Determine avatar display
+  const avatarSrc = avatarPreview || user?.avatar;
+  const showAvatarImage = avatarSrc && avatarSrc.length > 0;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
@@ -137,9 +245,43 @@ export default function SettingsPage() {
         className="glass glow-gold rounded-2xl p-5 sm:p-6"
       >
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gold-gradient flex items-center justify-center text-xl font-bold text-[#070B14] shrink-0">
-            {user?.name?.charAt(0) || 'U'}
+          {/* Avatar - Clickable */}
+          <div className="relative group shrink-0">
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={handleAvatarClick}
+              className="relative block"
+              disabled={avatarLoading}
+            >
+              {showAvatarImage ? (
+                <img
+                  src={avatarSrc!}
+                  alt={user?.name || 'Avatar'}
+                  className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#D4AF37]/30 group-hover:ring-[#D4AF37]/60 transition-all"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-gold-gradient flex items-center justify-center text-2xl font-bold text-[#070B14] ring-2 ring-transparent group-hover:ring-[#D4AF37]/60 transition-all">
+                  {user?.name?.charAt(0) || 'U'}
+                </div>
+              )}
+              {/* Overlay */}
+              <div className="absolute inset-0 rounded-2xl bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                {avatarLoading ? (
+                  <Loader2 className="w-5 h-5 text-white animate-spin" />
+                ) : (
+                  <Camera className="w-5 h-5 text-white" />
+                )}
+              </div>
+            </button>
           </div>
+
           <div className="flex-1 min-w-0">
             <h2 className="text-foreground font-semibold text-base truncate">{user?.name || 'User'}</h2>
             <p className="text-muted-foreground text-sm">{user?.userId || '-'}</p>
@@ -209,6 +351,81 @@ export default function SettingsPage() {
         </form>
       </motion.div>
 
+      {/* Change WhatsApp */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.08 }}
+        className="glass rounded-2xl p-5 sm:p-6"
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <Phone className="w-5 h-5 text-[#D4AF37]" />
+          <h3 className="text-foreground font-semibold text-sm">Ubah WhatsApp</h3>
+        </div>
+
+        {!editingWhatsapp ? (
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-foreground font-medium text-sm">
+                {user?.whatsapp ? maskWhatsApp(user.whatsapp) : 'Belum diatur'}
+              </p>
+              <p className="text-muted-foreground text-xs mt-0.5">
+                {user?.whatsapp || '-'}
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={() => {
+                setWhatsapp(user?.whatsapp || '');
+                setEditingWhatsapp(true);
+              }}
+              variant="outline"
+              className="border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/5 rounded-xl text-xs"
+            >
+              Ubah
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={handleUpdateWhatsapp} className="space-y-3">
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="tel"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="+628xxxxxxxxxx"
+                className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="submit"
+                disabled={whatsappLoading}
+                className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold text-sm disabled:opacity-50"
+              >
+                {whatsappLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                )}
+                Simpan
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setEditingWhatsapp(false);
+                  setWhatsapp(user?.whatsapp || '');
+                }}
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground rounded-xl text-sm"
+              >
+                Batal
+              </Button>
+            </div>
+          </form>
+        )}
+      </motion.div>
+
       {/* Change Password */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -250,7 +467,7 @@ export default function SettingsPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimal 6 karakter"
-                className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
+                className="pl-10 pr-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
               <button
                 type="button"

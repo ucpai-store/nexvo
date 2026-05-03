@@ -72,15 +72,10 @@ export default function AdminHeader() {
               className="flex items-center gap-2.5 cursor-pointer"
               onClick={() => navigate('admin-dashboard')}
             >
-              <div className="w-10 h-10 rounded-xl bg-gold-gradient flex items-center justify-center glow-gold">
-                <Shield className="w-6 h-6 text-[#070B14]" />
-              </div>
-              <div>
-                <span className="text-lg font-bold text-gold-gradient block leading-tight">NEXVO</span>
-                <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
-                  ADMIN
-                </Badge>
-              </div>
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-9" />
+              <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
+                ADMIN
+              </Badge>
             </div>
           </div>
 
@@ -176,15 +171,10 @@ export default function AdminHeader() {
       >
         <div className="flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gold-gradient flex items-center justify-center glow-gold">
-              <Shield className="w-4 h-4 text-[#070B14]" />
-            </div>
-            <div>
-              <span className="text-base font-bold text-gold-gradient leading-tight block">NEXVO</span>
-              <span className="text-[9px] font-semibold text-[#D4AF37] bg-[#D4AF37]/10 px-1.5 py-0.5 rounded">
-                ADMIN
-              </span>
-            </div>
+            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-7" />
+            <span className="text-[9px] font-semibold text-[#D4AF37] bg-[#D4AF37]/10 px-1.5 py-0.5 rounded">
+              ADMIN
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -220,15 +210,10 @@ export default function AdminHeader() {
                 {/* Sidebar Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-xl bg-gold-gradient flex items-center justify-center">
-                      <Shield className="w-5 h-5 text-[#070B14]" />
-                    </div>
-                    <div>
-                      <span className="text-lg font-bold text-gold-gradient block leading-tight">NEXVO</span>
-                      <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
-                        ADMIN
-                      </Badge>
-                    </div>
+                    <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-8" />
+                    <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 text-[10px] px-1.5 py-0 h-4">
+                      ADMIN
+                    </Badge>
                   </div>
                   <button
                     onClick={() => setAdminSidebarOpen(false)}

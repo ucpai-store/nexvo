@@ -3,6 +3,20 @@ import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 
+export async function GET(request: NextRequest) {
+  try {
+    const user = await getUserFromRequest(request);
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+    }
+
+    return NextResponse.json({ success: true, data: user });
+  } catch (error) {
+    console.error('Get profile error:', error);
+    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}
+
 export async function PUT(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
@@ -11,12 +25,20 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, password, oldPassword } = body;
+    const { name, password, oldPassword, avatar, whatsapp } = body;
 
-    const updateData: { name?: string; password?: string } = {};
+    const updateData: { name?: string; password?: string; avatar?: string; whatsapp?: string } = {};
 
     if (name !== undefined) {
       updateData.name = name;
+    }
+
+    if (avatar !== undefined) {
+      updateData.avatar = avatar;
+    }
+
+    if (whatsapp !== undefined) {
+      updateData.whatsapp = whatsapp;
     }
 
     if (password) {

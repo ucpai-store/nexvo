@@ -67,10 +67,7 @@ export default function UserHeader() {
               className="flex items-center gap-2 cursor-pointer"
               onClick={() => navigate('dashboard')}
             >
-              <div className="w-9 h-9 rounded-xl bg-gold-gradient flex items-center justify-center glow-gold">
-                <Shield className="w-5 h-5 text-[#070B14]" />
-              </div>
-              <span className="text-xl font-bold text-gold-gradient">NEXVO</span>
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-8" />
             </div>
 
             {/* Desktop Nav */}
@@ -95,8 +92,8 @@ export default function UserHeader() {
             <div className="flex items-center gap-3">
               {/* User Info */}
               <div className="flex items-center gap-3 glass rounded-xl px-3 py-2">
-                <div className="w-8 h-8 rounded-lg bg-gold-gradient flex items-center justify-center text-xs font-bold text-[#070B14]">
-                  {user?.name?.charAt(0) || 'U'}
+                <div className="w-8 h-8 rounded-lg overflow-hidden bg-gold-gradient flex items-center justify-center text-xs font-bold text-[#070B14]">
+                  {user?.avatar ? <img src={user.avatar} alt={user.name || 'User'} className="w-full h-full object-cover" /> : (user?.name?.charAt(0) || 'U')}
                 </div>
                 <div className="text-left">
                   <p className="text-foreground text-xs font-medium leading-tight">
@@ -144,10 +141,7 @@ export default function UserHeader() {
             className="flex items-center gap-2 cursor-pointer"
             onClick={() => navigate('dashboard')}
           >
-            <div className="w-8 h-8 rounded-lg bg-gold-gradient flex items-center justify-center glow-gold">
-              <Shield className="w-4 h-4 text-[#070B14]" />
-            </div>
-            <span className="text-lg font-bold text-gold-gradient">NEXVO</span>
+            <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-7" />
           </div>
 
           <div className="flex items-center gap-2">
@@ -190,8 +184,8 @@ export default function UserHeader() {
                 {/* Sidebar Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gold-gradient flex items-center justify-center text-sm font-bold text-[#070B14]">
-                      {user?.name?.charAt(0) || 'U'}
+                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-gold-gradient flex items-center justify-center text-sm font-bold text-[#070B14]">
+                      {user?.avatar ? <img src={user.avatar} alt={user.name || 'User'} className="w-full h-full object-cover" /> : (user?.name?.charAt(0) || 'U')}
                     </div>
                     <div>
                       <p className="text-foreground font-medium text-sm">{user?.name || 'User'}</p>

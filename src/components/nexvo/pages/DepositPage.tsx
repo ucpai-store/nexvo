@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowDownCircle, Upload, Image as ImageIcon, CheckCircle2,
-  Clock, XCircle, QrCode, Camera, Loader2, AlertTriangle, RefreshCw
+  ArrowDownCircle, Upload, CheckCircle2,
+  Clock, XCircle, Camera, Loader2, AlertTriangle, RefreshCw,
+  Building2, Smartphone, QrCode, Copy, Check, ChevronRight
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
@@ -14,17 +15,28 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
 
+interface PaymentMethod {
+  id: string;
+  type: string;
+  name: string;
+  accountNo: string;
+  holderName: string;
+  qrImage: string;
+  iconUrl: string;
+  color: string;
+  isActive: boolean;
+  order: number;
+}
+
 interface Deposit {
   id: string;
   amount: number;
   proofImage: string;
   status: string;
   note: string;
+  paymentType: string;
+  paymentName: string;
   createdAt: string;
-}
-
-interface SystemSettings {
-  [key: string]: string;
 }
 
 const presetAmounts = [
@@ -33,6 +45,14 @@ const presetAmounts = [
   { label: '250K', value: 250000 },
   { label: '500K', value: 500000 },
   { label: '1M', value: 1000000 },
+  { label: '2M', value: 2000000 },
+  { label: '5M', value: 5000000 },
+];
+
+const categoryTabs = [
+  { key: 'bank', label: 'Bank Transfer', icon: Building2 },
+  { key: 'ewallet', label: 'E-Wallet', icon: Smartphone },
+  { key: 'qris', label: 'QRIS', icon: QrCode },
 ];
 
 function getStatusBadge(status: string) {
@@ -55,13 +75,41 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast({ title: 'Disalin!', description: `${text} telah disalin ke clipboard` });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: 'Gagal', description: 'Gagal menyalin ke clipboard', variant: 'destructive' });
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      className="p-1.5 rounded-lg bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#D4AF37] transition-colors"
+      title="Salin"
+    >
+      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
+}
+
 export default function DepositPage() {
   const { token } = useAuthStore();
   const [amount, setAmount] = useState('');
   const [proofImage, setProofImage] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string>('');
   const [deposits, setDeposits] = useState<Deposit[]>([]);
-  const [settings, setSettings] = useState<SystemSettings>({});
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [activeTab, setActiveTab] = useState('bank');
+  const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -70,15 +118,15 @@ export default function DepositPage() {
   const fetchData = useCallback(async () => {
     if (!token) return;
     try {
-      const [depositRes, settingsRes] = await Promise.all([
+      const [depositRes, paymentRes] = await Promise.all([
         fetch('/api/deposit', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/system'),
+        fetch('/api/payment-methods'),
       ]);
       const depositData = await depositRes.json();
-      const settingsData = await settingsRes.json();
+      const paymentData = await paymentRes.json();
 
       if (depositData.success) setDeposits(depositData.data || []);
-      if (settingsData.success) setSettings(settingsData.data || {});
+      if (paymentData.success) setPaymentMethods(paymentData.data || []);
     } catch {
       setError('Gagal memuat data deposit. Silakan coba lagi.');
     } finally {
@@ -89,6 +137,18 @@ export default function DepositPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Auto-select first payment method when tab changes
+  useEffect(() => {
+    const filtered = paymentMethods.filter((pm) => pm.type === activeTab);
+    if (filtered.length > 0 && (!selectedPayment || selectedPayment.type !== activeTab)) {
+      setSelectedPayment(filtered[0]);
+    } else if (filtered.length === 0) {
+      setSelectedPayment(null);
+    }
+  }, [activeTab, paymentMethods, selectedPayment]);
+
+  const filteredMethods = paymentMethods.filter((pm) => pm.type === activeTab);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -112,11 +172,15 @@ export default function DepositPage() {
       return;
     }
 
+    if (!selectedPayment && activeTab !== 'qris') {
+      toast({ title: 'Error', description: 'Pilih metode pembayaran terlebih dahulu', variant: 'destructive' });
+      return;
+    }
+
     setSubmitting(true);
     try {
       let filePath = '';
 
-      // Upload proof image first if provided
       if (proofImage) {
         const formData = new FormData();
         formData.append('file', proofImage);
@@ -135,14 +199,20 @@ export default function DepositPage() {
         }
       }
 
-      // Submit deposit
       const res = await fetch('/api/deposit', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ amount: numAmount, proofImage: filePath }),
+        body: JSON.stringify({
+          amount: numAmount,
+          proofImage: filePath,
+          paymentMethodId: selectedPayment?.id || null,
+          paymentType: selectedPayment?.type || activeTab,
+          paymentName: selectedPayment?.name || '',
+          paymentAccount: selectedPayment?.accountNo || '',
+        }),
       });
       const data = await res.json();
 
@@ -222,6 +292,176 @@ export default function DepositPage() {
         className="glass glow-gold rounded-2xl p-5 sm:p-6"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Payment Method Category Tabs */}
+          <div className="space-y-3">
+            <Label className="text-foreground text-sm font-medium">Metode Pembayaran</Label>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {categoryTabs.map((tab) => {
+                const Icon = tab.icon;
+                const count = paymentMethods.filter((pm) => pm.type === tab.key).length;
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                      isActive
+                        ? 'bg-gold-gradient text-[#070B14] glow-gold'
+                        : 'glass text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {tab.label}
+                    {count > 0 && (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#070B14]/20 text-[#070B14]' : 'bg-white/10 text-muted-foreground'}`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Payment Methods Grid */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {filteredMethods.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {filteredMethods.map((pm) => {
+                    const isSelected = selectedPayment?.id === pm.id;
+                    return (
+                      <motion.button
+                        key={pm.id}
+                        type="button"
+                        onClick={() => setSelectedPayment(pm)}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className={`relative flex flex-col items-center gap-2 p-3 rounded-xl transition-all text-left ${
+                          isSelected
+                            ? 'glass-gold glow-gold border border-[#D4AF37]/40'
+                            : 'glass border border-transparent hover:border-border/50'
+                        }`}
+                      >
+                        {isSelected && (
+                          <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#D4AF37] flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 text-[#070B14]" />
+                          </div>
+                        )}
+                        <div
+                          className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden"
+                          style={{ backgroundColor: pm.color ? `${pm.color}15` : 'rgba(212,175,55,0.1)' }}
+                        >
+                          {pm.iconUrl ? (
+                            <img src={pm.iconUrl} alt={pm.name} className="w-6 h-6 object-contain" />
+                          ) : (
+                            <span className="text-xs font-bold" style={{ color: pm.color || '#D4AF37' }}>
+                              {pm.name.charAt(0)}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-foreground text-xs font-medium text-center leading-tight">
+                          {pm.name}
+                        </span>
+                        {pm.color && (
+                          <div
+                            className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full"
+                            style={{ backgroundColor: pm.color }}
+                          />
+                        )}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-6 glass rounded-xl">
+                  <Clock className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-muted-foreground text-sm">Metode pembayaran belum tersedia</p>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Selected Payment Method Details */}
+          <AnimatePresence mode="wait">
+            {selectedPayment && (
+              <motion.div
+                key={selectedPayment.id}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="glass rounded-xl p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden"
+                      style={{ backgroundColor: selectedPayment.color ? `${selectedPayment.color}15` : 'rgba(212,175,55,0.1)' }}
+                    >
+                      {selectedPayment.iconUrl ? (
+                        <img src={selectedPayment.iconUrl} alt={selectedPayment.name} className="w-5 h-5 object-contain" />
+                      ) : (
+                        <span className="text-xs font-bold" style={{ color: selectedPayment.color || '#D4AF37' }}>
+                          {selectedPayment.name.charAt(0)}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="text-foreground font-semibold text-sm">{selectedPayment.name}</h4>
+                  </div>
+
+                  {selectedPayment.type === 'qris' ? (
+                    <div className="space-y-3">
+                      {selectedPayment.qrImage && (
+                        <div className="flex justify-center">
+                          <div className="w-48 h-48 rounded-xl bg-white p-2">
+                            <img
+                              src={selectedPayment.qrImage}
+                              alt="QRIS Payment"
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                        </div>
+                      )}
+                      <p className="text-muted-foreground text-xs text-center">
+                        Scan kode QR di atas menggunakan aplikasi e-wallet atau mobile banking Anda
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {selectedPayment.accountNo && (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-muted-foreground text-[10px] uppercase tracking-wider">
+                              {selectedPayment.type === 'bank' ? 'Nomor Rekening' : 'Nomor Akun'}
+                            </p>
+                            <p className="text-foreground font-mono text-sm font-semibold tracking-wide">
+                              {selectedPayment.accountNo}
+                            </p>
+                          </div>
+                          <CopyButton text={selectedPayment.accountNo} />
+                        </div>
+                      )}
+                      {selectedPayment.holderName && (
+                        <div>
+                          <p className="text-muted-foreground text-[10px] uppercase tracking-wider">Atas Nama</p>
+                          <p className="text-foreground text-sm font-medium">{selectedPayment.holderName}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Amount */}
           <div className="space-y-2">
             <Label className="text-foreground text-sm font-medium">Jumlah Deposit</Label>
@@ -258,22 +498,6 @@ export default function DepositPage() {
               </button>
             ))}
           </div>
-
-          {/* QRIS */}
-          {settings.qris_image && (
-            <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Scan QRIS untuk Pembayaran</Label>
-              <div className="glass rounded-xl p-4 flex justify-center">
-                <div className="w-48 h-48 rounded-xl bg-white p-2">
-                  <img
-                    src={settings.qris_image}
-                    alt="QRIS Payment"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Upload Proof */}
           <div className="space-y-2">
@@ -359,7 +583,14 @@ export default function DepositPage() {
                   <ArrowDownCircle className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-foreground text-sm font-medium">Deposit</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-foreground text-sm font-medium">Deposit</p>
+                    {deposit.paymentName && (
+                      <Badge className="bg-white/5 text-muted-foreground text-[9px] border-0 px-1.5 py-0">
+                        {deposit.paymentName}
+                      </Badge>
+                    )}
+                  </div>
                   <p className="text-muted-foreground text-xs">{formatDate(deposit.createdAt)}</p>
                   {deposit.note && (
                     <p className="text-muted-foreground text-xs mt-0.5 italic">{deposit.note}</p>

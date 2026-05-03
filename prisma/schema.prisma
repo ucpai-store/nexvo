@@ -70,16 +70,21 @@ model Product {
 }
 
 model Deposit {
-  id          String   @id @default(cuid())
-  userId      String
-  amount      Float
-  proofImage  String   @default("")
-  status      String   @default("pending")
-  note        String   @default("")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String   @id @default(cuid())
+  userId          String
+  amount          Float
+  proofImage      String   @default("")
+  status          String   @default("pending")
+  note            String   @default("")
+  paymentMethodId String?
+  paymentType     String   @default("")  // bank, ewallet, qris
+  paymentName     String   @default("")  // e.g. "BCA", "GoPay", "QRIS"
+  paymentAccount  String   @default("")  // account number or phone for reference
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentMethod   PaymentMethod? @relation(fields: [paymentMethodId], references: [id])
 }
 
 model Withdrawal {
@@ -226,4 +231,21 @@ model ApiKey {
   lastUsedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+model PaymentMethod {
+  id          String   @id @default(cuid())
+  type        String   // bank, ewallet, qris
+  name        String   // e.g. "BCA", "GoPay", "QRIS"
+  accountNo   String   @default("") // bank account number or phone number
+  holderName  String   @default("") // account holder name
+  qrImage     String   @default("") // QRIS image URL
+  iconUrl     String   @default("") // payment method icon/logo
+  color       String   @default("") // brand color hex
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  deposits    Deposit[]
 }

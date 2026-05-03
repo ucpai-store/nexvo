@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Shield, Mail, Phone, MapPin, ChevronRight, Heart } from 'lucide-react';
+import { Mail, Phone, MapPin, ChevronRight, Heart } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 
 export default function Footer() {
@@ -38,10 +38,7 @@ export default function Footer() {
             className="sm:col-span-2 lg:col-span-1"
           >
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-gold-gradient flex items-center justify-center glow-gold">
-                <Shield className="w-6 h-6 text-[#070B14]" />
-              </div>
-              <span className="text-2xl font-bold text-gold-gradient">NEXVO</span>
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-10" />
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
               Platform manajemen aset digital berbasis komoditas terpercaya. Build Value, Grow Future.

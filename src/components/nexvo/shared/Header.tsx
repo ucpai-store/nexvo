@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ChevronRight, Shield } from 'lucide-react';
+import Image from 'next/image';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -59,12 +60,7 @@ export default function Header() {
               whileHover={{ scale: 1.02 }}
               onClick={() => navigate('home')}
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gold-gradient flex items-center justify-center glow-gold">
-                <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-[#070B14]" />
-              </div>
-              <span className="text-xl sm:text-2xl font-bold text-gold-gradient">
-                NEXVO
-              </span>
+              <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-8 sm:h-10" />
             </motion.div>
 
             {/* Desktop Navigation */}
@@ -154,10 +150,7 @@ export default function Header() {
                 {/* Mobile Menu Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-gold-gradient flex items-center justify-center">
-                      <Shield className="w-5 h-5 text-[#070B14]" />
-                    </div>
-                    <span className="text-lg font-bold text-gold-gradient">NEXVO</span>
+                    <img src="/nexvo-logo-new.png" alt="NEXVO" className="h-7" />
                   </div>
                   <button
                     onClick={() => setMobileMenuOpen(false)}
