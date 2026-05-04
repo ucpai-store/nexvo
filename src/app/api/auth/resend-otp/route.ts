@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { generateOtp } from '@/lib/email';
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { whatsapp } = body;
+
+    if (!whatsapp || typeof whatsapp !== 'string') {
+      return NextResponse.json(
+        { success: false, error: 'Nomor WhatsApp wajib diisi' },
+        { status: 400 }
+      );
+    }
+
+    // Find user by whatsapp
+    const user = await db.user.findUnique({ where: { whatsapp } });
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Akun tidak ditemukan' },
+        { status: 404 }
+      );
+    }
+
+    // If already fully verified and no WhatsApp OTP pending
+    if (user.isVerified && !user.otpCode) {
+      return NextResponse.json(
+        { success: false, error: 'WhatsApp sudah terverifikasi' },
+        { status: 400 }
+      );
+    }
+
+    // Generate new 6-digit OTP
+    const whatsappOtp = generateOtp();
+    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes from now
+
+    // Store OTP on user record
+    await db.user.update({
+      where: { id: user.id },
+      data: { otpCode: whatsappOtp, otpExpiry },
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        whatsapp: user.whatsapp,
+        otp: whatsappOtp, // Returned so frontend can trigger bot API or display
+        message: 'OTP WhatsApp baru telah dibuat. Gunakan API bot untuk mengirimkan ke WhatsApp pengguna.',
+      },
+    });
+  } catch (error) {
+    console.error('Resend OTP error:', error);
+    return NextResponse.json(
+      { success: false, error: 'Terjadi kesalahan server' },
+      { status: 500 }
+    );
+  }
+}

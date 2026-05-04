@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Shield, Eye, EyeOff, Phone, Lock, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Shield, Eye, EyeOff, Phone, Mail, Lock, ChevronRight, ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -10,37 +10,66 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 
+function isEmail(input: string): boolean {
+  return input.includes('@');
+}
+
 export default function LoginPage() {
   const { navigate } = useAppStore();
   const { setToken, setUser } = useAuthStore();
-  const [whatsapp, setWhatsapp] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const inputIsEmail = isEmail(identifier);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!whatsapp || !password) {
+    if (!identifier || !password) {
       toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
       return;
     }
 
     setLoading(true);
     try {
+      const payload: Record<string, string> = { password };
+      if (inputIsEmail) {
+        payload.email = identifier.trim();
+      } else {
+        payload.whatsapp = identifier.replace(/[^0-9]/g, '');
+      }
+
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ whatsapp, password }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
 
       if (data.success) {
+        // Check if user is verified
+        if (data.data.user && !data.data.user.isVerified) {
+          toast({
+            title: 'Belum Terverifikasi',
+            description: 'Akun Anda belum diverifikasi. Silakan verifikasi OTP Anda.',
+            variant: 'destructive',
+          });
+          navigate('otp', {
+            phone: data.data.user.whatsapp || '',
+            email: data.data.user.email || '',
+            whatsapp: data.data.user.whatsapp || '',
+            token: data.data.token,
+          });
+          return;
+        }
+
         setToken(data.data.token);
         setUser(data.data.user);
 
         // Fetch full profile
         try {
-          const profileRes = await fetch('/api/user', {
+          const profileRes = await fetch('/api/user/profile', {
             headers: { Authorization: `Bearer ${data.data.token}` },
           });
           const profileData = await profileRes.json();
@@ -99,22 +128,31 @@ export default function LoginPage() {
 
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-5">
-            {/* WhatsApp */}
+            {/* WhatsApp / Email */}
             <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Nomor WhatsApp</Label>
+              <Label className="text-foreground text-sm font-medium">
+                WhatsApp / Email
+              </Label>
               <div className="relative">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-muted-foreground text-sm font-medium">
-                  <Phone className="w-4 h-4" />
-                  <span>+62</span>
-                </div>
+                {inputIsEmail ? (
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                ) : (
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-muted-foreground text-sm font-medium">
+                    <Phone className="w-4 h-4" />
+                    {!identifier && <span>+62</span>}
+                  </div>
+                )}
                 <Input
-                  type="tel"
-                  placeholder="8123456789"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="pl-20 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
+                  type="text"
+                  placeholder="Nomor WhatsApp atau Email"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  className={`${inputIsEmail ? 'pl-10' : identifier ? 'pl-10' : 'pl-20'} h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20`}
                 />
               </div>
+              <p className="text-muted-foreground/60 text-xs">
+                Masukkan nomor WhatsApp atau alamat email Anda
+              </p>
             </div>
 
             {/* Password */}

@@ -4,6 +4,7 @@ interface User {
   id: string;
   userId: string;
   whatsapp: string;
+  email: string;
   name: string;
   avatar: string;
   referralCode: string;
@@ -14,6 +15,7 @@ interface User {
   totalWithdraw: number;
   totalProfit: number;
   isSuspended: boolean;
+  isVerified: boolean;
   createdAt: string;
 }
 

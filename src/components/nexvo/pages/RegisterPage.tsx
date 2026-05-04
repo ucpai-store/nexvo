@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Shield, Eye, EyeOff, Phone, Lock, ChevronRight, ArrowLeft, Users } from 'lucide-react';
+import { Shield, Eye, EyeOff, Phone, Lock, ChevronRight, ArrowLeft, Users, Mail } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -24,10 +24,15 @@ function getPasswordStrength(password: string): { level: number; label: string; 
   return { level: 3, label: 'Kuat', color: 'bg-emerald-500' };
 }
 
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
 export default function RegisterPage() {
   const { navigate } = useAppStore();
   const { setToken, setUser } = useAuthStore();
   const [whatsapp, setWhatsapp] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
@@ -41,8 +46,13 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!whatsapp || !password || !confirmPassword) {
+    if (!whatsapp || !email || !password || !confirmPassword) {
       toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      toast({ title: 'Error', description: 'Format email tidak valid', variant: 'destructive' });
       return;
     }
 
@@ -58,7 +68,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const body: Record<string, string> = { whatsapp, password };
+      const body: Record<string, string> = { whatsapp, email, password };
       if (referralCode) body.referralCode = referralCode;
 
       const res = await fetch('/api/auth/register', {
@@ -72,21 +82,13 @@ export default function RegisterPage() {
         setToken(data.data.token);
         setUser(data.data.user);
 
-        // Fetch full profile
-        try {
-          const profileRes = await fetch('/api/user', {
-            headers: { Authorization: `Bearer ${data.data.token}` },
-          });
-          const profileData = await profileRes.json();
-          if (profileData.success) {
-            setUser(profileData.data);
-          }
-        } catch {
-          // Profile fetch failed, continue with register data
-        }
-
-        toast({ title: 'Berhasil', description: 'Akun berhasil dibuat!' });
-        navigate('dashboard');
+        toast({ title: 'Berhasil', description: 'Akun berhasil dibuat! Silakan verifikasi OTP.' });
+        navigate('otp', {
+          phone: whatsapp,
+          email: email,
+          whatsapp: whatsapp,
+          token: data.data.token,
+        });
       } else {
         toast({ title: 'Gagal', description: data.error || 'Registrasi gagal', variant: 'destructive' });
       }
@@ -149,6 +151,24 @@ export default function RegisterPage() {
                   className="pl-20 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
                 />
               </div>
+            </div>
+
+            {/* Email */}
+            <div className="space-y-2">
+              <Label className="text-foreground text-sm font-medium">Alamat Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="email"
+                  placeholder="nama@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
+                />
+              </div>
+              {email && !isValidEmail(email) && (
+                <p className="text-red-400 text-xs">Format email tidak valid</p>
+              )}
             </div>
 
             {/* Password */}
