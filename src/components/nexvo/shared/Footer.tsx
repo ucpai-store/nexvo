@@ -41,7 +41,7 @@ export default function Footer() {
             className="sm:col-span-2 lg:col-span-1"
           >
             <div className="flex items-center gap-2 mb-4">
-              <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
+              <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-icon.png'; }} />
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
               Platform manajemen aset digital berbasis komoditas terpercaya. Build Value, Grow Future.

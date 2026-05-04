@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Build Value, Grow Future. Platform manajemen aset digital berbasis komoditas terpercaya.",
   keywords: ["NEXVO", "aset digital", "komoditas", "emas", "investasi", "manajemen aset"],
   icons: {
-    icon: "/nexvo-logo-shield.png",
+    icon: "/nexvo-icon.png",
   },
 };
 

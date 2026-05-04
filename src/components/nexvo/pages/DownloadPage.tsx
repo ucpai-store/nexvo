@@ -74,13 +74,13 @@ export default function DownloadPage() {
         <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-[#1E3A5F]/10 blur-3xl" />
 
         <div className="relative z-10">
-          {/* App Icon */}
+          {/* App Title */}
           <motion.div
             animate={{ y: [0, -8, 0] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             className="mx-auto mb-6"
           >
-            <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-20 sm:h-24 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
+            <h1 className="text-3xl sm:text-4xl font-black text-gold-gradient tracking-wider">NEXVO</h1>
           </motion.div>
 
           <p className="text-muted-foreground text-sm mb-4">Digital Asset Management</p>

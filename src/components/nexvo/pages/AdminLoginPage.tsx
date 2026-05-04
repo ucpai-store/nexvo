@@ -486,7 +486,7 @@ export default function AdminLoginPage() {
                 <span className="text-xs font-medium">Beranda</span>
               </motion.button>
 
-              {/* Logo & Title */}
+              {/* Title */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -494,7 +494,7 @@ export default function AdminLoginPage() {
                 className="text-center mb-6"
               >
                 <div className="relative inline-block">
-                  {/* Shield glow ring */}
+                  {/* Glow ring */}
                   <motion.div
                     className="absolute -inset-3 rounded-2xl"
                     animate={{
@@ -507,8 +507,8 @@ export default function AdminLoginPage() {
                     transition={{ duration: 2, repeat: Infinity }}
                   />
 
-                  <div className="relative">
-                    <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
+                  <div className="relative px-4 py-2">
+                    <h1 className="text-2xl font-black text-gold-gradient tracking-wider">NEXVO</h1>
                     {/* Rotating ring */}
                     <motion.div
                       className="absolute -inset-2 rounded-xl border border-[#D4AF37]/30"
@@ -530,8 +530,7 @@ export default function AdminLoginPage() {
                   </motion.div>
                 </div>
 
-                <img src={logoUrl} alt="NEXVO" className="h-10 w-auto object-contain mt-4 mb-0.5" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
-                <p className="text-muted-foreground/70 text-xs font-medium tracking-widest uppercase">Secure Admin Control Panel</p>
+                <p className="text-muted-foreground/70 text-xs font-medium tracking-widest uppercase mt-4">Secure Admin Control Panel</p>
 
                 {/* Connection status */}
                 <motion.div
