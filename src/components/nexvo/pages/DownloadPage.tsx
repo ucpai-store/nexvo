@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useSiteStore } from '@/stores/site-store';
 
 interface ApkData {
   fileName: string;
@@ -26,6 +27,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export default function DownloadPage() {
+  const { logoUrl } = useSiteStore();
   const [apk, setApk] = useState<ApkData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -81,7 +83,7 @@ export default function DownloadPage() {
             <Shield className="w-10 h-10 sm:w-12 sm:h-12 text-[#070B14]" />
           </motion.div>
 
-          <h2 className="text-2xl sm:text-3xl font-bold text-gold-gradient mb-1">NEXVO</h2>
+          <img src={logoUrl} alt="NEXVO" className="h-10 w-auto object-contain mb-1" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
           <p className="text-muted-foreground text-sm mb-4">Digital Asset Management</p>
 
           {apk ? (

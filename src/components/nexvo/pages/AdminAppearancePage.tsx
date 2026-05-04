@@ -22,7 +22,7 @@ function logoPathToUrl(path: string): string {
 
 export default function AdminAppearancePage() {
   const { adminToken } = useAuthStore();
-  const { refreshLogo } = useSiteStore();
+  const { refreshLogo, setLogoUrl } = useSiteStore();
   const [currentLogo, setCurrentLogo] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -44,7 +44,9 @@ export default function AdminAppearancePage() {
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          const url = logoPathToUrl(data.data.url) + '&t=' + Date.now();
+          const fetchableUrl = logoPathToUrl(data.data.url);
+          const separator = fetchableUrl.includes('?') ? '&' : '?';
+          const url = fetchableUrl + separator + 't=' + Date.now();
           setCurrentLogo(url);
         }
       }
@@ -100,10 +102,12 @@ export default function AdminAppearancePage() {
 
       if (data.success) {
         // Refresh the logo in the admin page preview
-        const newUrl = logoPathToUrl(data.data.url) + '&t=' + Date.now();
+        const fetchableUrl = logoPathToUrl(data.data.url);
+        const separator = fetchableUrl.includes('?') ? '&' : '?';
+        const newUrl = fetchableUrl + separator + 't=' + Date.now();
         setCurrentLogo(newUrl);
-        // This updates the global store so ALL components see the new logo
-        refreshLogo();
+        // Update the global store so ALL components see the new logo immediately
+        setLogoUrl(data.data.url);
         setPreviewUrl(null);
         setSelectedFile(null);
         setMessage({ type: 'success', text: 'Logo website berhasil diperbarui!' });

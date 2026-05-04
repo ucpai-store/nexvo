@@ -62,7 +62,7 @@ export default function Header() {
               whileHover={{ scale: 1.02 }}
               onClick={() => navigate('home')}
             >
-              <img src={logoUrl} alt="NEXVO" className="h-10 sm:h-12" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+              <img src={logoUrl} alt="NEXVO" className="h-10 sm:h-12 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             </motion.div>
 
             {/* Desktop Navigation */}
@@ -152,7 +152,7 @@ export default function Header() {
                 {/* Mobile Menu Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <img src={logoUrl} alt="NEXVO" className="h-9" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+                    <img src={logoUrl} alt="NEXVO" className="h-9 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
                   </div>
                   <button
                     onClick={() => setMobileMenuOpen(false)}

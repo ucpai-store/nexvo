@@ -1,4 +1,6 @@
-// Email configuration - will be set via environment variables
+import nodemailer from 'nodemailer';
+
+// Email configuration - set via environment variables
 interface EmailConfig {
   host: string;
   port: number;
@@ -9,7 +11,6 @@ interface EmailConfig {
   fromName: string;
 }
 
-// Default config from environment (for future SMTP integration)
 const emailConfig: EmailConfig = {
   host: process.env.SMTP_HOST || '',
   port: parseInt(process.env.SMTP_PORT || '587'),
@@ -20,6 +21,27 @@ const emailConfig: EmailConfig = {
   fromName: process.env.SMTP_FROM_NAME || 'NEXVO',
 };
 
+// Lazy-initialized transporter
+let transporter: nodemailer.Transporter | null = null;
+
+function getTransporter(): nodemailer.Transporter | null {
+  if (!emailConfig.host || !emailConfig.user || !emailConfig.pass) {
+    return null;
+  }
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      host: emailConfig.host,
+      port: emailConfig.port,
+      secure: emailConfig.secure,
+      auth: {
+        user: emailConfig.user,
+        pass: emailConfig.pass,
+      },
+    });
+  }
+  return transporter;
+}
+
 /**
  * Generate a 6-digit OTP code
  */
@@ -29,35 +51,62 @@ export function generateOtp(): string {
 
 /**
  * Send OTP email to user.
- * In production, this would use nodemailer with SMTP config.
- * For development, logs the OTP to console.
+ * Uses nodemailer with SMTP when configured.
+ * Falls back to console logging in development.
  */
 export async function sendOtpEmail(toEmail: string, otp: string, userName?: string): Promise<boolean> {
   try {
-    // Check if SMTP is configured for production use
-    if (emailConfig.host && emailConfig.user && emailConfig.pass) {
-      // TODO: Implement nodemailer sending when SMTP is configured
-      // Example:
-      // const transporter = nodemailer.createTransport({
-      //   host: emailConfig.host,
-      //   port: emailConfig.port,
-      //   secure: emailConfig.secure,
-      //   auth: { user: emailConfig.user, pass: emailConfig.pass },
-      // });
-      // await transporter.sendMail({
-      //   from: `"${emailConfig.fromName}" <${emailConfig.fromEmail}>`,
-      //   to: toEmail,
-      //   subject: 'Kode Verifikasi Email - NEXVO',
-      //   html: `...`,
-      // });
-      console.log(`[EMAIL OTP - SMTP CONFIGURED BUT NOT YET IMPLEMENTED] To: ${toEmail}, OTP: ${otp}`);
+    const transport = getTransporter();
+
+    if (transport) {
+      // Production: Send real email via SMTP
+      const htmlBody = `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #070B14; border-radius: 16px; overflow: hidden; border: 1px solid rgba(212,175,55,0.2);">
+          <div style="background: linear-gradient(135deg, #D4AF37, #B8962E); padding: 24px; text-align: center;">
+            <h1 style="margin: 0; color: #070B14; font-size: 24px; font-weight: 700;">NEXVO</h1>
+            <p style="margin: 4px 0 0; color: #070B14/80; font-size: 14px;">Verifikasi Email</p>
+          </div>
+          <div style="padding: 32px 24px; text-align: center;">
+            <p style="color: #e2e8f0; font-size: 16px; margin: 0 0 8px;">
+              Halo${userName ? ` ${userName}` : ''},
+            </p>
+            <p style="color: #94a3b8; font-size: 14px; margin: 0 0 24px;">
+              Berikut kode verifikasi Anda:
+            </p>
+            <div style="background: linear-gradient(135deg, rgba(212,175,55,0.15), rgba(212,175,55,0.05)); border: 2px dashed rgba(212,175,55,0.4); border-radius: 12px; padding: 16px; display: inline-block; margin: 0 auto;">
+              <span style="font-size: 36px; font-weight: 700; color: #D4AF37; letter-spacing: 8px; font-family: 'Courier New', monospace;">${otp}</span>
+            </div>
+            <p style="color: #94a3b8; font-size: 12px; margin: 24px 0 0;">
+              Kode ini berlaku selama <strong style="color: #D4AF37;">5 menit</strong>.
+            </p>
+            <p style="color: #64748b; font-size: 11px; margin: 12px 0 0;">
+              Jika Anda tidak meminta kode ini, abaikan email ini.
+            </p>
+          </div>
+          <div style="padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.05); text-align: center;">
+            <p style="color: #475569; font-size: 10px; margin: 0;">
+              © ${new Date().getFullYear()} NEXVO. All rights reserved.<br>
+              Email ini dikirim secara otomatis, mohon tidak membalas.
+            </p>
+          </div>
+        </div>
+      `;
+
+      const result = await transport.sendMail({
+        from: `"${emailConfig.fromName}" <${emailConfig.fromEmail}>`,
+        to: toEmail,
+        subject: 'Kode Verifikasi Email - NEXVO',
+        html: htmlBody,
+      });
+
+      console.log(`[EMAIL OTP] Sent to: ${toEmail}, MessageId: ${result.messageId}`);
       return true;
     }
 
     // Development mode: log to console
-    console.log(`[EMAIL OTP] To: ${toEmail}, OTP: ${otp}, From: ${emailConfig.fromEmail}${userName ? `, User: ${userName}` : ''}`);
-    console.log(`[EMAIL OTP] Subject: Kode Verifikasi Email - NEXVO`);
-    console.log(`[EMAIL OTP] Body: Kode verifikasi Anda adalah ${otp}. Berlaku selama 5 menit.`);
+    console.log(`[EMAIL OTP - DEV] To: ${toEmail}, OTP: ${otp}, From: ${emailConfig.fromEmail}${userName ? `, User: ${userName}` : ''}`);
+    console.log(`[EMAIL OTP - DEV] Subject: Kode Verifikasi Email - NEXVO`);
+    console.log(`[EMAIL OTP - DEV] Body: Kode verifikasi Anda adalah ${otp}. Berlaku selama 5 menit.`);
     return true;
   } catch (error) {
     console.error('Failed to send OTP email:', error);
@@ -66,8 +115,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, userName?: stri
 }
 
 /**
- * Send a general email (for future use - notifications, etc.)
- * Placeholder for when SMTP is fully configured.
+ * Send a general email (for notifications, etc.)
  */
 export async function sendEmail(
   toEmail: string,
@@ -75,9 +123,16 @@ export async function sendEmail(
   htmlBody: string
 ): Promise<boolean> {
   try {
-    if (emailConfig.host && emailConfig.user && emailConfig.pass) {
-      // TODO: Implement with nodemailer
-      console.log(`[EMAIL - SMTP] To: ${toEmail}, Subject: ${subject}`);
+    const transport = getTransporter();
+
+    if (transport) {
+      await transport.sendMail({
+        from: `"${emailConfig.fromName}" <${emailConfig.fromEmail}>`,
+        to: toEmail,
+        subject,
+        html: htmlBody,
+      });
+      console.log(`[EMAIL] Sent to: ${toEmail}, Subject: ${subject}`);
       return true;
     }
 
@@ -87,4 +142,11 @@ export async function sendEmail(
     console.error('Failed to send email:', error);
     return false;
   }
+}
+
+/**
+ * Check if SMTP is configured
+ */
+export function isSmtpConfigured(): boolean {
+  return !!(emailConfig.host && emailConfig.user && emailConfig.pass);
 }

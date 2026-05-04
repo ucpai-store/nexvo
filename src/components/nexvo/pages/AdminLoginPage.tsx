@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSiteStore } from '@/stores/site-store';
 import { fetchWithRetry } from '@/lib/fetch-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -343,6 +344,7 @@ function SecurityScanning() {
 export default function AdminLoginPage() {
   const { navigate } = useAppStore();
   const { setAdminToken, setAdmin } = useAuthStore();
+  const { logoUrl } = useSiteStore();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -528,7 +530,7 @@ export default function AdminLoginPage() {
                   </motion.div>
                 </div>
 
-                <h1 className="text-2xl font-bold text-gold-gradient mt-4 mb-0.5 tracking-wide">NEXVO</h1>
+                <img src={logoUrl} alt="NEXVO" className="h-10 w-auto object-contain mt-4 mb-0.5" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
                 <p className="text-muted-foreground/70 text-xs font-medium tracking-widest uppercase">Secure Admin Control Panel</p>
 
                 {/* Connection status */}

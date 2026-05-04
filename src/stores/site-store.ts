@@ -39,19 +39,12 @@ export const useSiteStore = create<SiteState>((set, get) => ({
           const settings = data.data || {};
           const newLogoPath = settings.site_logo || DEFAULT_LOGO;
           const newLogoUrl = logoPathToUrl(newLogoPath);
-          // Add cache buster to force browser refresh
-          const currentLogo = get().logoUrl;
-          const currentBase = currentLogo.split('?')[0];
-          const newBase = newLogoUrl.split('?')[0];
-          if (newBase !== currentBase || !currentLogo.includes('?')) {
-            set({
-              logoUrl: newBase + '?t=' + Date.now(),
-              siteName: settings.site_name || 'NEXVO',
-              loaded: true,
-            });
-          } else {
-            set({ loaded: true });
-          }
+          const base = newLogoUrl.split('?')[0];
+          set({
+            logoUrl: base + '?t=' + Date.now(),
+            siteName: settings.site_name || 'NEXVO',
+            loaded: true,
+          });
         }
       }
     } catch {
@@ -67,9 +60,27 @@ export const useSiteStore = create<SiteState>((set, get) => ({
   },
 
   refreshLogo: () => {
-    // Re-fetch settings to get the latest logo
-    const currentBase = get().logoUrl.split('?')[0];
-    set({ logoUrl: currentBase + '?t=' + Date.now() });
+    // Re-fetch from API to get the latest logo path
+    // This ensures we get the correct filename after an upload
+    fetch('/api/site-settings')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) {
+          const settings = data.data || {};
+          const newLogoPath = settings.site_logo || DEFAULT_LOGO;
+          const newLogoUrl = logoPathToUrl(newLogoPath);
+          const base = newLogoUrl.split('?')[0];
+          set({
+            logoUrl: base + '?t=' + Date.now(),
+            siteName: settings.site_name || get().siteName,
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback: just refresh cache buster on current URL
+        const currentBase = get().logoUrl.split('?')[0];
+        set({ logoUrl: currentBase + '?t=' + Date.now() });
+      });
   },
 
   setSiteName: (name: string) => set({ siteName: name }),

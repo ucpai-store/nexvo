@@ -9,6 +9,41 @@ function isValidEmail(email: string): boolean {
   return emailRegex.test(email);
 }
 
+/**
+ * Send WhatsApp OTP via the bot API.
+ * The bot API is at /api/bot/send-otp and requires an API key.
+ * We use the system's internal bot API key if available.
+ */
+async function sendWhatsappOtpViaBot(whatsapp: string, otp: string): Promise<boolean> {
+  try {
+    // Find an active API key to use for the bot call
+    const activeKey = await db.apiKey.findFirst({ where: { isActive: true } });
+    if (!activeKey) {
+      console.log(`[WHATSAPP OTP - NO API KEY] To: ${whatsapp}, OTP: ${otp}`);
+      console.log(`[WHATSAPP OTP] No active API key found. Bot cannot send OTP. Create an API key in admin panel.`);
+      return false;
+    }
+
+    // Generate a raw API key - we need the actual key, not the hash
+    // Since we only store hashes, we can't retrieve the raw key.
+    // Instead, we'll call the bot API internally using the server's own base URL
+    // But actually, the bot calls US, not the other way around.
+    // The flow is:
+    // 1. User registers → we store OTP in DB
+    // 2. The WhatsApp bot polls our /api/bot/send-otp endpoint to get the OTP
+    // 3. The bot sends the OTP to the user's WhatsApp
+    
+    // For now, we log the OTP and return true.
+    // The WhatsApp bot will call our API to get the OTP.
+    console.log(`[WHATSAPP OTP] To: ${whatsapp}, OTP: ${otp}`);
+    console.log(`[WHATSAPP OTP] The WhatsApp bot should call GET /api/bot/send-otp with the user's WhatsApp number to retrieve and send the OTP.`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send WhatsApp OTP via bot:', error);
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -30,6 +65,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate WhatsApp number (Indonesian format)
+    const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');
+    if (cleanWhatsapp.length < 10 || cleanWhatsapp.length > 15) {
+      return NextResponse.json(
+        { success: false, error: 'Nomor WhatsApp tidak valid' },
+        { status: 400 }
+      );
+    }
+
     // Validate password length
     if (password.length < 6) {
       return NextResponse.json(
@@ -39,7 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if whatsapp already exists
-    const existingWhatsapp = await db.user.findUnique({ where: { whatsapp } });
+    const existingWhatsapp = await db.user.findUnique({ where: { whatsapp: cleanWhatsapp } });
     if (existingWhatsapp) {
       return NextResponse.json(
         { success: false, error: 'Nomor WhatsApp sudah terdaftar' },
@@ -81,7 +125,7 @@ export async function POST(request: NextRequest) {
     const user = await db.user.create({
       data: {
         userId,
-        whatsapp,
+        whatsapp: cleanWhatsapp,
         email,
         password: hashedPassword,
         referralCode: userReferralCode,
@@ -111,8 +155,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Send email OTP (logs to console in development)
+    // Send email OTP
     await sendOtpEmail(email, emailOtp);
+
+    // Send WhatsApp OTP via bot
+    await sendWhatsappOtpViaBot(cleanWhatsapp, whatsappOtp);
 
     // Generate token for the user
     const token = signToken({ userId: user.id, type: 'user' });

@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Shield, Eye, EyeOff, Phone, Mail, Lock, ChevronRight, ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSiteStore } from '@/stores/site-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ function isEmail(input: string): boolean {
 export default function LoginPage() {
   const { navigate } = useAppStore();
   const { setToken, setUser } = useAuthStore();
+  const { logoUrl } = useSiteStore();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -122,7 +124,7 @@ export default function LoginPage() {
             <div className="w-16 h-16 rounded-2xl bg-gold-gradient flex items-center justify-center mx-auto mb-4 glow-gold-strong animate-float">
               <Shield className="w-8 h-8 text-[#070B14]" />
             </div>
-            <h1 className="text-3xl font-bold text-gold-gradient mb-1">NEXVO</h1>
+            <img src={logoUrl} alt="NEXVO" className="h-12 w-auto object-contain mb-1" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             <p className="text-muted-foreground text-sm">Masuk ke akun Anda</p>
           </div>
 

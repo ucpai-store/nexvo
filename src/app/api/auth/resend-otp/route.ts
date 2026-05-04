@@ -14,8 +14,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');
+
     // Find user by whatsapp
-    const user = await db.user.findUnique({ where: { whatsapp } });
+    const user = await db.user.findUnique({ where: { whatsapp: cleanWhatsapp } });
     if (!user) {
       return NextResponse.json(
         { success: false, error: 'Akun tidak ditemukan' },
@@ -41,12 +43,14 @@ export async function POST(request: NextRequest) {
       data: { otpCode: whatsappOtp, otpExpiry },
     });
 
+    // Log the OTP - the WhatsApp bot will poll /api/bot/send-otp to retrieve and send it
+    console.log(`[WHATSAPP OTP - RESEND] To: ${cleanWhatsapp}, OTP: ${whatsappOtp}`);
+
     return NextResponse.json({
       success: true,
       data: {
-        whatsapp: user.whatsapp,
-        otp: whatsappOtp, // Returned so frontend can trigger bot API or display
-        message: 'OTP WhatsApp baru telah dibuat. Gunakan API bot untuk mengirimkan ke WhatsApp pengguna.',
+        whatsapp: cleanWhatsapp,
+        message: 'OTP WhatsApp baru telah dibuat. Kode akan dikirim melalui WhatsApp bot.',
       },
     });
   } catch (error) {
