@@ -372,6 +372,31 @@ function AboutNexvo() {
           </h2>
         </motion.div>
 
+        {/* About Banner Image */}
+        <motion.div
+          initial={{ opacity: 0, y: 30, scale: 0.97 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.05 }}
+          className="max-w-5xl mx-auto mb-10"
+        >
+          <div className="relative rounded-3xl overflow-hidden glow-gold group">
+            <img
+              src="/nexvo-about-banner.jpeg"
+              alt="NEXVO - Platform Investasi Digital Terpercaya"
+              className="w-full h-auto object-cover rounded-3xl transition-transform duration-700 group-hover:scale-[1.02]"
+            />
+            {/* Subtle overlay */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#070B14]/60 via-transparent to-transparent pointer-events-none" />
+            {/* Bottom tagline */}
+            <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 flex items-center gap-2">
+              <span className="glass-gold rounded-full px-3 py-1 text-xs font-medium text-[#D4AF37]">
+                Build Value, Grow Future
+              </span>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Main narrative */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
