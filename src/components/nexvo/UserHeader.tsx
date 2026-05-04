@@ -6,7 +6,7 @@ import {
   Shield, LayoutDashboard, ShoppingBag, Wallet,
   ArrowDownCircle, ArrowUpCircle, History, Users,
   Settings, LogOut, X, Menu, ChevronRight, Crown,
-  Home, Receipt, User
+  Home, Receipt, User, TrendingUp, Sun
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -19,17 +19,19 @@ import type { Page } from '@/stores/app-store';
 const desktopNavItems: { label: string; page: Page; icon: React.ElementType }[] = [
   { label: 'Home', page: 'home', icon: Home },
   { label: 'Produk', page: 'products', icon: ShoppingBag },
+  { label: 'Paket', page: 'paket', icon: TrendingUp },
   { label: 'Deposit', page: 'deposit', icon: ArrowDownCircle },
   { label: 'Withdraw', page: 'withdraw', icon: ArrowUpCircle },
   { label: 'Riwayat', page: 'history', icon: History },
   { label: 'Referral', page: 'referral', icon: Users },
+  { label: 'Jaringan', page: 'network', icon: Sun },
 ];
 
 const mobileBottomItems: { label: string; page: Page; icon: React.ElementType }[] = [
   { label: 'Home', page: 'home', icon: Home },
-  { label: 'Produk', page: 'products', icon: ShoppingBag },
+  { label: 'Paket', page: 'paket', icon: TrendingUp },
   { label: 'Wallet', page: 'deposit', icon: Wallet },
-  { label: 'Riwayat', page: 'history', icon: Receipt },
+  { label: 'Jaringan', page: 'network', icon: Sun },
   { label: 'Profil', page: 'settings', icon: User },
 ];
 

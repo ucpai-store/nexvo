@@ -102,3 +102,92 @@ Stage Summary:
 - New bot API endpoint `/api/bot/pre-register-otp` allows WA bot to query OTPs for numbers/emails not yet registered
 - Admin SMTP test endpoint available at `/api/admin/test-smtp`
 - All core OTP functionality tested and working
+---
+Task ID: 2
+Agent: API Agent
+Task: Create Investment Package, Investment, BonusLog API routes with sponsor bonus system
+
+Work Log:
+- Created `/src/app/api/packages/route.ts` - GET: List all active investment packages (ordered by `order`), includes dailyProfit/totalProfit calculations and investment count. POST: Create new package (admin only).
+- Created `/src/app/api/packages/seed/route.ts` - POST: Seed 6 default packages (100K, 500K, 1JT, 2.5JT, 5JT, 10JT) with profitRate 10% and contractDays 90. Admin only, prevents re-seeding if packages already exist.
+- Created `/src/app/api/investments/route.ts` - GET: List user's investments with pagination, status filter, and summary stats (totalActiveAmount, totalDailyProfit, totalProfitEarned). POST: Create new investment with full sponsor bonus distribution (5 levels deep: 10%/5%/4%/3%/2%). Traces upline chain via `referredBy` field. Transactional: deducts mainBalance, creates Investment, distributes sponsor bonuses to uplines' profitBalance, creates BonusLog entries.
+- Created `/src/app/api/network/route.ts` - GET: Build referral tree 5 levels deep with group omzet calculations per level. Includes level bonus breakdown (5%/4%/3%/2%/1% rates), reward milestone tracking (1JT→100k, 5JT→500k, 10JT→1M, 25JT→2.5M, 50JT→5M), and bonus stats from BonusLog (sponsor/level/reward totals).
+- Created `/src/app/api/bonuses/route.ts` - GET: List user's bonus logs with type filter (sponsor/level/reward), pagination, and totals per type. Enriches logs with fromUser info.
+- Regenerated Prisma client to ensure InvestmentPackage, Investment, BonusLog models are available
+- All routes use existing auth patterns (getUserFromRequest, getAdminFromRequest)
+- Lint passes clean, all endpoints tested via curl
+
+Stage Summary:
+- 5 API route files created covering the complete investment and bonus system
+- Packages API: CRUD + seed functionality for 6 default investment packages
+- Investments API: Create investment with automatic sponsor bonus distribution to 5-level upline chain
+- Network API: Full referral tree with group omzet calculations and bonus stats
+- Bonuses API: Paginated bonus log listing with type filtering and per-type totals
+- Sponsor bonus system: 10%/5%/4%/3%/2% for levels 1-5, credited to profitBalance
+- Level bonus rates defined: 5%/4%/3%/2%/1% for levels 1-5
+- Reward milestones defined: 1JT→100k, 5JT→500k, 10JT→1M, 25JT→2.5M, 50JT→5M
+- All monetary amounts in Indonesian Rupiah, consistent with existing codebase
+---
+Task ID: 3
+Agent: Frontend Agent
+Task: Create PaketPage.tsx - Investment Packages Page
+
+Work Log:
+- Created `/src/components/nexvo/pages/PaketPage.tsx` - Full investment packages page with premium dark theme and gold (#D4AF37) accents
+- Added 'paket' to Page type union in `/src/stores/app-store.ts`
+- Added PaketPage dynamic import and route mapping in `/src/components/nexvo/AppShell.tsx`
+- Added 'Paket' nav item with TrendingUp icon to UserHeader desktop navigation
+- Page features:
+  - Hero section: "Paket Investasi" title with gold gradient text, subtitle
+  - Package Cards: 1/2/3 column responsive grid, each card shows name, amount in gold, daily profit (emerald), contract days (blue), "Modal Kembali" badge, total profit preview, "Invest Sekarang" button
+  - Framer-motion stagger animation on mount for all cards
+  - Glass-strong background, gold border glow on hover for package cards
+  - Solar Network SVG: Custom SVG illustration showing "Jaringan Matahari" concept with center node, 5 level rings, radiating lines, and labeled levels
+  - Bonus Section: Three glass cards (Sponsor Bonus, Level Bonus, Reward Bonus) with level breakdowns, stacked on mobile, side-by-side on desktop
+  - Fetches packages from GET /api/packages on mount
+  - Investment: POST /api/investments with { packageId }, auth header, loading state per card
+  - Toast notifications on success/error using use-toast
+  - Currency formatted with formatRupiah (Indonesian format)
+  - After successful investment, calls hydrateUser() to refresh user profile
+  - Error/loading states with skeleton, retry button
+  - All text in Indonesian
+- Lint passes clean, dev server running successfully
+
+Stage Summary:
+- Complete investment packages page with 6 package cards, solar network visual, and bonus structure display
+- Registered in app store, AppShell, and UserHeader navigation
+- Full investment flow: view packages → invest → success toast + profile refresh
+- Premium dark theme with glass-strong cards, gold accents, and framer-motion animations
+- Responsive design: 1 col mobile, 2 cols sm, 3 cols lg
+---
+Task ID: 4
+Agent: Frontend Agent
+Task: Create NetworkPage.tsx - Solar Network / Jaringan Matahari Page
+
+Work Log:
+- Created `/src/components/nexvo/pages/NetworkPage.tsx` - Full network/referral visualization page with premium dark theme and gold (#D4AF37) accents
+- Added 'network' to Page type union in `/src/stores/app-store.ts`
+- Added NetworkPage dynamic import and route mapping in `/src/components/nexvo/AppShell.tsx`
+- Added 'Jaringan' nav item with Sun icon to UserHeader desktop navigation
+- Added Sun import to UserHeader.tsx
+- Page features:
+  - Header Section: "Jaringan Matahari" title with gold gradient, referral code with copy button (clipboard + toast), total group omzet and direct referral count stats in glass cards
+  - Solar Network Visualization (SVG): Interactive animated sun pattern with center user node (gold glow + crown emoji), 5 concentric level rings with dashed borders, radial sun rays, member count badges per level, level 1-5 nodes distributed around rings, framer-motion entrance animations (rings expand outward, nodes spring in, rays draw sequentially), color legend below SVG
+  - Level Detail Cards: 5 cards in responsive grid, each showing level number + member count, group omzet, sponsor bonus rate + calculated amount, level bonus rate + calculated amount
+  - Bonus Summary Section: 3 stat cards (Total Bonus Sponsor with TrendingUp icon, Total Bonus Level with Users icon, Total Bonus Reward with Gift icon)
+  - Reward Milestones Progress: 5 milestone levels with animated progress bars, completed milestones show green checkmark, progress percentage displayed
+  - Referral List: Collapsible sections per level using AnimatePresence, shows member name/ID/deposit/referral count, max-height with scroll, chevron rotation animation
+- Fetches data from GET /api/network with auth header on mount
+- Maps actual API response structure (levels, bonusStats with sponsor/level/reward breakdowns, reward milestones with progress/achieved flags)
+- Error/loading states with skeleton and retry button
+- Copy referral code to clipboard with toast notification
+- All text in Indonesian, currency formatted with formatRupiah
+- Lint passes clean
+
+Stage Summary:
+- Complete Jaringan Matahari (Solar Network) page with 6 sections
+- Impressive animated SVG visualization as the key visual element
+- Registered in app store, AppShell, and UserHeader navigation
+- Premium dark theme with glass-strong cards, gold accents, and framer-motion animations
+- Responsive design: 1 col mobile, 2+ cols sm/lg
+- Fully integrated with existing /api/network endpoint data

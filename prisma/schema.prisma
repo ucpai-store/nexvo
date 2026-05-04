@@ -39,6 +39,8 @@ model User {
   testimonials  Testimonial[]
   referralsFrom Referral[] @relation("Referrer")
   referralsTo   Referral[] @relation("Referred")
+  investments   Investment[]
+  bonusLogs     BonusLog[]
 }
 
 model BankAccount {
@@ -252,4 +254,49 @@ model PaymentMethod {
   updatedAt   DateTime @updatedAt
 
   deposits    Deposit[]
+}
+
+model InvestmentPackage {
+  id              String   @id @default(cuid())
+  name            String
+  amount          Float    // Modal/paket amount (100000, 500000, etc.)
+  profitRate      Float    @default(10) // Daily profit percentage (10%)
+  contractDays    Int      @default(90) // Contract duration in days
+  isActive        Boolean  @default(true)
+  order           Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  investments     Investment[]
+}
+
+model Investment {
+  id              String   @id @default(cuid())
+  userId          String
+  packageId       String
+  amount          Float    // Modal amount
+  dailyProfit     Float    // Daily profit amount
+  totalProfitEarned Float  @default(0)
+  status          String   @default("active") // active, completed, cancelled
+  startDate       DateTime @default(now())
+  endDate         DateTime? // startDate + contractDays
+  lastProfitDate  DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package         InvestmentPackage @relation(fields: [packageId], references: [id])
+}
+
+model BonusLog {
+  id          String   @id @default(cuid())
+  userId      String   // Who receives the bonus
+  fromUserId  String   // Who triggered the bonus
+  type        String   // sponsor, level, reward
+  level       Int      @default(0) // Level 1-5 for sponsor/level bonus
+  amount      Float
+  description String   @default("")
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

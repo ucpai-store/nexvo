@@ -23,6 +23,8 @@ const ReferralPage = dynamic(() => import('@/components/nexvo/pages/ReferralPage
 const DownloadPage = dynamic(() => import('@/components/nexvo/pages/DownloadPage'), { ssr: false });
 const ProductsPage = dynamic(() => import('@/components/nexvo/pages/ProductsPage'), { ssr: false });
 const ProductDetailPage = dynamic(() => import('@/components/nexvo/pages/ProductDetailPage'), { ssr: false });
+const PaketPage = dynamic(() => import('@/components/nexvo/pages/PaketPage'), { ssr: false });
+const NetworkPage = dynamic(() => import('@/components/nexvo/pages/NetworkPage'), { ssr: false });
 const AdminDashboardPage = dynamic(() => import('@/components/nexvo/pages/AdminDashboardPage'), { ssr: false });
 const AdminUsersPage = dynamic(() => import('@/components/nexvo/pages/AdminUsersPage'), { ssr: false });
 const AdminProductsPage = dynamic(() => import('@/components/nexvo/pages/AdminProductsPage'), { ssr: false });
@@ -129,6 +131,8 @@ export default function AppShell() {
     'product-detail': <ProductDetailPage />,
     deposit: <DepositPage />,
     withdraw: <WithdrawPage />,
+    paket: <PaketPage />,
+    network: <NetworkPage />,
     bank: <BankPage />,
     history: <HistoryPage />,
     settings: <SettingsPage />,
