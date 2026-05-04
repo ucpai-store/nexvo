@@ -412,7 +412,7 @@ function AboutNexvo() {
             <div className="relative">
               {/* Logo */}
               <div className="flex items-center gap-3 mb-6">
-                <img src={logoUrl} alt="NEXVO" className="h-12 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-icon.png'; }} />
+                <img src={logoUrl} alt="NEXVO" className="h-12 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo.png'; }} />
                 <div className="h-8 w-px bg-[#D4AF37]/20" />
                 <span className="text-[#D4AF37] text-xs font-bold tracking-widest uppercase">Build Value, Grow Future</span>
               </div>

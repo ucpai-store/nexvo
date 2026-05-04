@@ -184,11 +184,25 @@ export default function OTPPage() {
             <span className="text-sm">Kembali ke Login</span>
           </button>
 
-          {/* Heading */}
+          {/* Logo & Heading */}
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold text-foreground mb-1">
-              <span className="text-gold-gradient">NEXVO</span>
-            </h1>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, type: 'spring', stiffness: 200 }}
+              className="mb-4"
+            >
+              <div className="relative inline-block">
+                {/* Gold glow behind logo */}
+                <div className="absolute inset-0 blur-[25px] bg-[#D4AF37]/15 rounded-full scale-110" />
+                <img
+                  src="/nexvo-logo.png"
+                  alt="NEXVO"
+                  className="relative h-20 w-auto object-contain"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+              </div>
+            </motion.div>
             <p className="text-muted-foreground text-sm">
               Verifikasi WhatsApp & Email Anda
             </p>

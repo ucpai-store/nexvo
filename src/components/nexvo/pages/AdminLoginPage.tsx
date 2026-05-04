@@ -486,7 +486,7 @@ export default function AdminLoginPage() {
                 <span className="text-xs font-medium">Beranda</span>
               </motion.button>
 
-              {/* Title */}
+              {/* Logo & Title */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -494,9 +494,9 @@ export default function AdminLoginPage() {
                 className="text-center mb-6"
               >
                 <div className="relative inline-block">
-                  {/* Glow ring */}
+                  {/* Gold glow ring */}
                   <motion.div
-                    className="absolute -inset-3 rounded-2xl"
+                    className="absolute -inset-4 rounded-3xl"
                     animate={{
                       boxShadow: [
                         '0 0 20px rgba(212,175,55,0.1), 0 0 40px rgba(212,175,55,0.05)',
@@ -507,11 +507,16 @@ export default function AdminLoginPage() {
                     transition={{ duration: 2, repeat: Infinity }}
                   />
 
-                  <div className="relative px-4 py-2">
-                    <h1 className="text-2xl font-black text-gold-gradient tracking-wider">NEXVO</h1>
+                  <div className="relative px-2 py-1">
+                    <img
+                      src="/nexvo-logo.png"
+                      alt="NEXVO"
+                      className="h-16 w-auto object-contain"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
                     {/* Rotating ring */}
                     <motion.div
-                      className="absolute -inset-2 rounded-xl border border-[#D4AF37]/30"
+                      className="absolute -inset-3 rounded-2xl border border-[#D4AF37]/30"
                       animate={{ rotate: 360 }}
                       transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
                     />

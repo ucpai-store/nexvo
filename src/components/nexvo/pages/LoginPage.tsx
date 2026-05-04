@@ -121,11 +121,25 @@ export default function LoginPage() {
         className="w-full max-w-md relative z-10 px-4 sm:px-0"
       >
         <div className="glass-strong rounded-3xl p-6 sm:p-8 glow-gold">
-          {/* Heading */}
+          {/* Logo & Heading */}
           <div className="text-center mb-8">
-            <h2 className="text-foreground text-2xl font-bold mb-1">
-              <span className="text-gold-gradient">NEXVO</span>
-            </h2>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, type: 'spring', stiffness: 200 }}
+              className="mb-5"
+            >
+              <div className="relative inline-block">
+                {/* Gold glow behind logo */}
+                <div className="absolute inset-0 blur-[25px] bg-[#D4AF37]/15 rounded-full scale-110" />
+                <img
+                  src="/nexvo-logo.png"
+                  alt="NEXVO"
+                  className="relative h-20 w-auto object-contain"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+              </div>
+            </motion.div>
             <p className="text-muted-foreground text-sm">Masuk untuk mengakses platform NEXVO</p>
           </div>
 

@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
-        site_logo: '/nexvo-icon.png',
+        site_logo: '/nexvo-logo.png',
         site_name: 'NEXVO',
       },
     });
