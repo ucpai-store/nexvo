@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { signToken, generateUserId, generateReferralCode } from '@/lib/auth';
 import { generateOtp, sendOtpEmail } from '@/lib/email';
+import { notifyBot } from '@/lib/bot-notification';
 
 function isValidEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,33 +11,20 @@ function isValidEmail(email: string): boolean {
 }
 
 /**
- * Send WhatsApp OTP via the bot API.
- * The bot API is at /api/bot/send-otp and requires an API key.
- * We use the system's internal bot API key if available.
+ * Send WhatsApp OTP via the bot notification system.
+ * The bot polls GET /api/bot/send-otp or GET /api/bot/notifications
+ * to retrieve the OTP and send it to the user's WhatsApp.
  */
-async function sendWhatsappOtpViaBot(whatsapp: string, otp: string): Promise<boolean> {
+async function sendWhatsappOtpViaBot(whatsapp: string, otp: string, userName: string): Promise<boolean> {
   try {
-    // Find an active API key to use for the bot call
-    const activeKey = await db.apiKey.findFirst({ where: { isActive: true } });
-    if (!activeKey) {
-      console.log(`[WHATSAPP OTP - NO API KEY] To: ${whatsapp}, OTP: ${otp}`);
-      console.log(`[WHATSAPP OTP] No active API key found. Bot cannot send OTP. Create an API key in admin panel.`);
-      return false;
-    }
-
-    // Generate a raw API key - we need the actual key, not the hash
-    // Since we only store hashes, we can't retrieve the raw key.
-    // Instead, we'll call the bot API internally using the server's own base URL
-    // But actually, the bot calls US, not the other way around.
-    // The flow is:
-    // 1. User registers → we store OTP in DB
-    // 2. The WhatsApp bot polls our /api/bot/send-otp endpoint to get the OTP
-    // 3. The bot sends the OTP to the user's WhatsApp
-    
-    // For now, we log the OTP and return true.
-    // The WhatsApp bot will call our API to get the OTP.
-    console.log(`[WHATSAPP OTP] To: ${whatsapp}, OTP: ${otp}`);
-    console.log(`[WHATSAPP OTP] The WhatsApp bot should call GET /api/bot/send-otp with the user's WhatsApp number to retrieve and send the OTP.`);
+    // Create a bot notification so the WhatsApp bot can pick it up
+    await notifyBot('otp_requested', {
+      whatsapp,
+      otp,
+      userName,
+    });
+    console.log(`[WHATSAPP OTP] Notification created for: ${whatsapp}, OTP: ${otp}`);
+    console.log(`[WHATSAPP OTP] The WhatsApp bot should poll GET /api/bot/notifications or GET /api/bot/send-otp?whatsapp=${whatsapp}`);
     return true;
   } catch (error) {
     console.error('Failed to send WhatsApp OTP via bot:', error);
@@ -159,7 +147,15 @@ export async function POST(request: NextRequest) {
     await sendOtpEmail(email, emailOtp);
 
     // Send WhatsApp OTP via bot
-    await sendWhatsappOtpViaBot(cleanWhatsapp, whatsappOtp);
+    await sendWhatsappOtpViaBot(cleanWhatsapp, whatsappOtp, user.name || user.userId);
+
+    // Notify bot about new registration
+    await notifyBot('register', {
+      userId: user.id,
+      userName: user.name || user.userId,
+      whatsapp: cleanWhatsapp,
+      email,
+    });
 
     // Generate token for the user
     const token = signToken({ userId: user.id, type: 'user' });

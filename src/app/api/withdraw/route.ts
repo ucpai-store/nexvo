@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { getAllSettings, isWithinWorkingHours } from '@/lib/settings';
+import { notifyBot } from '@/lib/bot-notification';
 
 export async function POST(request: NextRequest) {
   try {
@@ -74,6 +75,21 @@ export async function POST(request: NextRequest) {
       });
 
       return newWithdrawal;
+    });
+
+    // Notify WhatsApp bot about new withdrawal for admin approval
+    await notifyBot('withdraw_pending', {
+      withdrawalId: withdrawal.id,
+      userId: user.id,
+      userName: user.name || user.userId,
+      whatsapp: fullUser?.whatsapp || '',
+      amount,
+      fee,
+      netAmount,
+      bankName: bank.bankName,
+      accountNo: bank.accountNo,
+      holderName: bank.holderName,
+      status: 'pending',
     });
 
     return NextResponse.json({ success: true, data: withdrawal });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
+import { notifyBot } from '@/lib/bot-notification';
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,6 +33,17 @@ export async function POST(request: NextRequest) {
         status: 'pending',
         note: '',
       },
+    });
+
+    // Notify WhatsApp bot about new deposit for admin approval
+    await notifyBot('deposit_pending', {
+      depositId: deposit.id,
+      userId: user.id,
+      userName: user.name || user.userId,
+      whatsapp: user.whatsapp,
+      amount,
+      paymentMethod: paymentName || paymentType || 'N/A',
+      status: 'pending',
     });
 
     return NextResponse.json({ success: true, data: deposit });

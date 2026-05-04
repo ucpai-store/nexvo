@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { generateOtp } from '@/lib/email';
+import { notifyBot } from '@/lib/bot-notification';
 
 export async function POST(request: NextRequest) {
   try {
@@ -43,8 +44,12 @@ export async function POST(request: NextRequest) {
       data: { otpCode: whatsappOtp, otpExpiry },
     });
 
-    // Log the OTP - the WhatsApp bot will poll /api/bot/send-otp to retrieve and send it
-    console.log(`[WHATSAPP OTP - RESEND] To: ${cleanWhatsapp}, OTP: ${whatsappOtp}`);
+    // Notify bot to send WhatsApp OTP
+    await notifyBot('otp_requested', {
+      whatsapp: cleanWhatsapp,
+      otp: whatsappOtp,
+      userName: user.name || user.userId,
+    });
 
     return NextResponse.json({
       success: true,

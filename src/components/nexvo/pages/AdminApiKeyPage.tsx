@@ -5,7 +5,8 @@ import { motion } from 'framer-motion';
 import {
   Key, Plus, Trash2, Loader2, Copy, CheckCircle2,
   AlertTriangle, ShieldCheck, ShieldOff, Clock, Calendar,
-  Eye, EyeOff
+  Eye, EyeOff, Smartphone, MessageSquare, Bell, BellOff,
+  Settings2, Save, Bot, BookOpen, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -66,6 +67,17 @@ export default function AdminApiKeyPage() {
   const { adminToken } = useAuthStore();
   const { toast } = useToast();
 
+  // Bot Configuration State
+  const [botConfig, setBotConfig] = useState({
+    bot_whatsapp_number: '',
+    bot_admin_number: '',
+    bot_notify_deposit: true,
+    bot_notify_withdraw: true,
+    bot_notify_register: true,
+  });
+  const [savingBot, setSavingBot] = useState(false);
+  const [showApiDocs, setShowApiDocs] = useState(false);
+
   /* ─── Fetch API Keys ─── */
   const fetchKeys = useCallback(() => {
     if (!adminToken) return;
@@ -85,6 +97,56 @@ export default function AdminApiKeyPage() {
   useEffect(() => {
     fetchKeys();
   }, [fetchKeys]);
+
+  /* ─── Fetch Bot Config ─── */
+  const fetchBotConfig = useCallback(() => {
+    if (!adminToken) return;
+    fetch('/api/bot/config', {
+      headers: { 'x-api-key': 'admin-panel', Authorization: `Bearer ${adminToken}` },
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          setBotConfig({
+            bot_whatsapp_number: res.data.botWhatsappNumber || '',
+            bot_admin_number: res.data.botAdminNumber || '',
+            bot_notify_deposit: res.data.botNotifyDeposit !== false,
+            bot_notify_withdraw: res.data.botNotifyWithdraw !== false,
+            bot_notify_register: res.data.botNotifyRegister !== false,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [adminToken]);
+
+  useEffect(() => {
+    fetchBotConfig();
+  }, [fetchBotConfig]);
+
+  /* ─── Save Bot Config ─── */
+  const handleSaveBotConfig = async () => {
+    setSavingBot(true);
+    try {
+      const res = await fetch('/api/admin/bot-config', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(botConfig),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Konfigurasi bot berhasil disimpan!' });
+      } else {
+        toast({ title: 'Gagal menyimpan', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Kesalahan Jaringan', variant: 'destructive' });
+    } finally {
+      setSavingBot(false);
+    }
+  };
 
   /* ─── Generate New Key ─── */
   const handleGenerate = async () => {
@@ -238,7 +300,7 @@ export default function AdminApiKeyPage() {
       >
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gold-gradient">API Keys</h1>
-          <p className="text-muted-foreground text-sm">Kelola kunci API untuk integrasi eksternal</p>
+          <p className="text-muted-foreground text-sm">Kelola API key & konfigurasi WhatsApp bot</p>
         </div>
         <Button
           onClick={() => {
@@ -251,6 +313,196 @@ export default function AdminApiKeyPage() {
           <Plus className="w-4 h-4 mr-2" />
           Generate Key
         </Button>
+      </motion.div>
+
+      {/* ═══ WhatsApp Bot Configuration ═══ */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="glass glow-gold rounded-2xl p-5 sm:p-6 mb-6"
+      >
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+            <Bot className="w-5 h-5 text-emerald-400" />
+          </div>
+          <div>
+            <h2 className="text-foreground font-semibold text-base">Konfigurasi WhatsApp Bot</h2>
+            <p className="text-muted-foreground text-xs">Atur bot WhatsApp untuk OTP otomatis & notifikasi deposit/withdraw</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+          {/* Bot WhatsApp Number */}
+          <div>
+            <Label className="text-muted-foreground text-xs flex items-center gap-1.5">
+              <Smartphone className="w-3 h-3" />
+              Nomor WhatsApp Bot
+            </Label>
+            <Input
+              value={botConfig.bot_whatsapp_number}
+              onChange={(e) => setBotConfig({ ...botConfig, bot_whatsapp_number: e.target.value })}
+              placeholder="6281234567890"
+              className="glass rounded-xl border-[#D4AF37]/20 bg-transparent text-foreground mt-1 font-mono text-sm"
+            />
+            <p className="text-muted-foreground text-[10px] mt-1">Nomor bot yang terkoneksi dengan API key</p>
+          </div>
+
+          {/* Admin WhatsApp Number */}
+          <div>
+            <Label className="text-muted-foreground text-xs flex items-center gap-1.5">
+              <MessageSquare className="w-3 h-3" />
+              Nomor WhatsApp Admin
+            </Label>
+            <Input
+              value={botConfig.bot_admin_number}
+              onChange={(e) => setBotConfig({ ...botConfig, bot_admin_number: e.target.value })}
+              placeholder="6281234567890"
+              className="glass rounded-xl border-[#D4AF37]/20 bg-transparent text-foreground mt-1 font-mono text-sm"
+            />
+            <p className="text-muted-foreground text-[10px] mt-1">Nomor admin untuk menerima notifikasi persetujuan</p>
+          </div>
+        </div>
+
+        {/* Notification Toggles */}
+        <div className="space-y-3 mb-5">
+          <h3 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
+            <Bell className="w-3 h-3" />
+            Notifikasi Bot
+          </h3>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="glass rounded-xl p-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {botConfig.bot_notify_deposit ? (
+                  <Bell className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <BellOff className="w-4 h-4 text-muted-foreground" />
+                )}
+                <div>
+                  <p className="text-foreground text-xs font-medium">Deposit Baru</p>
+                  <p className="text-muted-foreground text-[10px]">Notif ke admin saat ada deposit</p>
+                </div>
+              </div>
+              <Switch
+                checked={botConfig.bot_notify_deposit}
+                onCheckedChange={(v) => setBotConfig({ ...botConfig, bot_notify_deposit: v })}
+              />
+            </div>
+
+            <div className="glass rounded-xl p-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {botConfig.bot_notify_withdraw ? (
+                  <Bell className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <BellOff className="w-4 h-4 text-muted-foreground" />
+                )}
+                <div>
+                  <p className="text-foreground text-xs font-medium">Withdraw Baru</p>
+                  <p className="text-muted-foreground text-[10px]">Notif ke admin saat ada withdraw</p>
+                </div>
+              </div>
+              <Switch
+                checked={botConfig.bot_notify_withdraw}
+                onCheckedChange={(v) => setBotConfig({ ...botConfig, bot_notify_withdraw: v })}
+              />
+            </div>
+
+            <div className="glass rounded-xl p-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {botConfig.bot_notify_register ? (
+                  <Bell className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <BellOff className="w-4 h-4 text-muted-foreground" />
+                )}
+                <div>
+                  <p className="text-foreground text-xs font-medium">Registrasi Baru</p>
+                  <p className="text-muted-foreground text-[10px]">Notif saat ada user baru</p>
+                </div>
+              </div>
+              <Switch
+                checked={botConfig.bot_notify_register}
+                onCheckedChange={(v) => setBotConfig({ ...botConfig, bot_notify_register: v })}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Save Button */}
+        <div className="flex items-center justify-between">
+          <Button
+            onClick={handleSaveBotConfig}
+            disabled={savingBot}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+          >
+            {savingBot ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+            Simpan Konfigurasi Bot
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowApiDocs(!showApiDocs)}
+            className="rounded-xl border-[#D4AF37]/20 text-foreground text-xs"
+          >
+            <BookOpen className="w-3.5 h-3.5 mr-1.5" />
+            API Docs
+            {showApiDocs ? <ChevronUp className="w-3 h-3 ml-1" /> : <ChevronDown className="w-3 h-3 ml-1" />}
+          </Button>
+        </div>
+
+        {/* API Documentation */}
+        {showApiDocs && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mt-4 glass rounded-xl p-4 border border-[#D4AF37]/10 overflow-hidden"
+          >
+            <h4 className="text-foreground text-sm font-semibold mb-3 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-[#D4AF37]" />
+              Dokumentasi API Bot WhatsApp
+            </h4>
+            <div className="space-y-2.5 text-xs font-mono">
+              {[
+                { method: 'GET', endpoint: '/api/bot/pending', desc: 'Ambil semua transaksi pending' },
+                { method: 'GET', endpoint: '/api/bot/notifications', desc: 'Poll notifikasi bot' },
+                { method: 'GET', endpoint: '/api/bot/send-otp?whatsapp=628xxx', desc: 'Ambil OTP pending' },
+                { method: 'GET', endpoint: '/api/bot/config', desc: 'Baca konfigurasi bot' },
+                { method: 'PUT', endpoint: '/api/bot/deposit/approve', desc: 'Setujui deposit → saldo otomatis masuk' },
+                { method: 'PUT', endpoint: '/api/bot/deposit/reject', desc: 'Tolak deposit' },
+                { method: 'PUT', endpoint: '/api/bot/withdraw/approve', desc: 'Setujui withdrawal' },
+                { method: 'PUT', endpoint: '/api/bot/withdraw/reject', desc: 'Tolak withdrawal → saldo kembali' },
+                { method: 'PUT', endpoint: '/api/bot/config', desc: 'Update konfigurasi bot' },
+                { method: 'POST', endpoint: '/api/bot/deposit', desc: 'Buat deposit via bot' },
+                { method: 'POST', endpoint: '/api/bot/withdraw', desc: 'Buat withdrawal via bot' },
+                { method: 'POST', endpoint: '/api/bot/send-otp', desc: 'Generate & simpan OTP baru' },
+                { method: 'DELETE', endpoint: '/api/bot/notifications', desc: 'Hapus notifikasi yang sudah dibaca' },
+              ].map((api) => (
+                <div key={api.endpoint} className="flex items-start gap-2 text-[11px]">
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                    api.method === 'GET' ? 'bg-emerald-500/20 text-emerald-400' :
+                    api.method === 'POST' ? 'bg-blue-500/20 text-blue-400' :
+                    api.method === 'PUT' ? 'bg-amber-500/20 text-amber-400' :
+                    'bg-red-500/20 text-red-400'
+                  }`}>
+                    {api.method}
+                  </span>
+                  <div className="min-w-0">
+                    <code className="text-foreground">{api.endpoint}</code>
+                    <span className="text-muted-foreground ml-2">{api.desc}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 p-2.5 bg-amber-500/5 rounded-lg border border-amber-500/10">
+              <p className="text-amber-400 text-[11px] font-semibold mb-1">Autentikasi</p>
+              <p className="text-muted-foreground text-[10px]">
+                Semua endpoint bot memerlukan header <code className="text-foreground">X-API-Key: nxv_live_xxx</code>
+              </p>
+            </div>
+          </motion.div>
+        )}
       </motion.div>
 
       {/* API Keys List */}
