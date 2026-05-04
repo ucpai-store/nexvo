@@ -194,12 +194,8 @@ export default function LoginPage() {
           <div className="glass-strong rounded-3xl p-6 sm:p-8 glow-gold">
             {/* Logo & Heading */}
             <div className="text-center mb-8">
-              {/* Mobile logo */}
-              <div className="lg:hidden mb-4">
-                <img src={logoUrl} alt="NEXVO" className="h-12 w-auto object-contain mx-auto" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-gold-gradient flex items-center justify-center mx-auto mb-4 glow-gold-strong animate-float">
-                <Shield className="w-7 h-7 text-[#070B14]" />
+              <div className="mb-4">
+                <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain mx-auto drop-shadow-[0_0_16px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
               </div>
               <h2 className="text-foreground text-xl font-bold mb-1">Masuk ke Akun</h2>
               <p className="text-muted-foreground text-sm">Masuk untuk mengakses platform NEXVO</p>

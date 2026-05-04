@@ -184,10 +184,10 @@ export default function OTPPage() {
             <span className="text-sm">Kembali ke Login</span>
           </button>
 
-          {/* Icon */}
+          {/* Logo */}
           <div className="text-center mb-6">
-            <div className="w-16 h-16 rounded-2xl bg-gold-gradient flex items-center justify-center mx-auto mb-4 glow-gold-strong animate-pulse-gold">
-              <Shield className="w-8 h-8 text-[#070B14]" />
+            <div className="mb-4">
+              <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain mx-auto drop-shadow-[0_0_16px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             </div>
             <h1 className="text-2xl font-bold text-foreground mb-1">Verifikasi OTP</h1>
             <p className="text-muted-foreground text-sm">

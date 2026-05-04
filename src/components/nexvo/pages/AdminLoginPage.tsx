@@ -507,11 +507,11 @@ export default function AdminLoginPage() {
                     transition={{ duration: 2, repeat: Infinity }}
                   />
 
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F0D060] to-[#B8941F] flex items-center justify-center relative animate-float">
-                    <Shield className="w-8 h-8 text-[#070B14]" strokeWidth={2.5} />
+                  <div className="relative">
+                    <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
                     {/* Rotating ring */}
                     <motion.div
-                      className="absolute -inset-1 rounded-xl border border-[#D4AF37]/30"
+                      className="absolute -inset-2 rounded-xl border border-[#D4AF37]/30"
                       animate={{ rotate: 360 }}
                       transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
                     />
