@@ -257,7 +257,7 @@ function HeroBanner() {
                     <Button
                       onClick={() => {
                         const { navigate } = useAppStore.getState();
-                        navigate('register');
+                        navigate('products');
                       }}
                       className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold-strong px-6 sm:px-8 h-12 sm:h-14 text-sm sm:text-base"
                     >
@@ -483,7 +483,7 @@ function AboutNexvo() {
           className="text-center mt-10 sm:mt-14"
         >
           <Button
-            onClick={() => navigate('register')}
+            onClick={() => navigate('products')}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold px-8 h-12 sm:h-14 text-sm sm:text-base"
           >
             Mulai Investasi Sekarang

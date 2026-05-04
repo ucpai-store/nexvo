@@ -1,11 +1,9 @@
 'use client';
 
-import { Shield, Lock } from 'lucide-react';
+import { Shield } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
-import Header from '@/components/nexvo/shared/Header';
-import Footer from '@/components/nexvo/shared/Footer';
 import AdminHeader from '@/components/nexvo/AdminHeader';
 import UserHeader from '@/components/nexvo/UserHeader';
 
@@ -59,8 +57,6 @@ function PlaceholderPage({ title, icon: Icon }: { title: string; icon: React.Ele
 export default function AppShell() {
   const { currentPage } = useAppStore();
   const { token, adminToken } = useAuthStore();
-
-  const publicOnlyPages = new Set(['login', 'register', 'otp']);
 
   // Admin pages - with route protection
   const isAdminPage = currentPage.startsWith('admin');
@@ -127,6 +123,7 @@ export default function AppShell() {
   }
 
   const userPages: Record<string, React.ReactNode> = {
+    home: <HomePage />,
     dashboard: <UserDashboard />,
     products: <ProductsPage />,
     'product-detail': <ProductDetailPage />,
@@ -140,6 +137,8 @@ export default function AppShell() {
   };
 
   const isUserPage = currentPage in userPages;
+
+  // ── Authenticated user pages ──
   if (token && isUserPage) {
     return (
       <div className="min-h-screen bg-[#070B14] flex flex-col">
@@ -153,7 +152,8 @@ export default function AppShell() {
     );
   }
 
-  if (token && publicOnlyPages.has(currentPage)) {
+  // If authenticated user on login/register/otp → redirect to dashboard
+  if (token && (currentPage === 'login' || currentPage === 'register' || currentPage === 'otp')) {
     return (
       <div className="min-h-screen bg-[#070B14] flex flex-col">
         <UserHeader />
@@ -166,41 +166,35 @@ export default function AppShell() {
     );
   }
 
-  const publicAuthPages: Record<string, React.ReactNode> = {
-    products: <ProductsPage />,
-    'product-detail': <ProductDetailPage />,
-  };
-
-  return (
-    <div className="min-h-screen bg-[#070B14] flex flex-col">
-      <Header />
-      <main className="flex-1">
-        {currentPage === 'home' ? (
-          <HomePage />
-        ) : currentPage === 'login' ? (
-          <LoginPage />
-        ) : currentPage === 'register' ? (
+  // ── Unauthenticated: only login, register, otp pages allowed ──
+  // Homepage is now protected - must login to view
+  if (!token) {
+    if (currentPage === 'register') {
+      return (
+        <div className="min-h-screen bg-[#070B14]">
           <RegisterPage />
-        ) : currentPage === 'otp' ? (
+        </div>
+      );
+    }
+    if (currentPage === 'otp') {
+      return (
+        <div className="min-h-screen bg-[#070B14]">
           <OTPPage />
-        ) : currentPage in publicAuthPages ? (
-          publicAuthPages[currentPage]
-        ) : isUserPage ? (
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <div className="glass rounded-3xl p-8 sm:p-12 text-center max-w-md mx-auto glow-gold animate-fade-in">
-              <div className="w-16 h-16 rounded-2xl bg-[#D4AF37]/10 flex items-center justify-center mx-auto mb-4">
-                <Lock className="w-8 h-8 text-[#D4AF37]" />
-              </div>
-              <h2 className="text-foreground text-xl font-semibold mb-2">Akses Ditolak</h2>
-              <p className="text-muted-foreground text-sm mb-4">Silakan login terlebih dahulu</p>
-            </div>
-          </div>
-        ) : (
-          <HomePage />
-        )}
-      </main>
-      <Footer />
-      <AIChatBubble />
+        </div>
+      );
+    }
+    // Default: show login page (covers 'home', 'login', and any other page)
+    return (
+      <div className="min-h-screen bg-[#070B14]">
+        <LoginPage />
+      </div>
+    );
+  }
+
+  // Fallback - should not reach here
+  return (
+    <div className="min-h-screen bg-[#070B14]">
+      <LoginPage />
     </div>
   );
 }

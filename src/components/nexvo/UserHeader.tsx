@@ -17,7 +17,7 @@ import type { Page } from '@/stores/app-store';
 
 /* ───────── Nav items ───────── */
 const desktopNavItems: { label: string; page: Page; icon: React.ElementType }[] = [
-  { label: 'Dashboard', page: 'dashboard', icon: LayoutDashboard },
+  { label: 'Home', page: 'home', icon: Home },
   { label: 'Produk', page: 'products', icon: ShoppingBag },
   { label: 'Deposit', page: 'deposit', icon: ArrowDownCircle },
   { label: 'Withdraw', page: 'withdraw', icon: ArrowUpCircle },
@@ -26,7 +26,7 @@ const desktopNavItems: { label: string; page: Page; icon: React.ElementType }[] 
 ];
 
 const mobileBottomItems: { label: string; page: Page; icon: React.ElementType }[] = [
-  { label: 'Home', page: 'dashboard', icon: Home },
+  { label: 'Home', page: 'home', icon: Home },
   { label: 'Produk', page: 'products', icon: ShoppingBag },
   { label: 'Wallet', page: 'deposit', icon: Wallet },
   { label: 'Riwayat', page: 'history', icon: Receipt },
@@ -47,7 +47,7 @@ export default function UserHeader() {
 
   const handleLogout = () => {
     logout();
-    navigate('home');
+    navigate('login');
   };
 
   const isActive = (page: Page) => currentPage === page;
@@ -68,7 +68,7 @@ export default function UserHeader() {
             {/* Logo */}
             <div
               className="flex items-center gap-2 cursor-pointer"
-              onClick={() => navigate('dashboard')}
+              onClick={() => navigate('home')}
             >
               <img src={logoUrl} alt="NEXVO" className="h-10 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
             </div>
@@ -142,7 +142,7 @@ export default function UserHeader() {
           {/* Logo */}
           <div
             className="flex items-center gap-2 cursor-pointer"
-            onClick={() => navigate('dashboard')}
+            onClick={() => navigate('home')}
           >
             <img src={logoUrl} alt="NEXVO" className="h-9 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
           </div>

@@ -187,11 +187,11 @@ export default function OTPPage() {
         <div className="glass-strong rounded-3xl p-6 sm:p-8 glow-gold">
           {/* Back */}
           <button
-            onClick={() => navigate('register')}
+            onClick={() => navigate('login')}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Kembali</span>
+            <span className="text-sm">Kembali ke Login</span>
           </button>
 
           {/* Icon */}
