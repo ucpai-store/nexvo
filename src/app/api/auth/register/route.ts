@@ -2,34 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { signToken, generateUserId, generateReferralCode } from '@/lib/auth';
-import { generateOtp, sendOtpEmail } from '@/lib/email';
 import { notifyBot } from '@/lib/bot-notification';
 
 function isValidEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
-}
-
-/**
- * Send WhatsApp OTP via the bot notification system.
- * The bot polls GET /api/bot/send-otp or GET /api/bot/notifications
- * to retrieve the OTP and send it to the user's WhatsApp.
- */
-async function sendWhatsappOtpViaBot(whatsapp: string, otp: string, userName: string): Promise<boolean> {
-  try {
-    // Create a bot notification so the WhatsApp bot can pick it up
-    await notifyBot('otp_requested', {
-      whatsapp,
-      otp,
-      userName,
-    });
-    console.log(`[WHATSAPP OTP] Notification created for: ${whatsapp}, OTP: ${otp}`);
-    console.log(`[WHATSAPP OTP] The WhatsApp bot should poll GET /api/bot/notifications or GET /api/bot/send-otp?whatsapp=${whatsapp}`);
-    return true;
-  } catch (error) {
-    console.error('Failed to send WhatsApp OTP via bot:', error);
-    return false;
-  }
 }
 
 export async function POST(request: NextRequest) {
@@ -70,9 +47,47 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Verify that BOTH WhatsApp and Email OTPs were pre-verified ──
+    const waKey = `pre_otp_wa_${cleanWhatsapp}`;
+    const emKey = `pre_otp_em_${email.toLowerCase()}`;
+
+    const waRecord = await db.systemSettings.findUnique({ where: { key: waKey } });
+    const emRecord = await db.systemSettings.findUnique({ where: { key: emKey } });
+
+    if (!waRecord) {
+      return NextResponse.json(
+        { success: false, error: 'WhatsApp belum diverifikasi. Silakan verifikasi OTP WhatsApp Anda terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
+
+    if (!emRecord) {
+      return NextResponse.json(
+        { success: false, error: 'Email belum diverifikasi. Silakan verifikasi OTP email Anda terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
+
+    const waData = JSON.parse(waRecord.value);
+    const emData = JSON.parse(emRecord.value);
+
+    if (!waData.verified) {
+      return NextResponse.json(
+        { success: false, error: 'OTP WhatsApp belum diverifikasi. Silakan verifikasi terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
+
+    if (!emData.verified) {
+      return NextResponse.json(
+        { success: false, error: 'OTP email belum diverifikasi. Silakan verifikasi terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
+
     // Check if whatsapp already exists
     const existingWhatsapp = await db.user.findUnique({ where: { whatsapp: cleanWhatsapp } });
-    if (existingWhatsapp) {
+    if (existingWhatsapp && existingWhatsapp.isVerified) {
       return NextResponse.json(
         { success: false, error: 'Nomor WhatsApp sudah terdaftar' },
         { status: 400 }
@@ -81,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     // Check if email already exists
     const existingEmail = await db.user.findUnique({ where: { email } });
-    if (existingEmail) {
+    if (existingEmail && existingEmail.isVerified) {
       return NextResponse.json(
         { success: false, error: 'Email sudah terdaftar' },
         { status: 400 }
@@ -91,11 +106,6 @@ export async function POST(request: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 8);
     const userId = generateUserId();
     const userReferralCode = generateReferralCode();
-
-    // Generate OTPs
-    const whatsappOtp = generateOtp();
-    const emailOtp = generateOtp();
-    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes from now
 
     let referredBy: string | null = null;
     if (referralCode) {
@@ -109,7 +119,21 @@ export async function POST(request: NextRequest) {
       referredBy = referrer.userId;
     }
 
-    // Create user with isVerified: false and OTP data
+    // Delete any existing unverified account with same whatsapp/email (from old flow)
+    if (existingWhatsapp && !existingWhatsapp.isVerified) {
+      await db.user.delete({ where: { id: existingWhatsapp.id } });
+    }
+    if (existingEmail && !existingEmail.isVerified) {
+      // Might be same as above, check
+      try {
+        const check = await db.user.findUnique({ where: { email } });
+        if (check && !check.isVerified) {
+          await db.user.delete({ where: { id: check.id } });
+        }
+      } catch { /* ignore if already deleted */ }
+    }
+
+    // Create user with isVerified: true (both OTPs already verified!)
     const user = await db.user.create({
       data: {
         userId,
@@ -120,11 +144,11 @@ export async function POST(request: NextRequest) {
         referredBy,
         name: '',
         avatar: '',
-        isVerified: false,
-        otpCode: whatsappOtp,
-        otpExpiry: otpExpiry,
-        emailOtpCode: emailOtp,
-        emailOtpExpiry: otpExpiry,
+        isVerified: true, // Already verified via pre-registration OTP
+        otpCode: null,
+        otpExpiry: null,
+        emailOtpCode: null,
+        emailOtpExpiry: null,
       },
     });
 
@@ -143,11 +167,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Send email OTP
-    await sendOtpEmail(email, emailOtp);
-
-    // Send WhatsApp OTP via bot
-    await sendWhatsappOtpViaBot(cleanWhatsapp, whatsappOtp, user.name || user.userId);
+    // Clean up pre-registration OTP records
+    try {
+      await db.systemSettings.deleteMany({
+        where: {
+          OR: [
+            { key: waKey },
+            { key: emKey },
+          ],
+        },
+      });
+    } catch { /* ignore cleanup errors */ }
 
     // Notify bot about new registration
     await notifyBot('register', {
@@ -164,7 +194,7 @@ export async function POST(request: NextRequest) {
       success: true,
       data: {
         token,
-        requiresVerification: true,
+        requiresVerification: false, // Already verified!
         user: {
           id: user.id,
           userId: user.userId,
@@ -177,7 +207,7 @@ export async function POST(request: NextRequest) {
           profitBalance: user.profitBalance,
           isVerified: user.isVerified,
         },
-        message: 'OTP telah dikirim ke WhatsApp dan email Anda. Silakan verifikasi kedua OTP untuk mengaktifkan akun.',
+        message: 'Registrasi berhasil! Akun Anda telah aktif.',
       },
     });
   } catch (error) {

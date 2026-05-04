@@ -53,22 +53,6 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (data.success) {
-        // Check if user is verified
-        if (data.data.user && !data.data.user.isVerified) {
-          toast({
-            title: 'Belum Terverifikasi',
-            description: 'Akun Anda belum diverifikasi. Silakan verifikasi OTP Anda.',
-            variant: 'destructive',
-          });
-          navigate('otp', {
-            phone: data.data.user.whatsapp || '',
-            email: data.data.user.email || '',
-            whatsapp: data.data.user.whatsapp || '',
-            token: data.data.token,
-          });
-          return;
-        }
-
         setToken(data.data.token);
         setUser(data.data.user);
 
@@ -88,6 +72,20 @@ export default function LoginPage() {
         toast({ title: 'Berhasil', description: 'Selamat datang kembali!' });
         navigate('dashboard');
       } else {
+        // Handle unverified account
+        if (data.code === 'VERIFICATION_REQUIRED' && data.data) {
+          toast({
+            title: 'Belum Terverifikasi',
+            description: 'Akun Anda belum diverifikasi. Silakan verifikasi OTP Anda.',
+            variant: 'destructive',
+          });
+          navigate('otp', {
+            phone: data.data.whatsapp || '',
+            email: data.data.email || '',
+            whatsapp: data.data.whatsapp || '',
+          });
+          return;
+        }
         toast({ title: 'Gagal', description: data.error || 'Login gagal', variant: 'destructive' });
       }
     } catch {

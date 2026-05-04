@@ -51,3 +51,30 @@ Stage Summary:
 - Navigation flow updated: login → register → OTP → dashboard/home
 - Authenticated users can access homepage via 'Home' nav item or logo click
 - Logout properly redirects to login page
+---
+Task ID: 2
+Agent: Main Agent
+Task: Implement inline OTP verification for registration (WhatsApp + Email) matching reference image
+
+Work Log:
+- Created `/api/auth/pre-register-otp` route: Sends OTP to WhatsApp (via bot) and/or Email (via SMTP) BEFORE account creation. Stores OTPs in SystemSettings with prefixed keys (`pre_otp_wa_*` and `pre_otp_em_*`).
+- Created `/api/auth/verify-pre-otp` route: Verifies OTP codes for WhatsApp and/or Email before registration. Marks verified OTPs in SystemSettings.
+- Updated `/api/auth/register` route: Now requires BOTH WhatsApp and Email OTPs to be pre-verified before creating an account. Creates user with `isVerified: true` directly. Cleans up pre-registration OTP records after successful registration.
+- Completely redesigned `RegisterPage.tsx` with inline OTP verification matching the reference image:
+  - WhatsApp field with "Kirim" button → sends OTP
+  - OTP input appears after sending → "Verifikasi" button
+  - Same for Email field
+  - Verification status indicators (green checkmarks)
+  - Password fields visible but submit button disabled until both OTPs verified
+  - "Verifikasi OTP Terlebih Dahulu" message on disabled submit button
+- Updated `OTPPage.tsx` to use the new pre-registration OTP APIs for legacy unverified users
+- Updated `LoginPage.tsx` to handle `VERIFICATION_REQUIRED` response code and redirect to OTP page
+- All APIs tested and working correctly
+
+Stage Summary:
+- New registration flow: Enter WhatsApp → Send OTP → Verify → Enter Email → Send OTP → Verify → Set Password → Register (account created verified!)
+- OTP is verified BEFORE account creation, so no unverified accounts in the database
+- WhatsApp OTP sent via bot notification system (bot polls to send)
+- Email OTP sent via SMTP (or console.log in dev mode)
+- Reference image design implemented with inline OTP fields and "Kirim"/"Verifikasi" buttons
+- Server-side validation ensures both OTPs must be verified before registration
