@@ -78,3 +78,27 @@ Stage Summary:
 - Email OTP sent via SMTP (or console.log in dev mode)
 - Reference image design implemented with inline OTP fields and "Kirim"/"Verifikasi" buttons
 - Server-side validation ensures both OTPs must be verified before registration
+---
+Task ID: 3
+Agent: Main Agent
+Task: Connect Hostinger SMTP for email OTP and configure WhatsApp bot OTP flow
+
+Work Log:
+- Configured `.env` with Hostinger SMTP credentials (smtp.hostinger.com:465, adminnexvo@nexvo.id)
+- Fixed password encoding in `.env` - special characters like `#` must be quoted to avoid truncation
+- Updated `/src/lib/email.ts`: added `authMethod: 'LOGIN'` (Hostinger requires LOGIN instead of default PLAIN), improved TLS settings, added `verifySmtpConnection()` function, fixed invalid CSS color in email template, added transporter reset on error
+- Created `/src/app/api/bot/pre-register-otp/route.ts` - Bot API to retrieve pre-registration OTPs for WA bot (GET /api/bot/pre-register-otp?whatsapp=xxx or ?email=xxx)
+- Created `/src/app/api/admin/test-smtp/route.ts` - Admin API to test SMTP connection and send test OTP emails
+- Updated `/src/app/api/auth/register/route.ts` - Enhanced registration bot notification with full account data (userId, referralCode, level, etc.) so WA bot can send complete account details to user's WhatsApp
+- Verified SMTP connection works with Hostinger (tested via direct bun script)
+- Verified email OTP sending works (test email sent successfully with MessageId)
+- Verified WhatsApp OTP API works (OTP generated and stored in SystemSettings + bot notification created)
+- Lint passes clean
+
+Stage Summary:
+- Email OTP now sends real emails via Hostinger SMTP (adminnexvo@nexvo.id) with LOGIN auth method
+- WhatsApp OTP flow: API generates OTP → stores in SystemSettings → creates bot notification → WA bot polls notifications → sends OTP to user's WhatsApp
+- After registration, bot notification includes full account data (ID, referral code, level) for WA bot to send to user
+- New bot API endpoint `/api/bot/pre-register-otp` allows WA bot to query OTPs for numbers/emails not yet registered
+- Admin SMTP test endpoint available at `/api/admin/test-smtp`
+- All core OTP functionality tested and working

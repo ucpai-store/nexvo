@@ -179,12 +179,19 @@ export async function POST(request: NextRequest) {
       });
     } catch { /* ignore cleanup errors */ }
 
-    // Notify bot about new registration
+    // Notify bot about new registration - include full account data
+    // so the WA bot can send the account details to the user's WhatsApp
     await notifyBot('register', {
       userId: user.id,
+      userDbId: user.userId,
       userName: user.name || user.userId,
       whatsapp: cleanWhatsapp,
       email,
+      referralCode: user.referralCode,
+      level: user.level,
+      isVerified: user.isVerified,
+      registeredAt: user.createdAt.toISOString(),
+      message: `Registrasi berhasil! ID: ${user.userId}, Kode Referral: ${user.referralCode}`,
     });
 
     // Generate token for the user

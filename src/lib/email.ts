@@ -13,7 +13,7 @@ interface EmailConfig {
 
 const emailConfig: EmailConfig = {
   host: process.env.SMTP_HOST || '',
-  port: parseInt(process.env.SMTP_PORT || '587'),
+  port: parseInt(process.env.SMTP_PORT || '465'),
   secure: process.env.SMTP_SECURE === 'true',
   user: process.env.SMTP_USER || '',
   pass: process.env.SMTP_PASS || '',
@@ -23,20 +23,33 @@ const emailConfig: EmailConfig = {
 
 // Lazy-initialized transporter
 let transporter: nodemailer.Transporter | null = null;
+let transportVerified = false;
 
 function getTransporter(): nodemailer.Transporter | null {
   if (!emailConfig.host || !emailConfig.user || !emailConfig.pass) {
+    console.warn('[EMAIL] SMTP not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS in .env');
     return null;
   }
   if (!transporter) {
+    console.log(`[EMAIL] Creating SMTP transporter: ${emailConfig.host}:${emailConfig.port} (secure: ${emailConfig.secure})`);
     transporter = nodemailer.createTransport({
       host: emailConfig.host,
       port: emailConfig.port,
-      secure: emailConfig.secure,
+      secure: emailConfig.secure, // true for port 465, false for port 587
       auth: {
         user: emailConfig.user,
         pass: emailConfig.pass,
       },
+      authMethod: 'LOGIN', // Hostinger requires LOGIN auth method (not default PLAIN)
+      // TLS options for Hostinger and other strict SMTP servers
+      tls: {
+        // Do not fail on invalid certs (some servers need this)
+        rejectUnauthorized: false,
+        minVersion: 'TLSv1.2',
+      },
+      connectionTimeout: 15000, // 15 seconds
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
   return transporter;
@@ -64,7 +77,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, userName?: stri
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #070B14; border-radius: 16px; overflow: hidden; border: 1px solid rgba(212,175,55,0.2);">
           <div style="background: linear-gradient(135deg, #D4AF37, #B8962E); padding: 24px; text-align: center;">
             <h1 style="margin: 0; color: #070B14; font-size: 24px; font-weight: 700;">NEXVO</h1>
-            <p style="margin: 4px 0 0; color: #070B14/80; font-size: 14px;">Verifikasi Email</p>
+            <p style="margin: 4px 0 0; color: rgba(7,11,20,0.8); font-size: 14px;">Verifikasi Email</p>
           </div>
           <div style="padding: 32px 24px; text-align: center;">
             <p style="color: #e2e8f0; font-size: 16px; margin: 0 0 8px;">
@@ -85,7 +98,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, userName?: stri
           </div>
           <div style="padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.05); text-align: center;">
             <p style="color: #475569; font-size: 10px; margin: 0;">
-              © ${new Date().getFullYear()} NEXVO. All rights reserved.<br>
+              &copy; ${new Date().getFullYear()} NEXVO. All rights reserved.<br>
               Email ini dikirim secara otomatis, mohon tidak membalas.
             </p>
           </div>
@@ -110,6 +123,9 @@ export async function sendOtpEmail(toEmail: string, otp: string, userName?: stri
     return true;
   } catch (error) {
     console.error('Failed to send OTP email:', error);
+    // Reset transporter on error so it gets recreated on next attempt
+    transporter = null;
+    transportVerified = false;
     return false;
   }
 }
@@ -140,6 +156,8 @@ export async function sendEmail(
     return true;
   } catch (error) {
     console.error('Failed to send email:', error);
+    transporter = null;
+    transportVerified = false;
     return false;
   }
 }
@@ -149,4 +167,26 @@ export async function sendEmail(
  */
 export function isSmtpConfigured(): boolean {
   return !!(emailConfig.host && emailConfig.user && emailConfig.pass);
+}
+
+/**
+ * Verify SMTP connection (useful for testing)
+ */
+export async function verifySmtpConnection(): Promise<{ success: boolean; error?: string }> {
+  try {
+    const transport = getTransporter();
+    if (!transport) {
+      return { success: false, error: 'SMTP not configured' };
+    }
+
+    await transport.verify();
+    transportVerified = true;
+    console.log('[EMAIL] SMTP connection verified successfully');
+    return { success: true };
+  } catch (error) {
+    console.error('[EMAIL] SMTP verification failed:', error);
+    transporter = null;
+    transportVerified = false;
+    return { success: false, error: String(error) };
+  }
 }
