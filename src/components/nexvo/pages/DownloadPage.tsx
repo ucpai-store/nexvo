@@ -80,7 +80,7 @@ export default function DownloadPage() {
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             className="mx-auto mb-6"
           >
-            <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-20 sm:h-24 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+            <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-20 sm:h-24 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
           </motion.div>
 
           <p className="text-muted-foreground text-sm mb-4">Digital Asset Management</p>

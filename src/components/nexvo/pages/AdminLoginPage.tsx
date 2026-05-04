@@ -508,7 +508,7 @@ export default function AdminLoginPage() {
                   />
 
                   <div className="relative">
-                    <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+                    <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
                     {/* Rotating ring */}
                     <motion.div
                       className="absolute -inset-2 rounded-xl border border-[#D4AF37]/30"
@@ -530,7 +530,7 @@ export default function AdminLoginPage() {
                   </motion.div>
                 </div>
 
-                <img src={logoUrl} alt="NEXVO" className="h-10 w-auto object-contain mt-4 mb-0.5" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+                <img src={logoUrl} alt="NEXVO" className="h-10 w-auto object-contain mt-4 mb-0.5" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
                 <p className="text-muted-foreground/70 text-xs font-medium tracking-widest uppercase">Secure Admin Control Panel</p>
 
                 {/* Connection status */}

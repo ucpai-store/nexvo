@@ -39,7 +39,7 @@ export default function AdminAppearancePage() {
         }
       }
     } catch {
-      setCurrentLogo('/nexvo-logo-new.png');
+      setCurrentLogo('/nexvo-logo-shield.png');
     } finally {
       setLoading(false);
     }
@@ -223,7 +223,7 @@ export default function AdminAppearancePage() {
                 alt="Current Logo"
                 className="max-h-32 max-w-full object-contain"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/nexvo-logo-new.png';
+                  (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png';
                 }}
               />
             </div>
@@ -357,7 +357,7 @@ export default function AdminAppearancePage() {
                   src={currentLogo}
                   alt={label}
                   className={`${size} max-w-full object-contain`}
-                  onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }}
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }}
                 />
               </div>
               <p className="text-muted-foreground text-xs">{label}</p>

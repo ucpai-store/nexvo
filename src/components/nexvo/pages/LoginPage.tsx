@@ -123,7 +123,7 @@ export default function LoginPage() {
           >
             {/* Logo */}
             <div className="flex items-center gap-3 mb-8">
-              <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+              <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
             </div>
 
             {/* Heading */}
@@ -195,7 +195,7 @@ export default function LoginPage() {
             {/* Logo & Heading */}
             <div className="text-center mb-8">
               <div className="mb-4">
-                <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain mx-auto drop-shadow-[0_0_16px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+                <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain mx-auto drop-shadow-[0_0_16px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
               </div>
               <h2 className="text-foreground text-xl font-bold mb-1">Masuk ke Akun</h2>
               <p className="text-muted-foreground text-sm">Masuk untuk mengakses platform NEXVO</p>

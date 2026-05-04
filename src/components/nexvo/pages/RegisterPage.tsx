@@ -270,7 +270,7 @@ export default function RegisterPage() {
             transition={{ duration: 0.7 }}
           >
             <div className="flex items-center gap-3 mb-8">
-              <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+              <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
             </div>
 
             <h1 className="text-4xl xl:text-5xl font-bold mb-4 leading-tight">
@@ -338,7 +338,7 @@ export default function RegisterPage() {
             {/* Logo & Heading */}
             <div className="text-center mb-6">
               <div className="mb-4">
-                <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain mx-auto drop-shadow-[0_0_16px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+                <img src="/nexvo-logo-shield.png" alt="NEXVO" className="h-16 w-auto object-contain mx-auto drop-shadow-[0_0_16px_rgba(212,175,55,0.4)]" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
               </div>
               <h2 className="text-foreground text-xl font-bold mb-1">Buat Akun Baru</h2>
               <p className="text-muted-foreground text-sm">Daftar dan verifikasi WhatsApp & email Anda</p>

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getFileUrlStatic } from '@/lib/file-url';
 
-const DEFAULT_LOGO = '/nexvo-logo-new.png';
+const DEFAULT_LOGO = '/nexvo-logo-shield.png';
 
 interface SiteState {
   logoUrl: string;

@@ -18,7 +18,7 @@ function AppLoader() {
   return (
     <div className="min-h-screen bg-[#070B14] flex items-center justify-center">
       <div className="text-center animate-fade-in">
-        <img src={logoUrl} alt="NEXVO" className="h-20 w-auto object-contain mb-3 mx-auto" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+        <img src={logoUrl} alt="NEXVO" className="h-20 w-auto object-contain mb-3 mx-auto" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-shield.png'; }} />
         <Loader2 className="w-6 h-6 text-[#D4AF37] animate-spin mx-auto" />
       </div>
     </div>

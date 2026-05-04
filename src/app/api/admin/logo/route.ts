@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: { url: setting?.value || '/nexvo-logo-new.png' },
+      data: { url: setting?.value || '/nexvo-logo-shield.png' },
     });
   } catch (error) {
     console.error('Get logo error:', error);

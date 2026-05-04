@@ -31,7 +31,7 @@ function isUploadedFilePath(path: string): boolean {
  * - /api/... → return as-is (already going through API)
  * - http(s)://... → return as-is (external URL)
  * - /site-logo-xxx, /upload-xxx, etc. → prefix with /api/files/
- * - /nexvo-logo-new.png or other static paths → return as-is
+ * - /nexvo-logo-shield.png or other static paths → return as-is
  *
  * @param path - The file path from the database or API response
  * @param addCacheBuster - Whether to add a cache buster timestamp (default: true for uploaded files)
@@ -56,7 +56,7 @@ export function getFileUrl(path: string, addCacheBuster: boolean = true): string
     return url;
   }
 
-  // Static files (like /nexvo-logo-new.png) - return as-is
+  // Static files (like /nexvo-logo-shield.png) - return as-is
   return path;
 }
 
