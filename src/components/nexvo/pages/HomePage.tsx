@@ -7,11 +7,15 @@ import {
   ArrowDown, ArrowUp, ShoppingBag, Star,
   ChevronRight, Shield, Smartphone, CreditCard,
   Eye, TrendingUp, UserPlus, Sparkles,
-  Play, CheckCircle2
+  Play, CheckCircle2, Globe, Lock, Zap,
+  BarChart3, Wallet, BadgeCheck, Rocket,
+  ShieldCheck, Layers, ArrowRight
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSiteStore } from '@/stores/site-store';
 import { formatRupiah, formatNumber, timeAgo, maskWhatsApp } from '@/lib/auth';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 
@@ -112,7 +116,7 @@ function HeroBanner() {
         if (res.success && res.data?.length) {
           setBanners(res.data);
         } else {
-          // Fallback banners
+          // Fallback banners with the main hero banner image
           setBanners([
             {
               id: '1',
@@ -121,18 +125,8 @@ function HeroBanner() {
               description: 'Mulai investasi digital Anda bersama NEXVO dan dapatkan profit harian yang menarik.',
               ctaText: 'Mulai Sekarang',
               ctaLink: '/products',
-              image: '',
+              image: '/banner-hero-main.jpeg',
               order: 1,
-            },
-            {
-              id: '2',
-              title: 'Bonus Referral Besar',
-              subtitle: 'Ajak Teman, Dapatkan Bonus',
-              description: 'Dapatkan bonus untuk setiap teman yang bergabung menggunakan kode referral Anda.',
-              ctaText: 'Lihat Detail',
-              ctaLink: '/referral',
-              image: '',
-              order: 2,
             },
           ]);
         }
@@ -146,7 +140,7 @@ function HeroBanner() {
             description: 'Mulai investasi digital Anda dan dapatkan profit harian menarik.',
             ctaText: 'Mulai Sekarang',
             ctaLink: '/products',
-            image: '',
+            image: '/banner-hero-main.jpeg',
             order: 1,
           },
         ]);
@@ -159,7 +153,7 @@ function HeroBanner() {
     if (banners.length <= 1) return;
     const interval = setInterval(() => {
       setCurrent((prev) => (prev + 1) % banners.length);
-    }, 4000);
+    }, 5000);
     return () => clearInterval(interval);
   }, [banners.length]);
 
@@ -178,7 +172,7 @@ function HeroBanner() {
 
   if (loading) {
     return (
-      <div className="relative h-[70vh] sm:h-[80vh] flex items-center justify-center bg-nexvo-gradient">
+      <div className="relative h-[70vh] sm:h-[85vh] flex items-center justify-center bg-nexvo-gradient">
         <div className="animate-pulse space-y-4 text-center px-4">
           <div className="h-8 w-64 bg-white/10 rounded-2xl mx-auto" />
           <div className="h-6 w-48 bg-white/5 rounded-xl mx-auto" />
@@ -188,19 +182,30 @@ function HeroBanner() {
   }
 
   return (
-    <section id="hero" className="relative h-[70vh] sm:h-[85vh] overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 bg-nexvo-gradient">
-        {/* Decorative patterns */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-[#D4AF37] blur-[120px]" />
-          <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-[#1E3A5F] blur-[150px]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-[#D4AF37]/10" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full border border-[#D4AF37]/5" />
+    <section id="hero" className="relative h-[75vh] sm:h-[90vh] overflow-hidden">
+      {/* Background image or gradient */}
+      {banners[current]?.image ? (
+        <div className="absolute inset-0">
+          <img
+            src={getFileUrl(banners[current].image, false)}
+            alt={banners[current].title}
+            className="w-full h-full object-cover"
+          />
+          {/* Dark overlay for text readability */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070B14]/90 via-[#070B14]/70 to-[#070B14]/40" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070B14] via-transparent to-[#070B14]/30" />
         </div>
-      </div>
+      ) : (
+        <div className="absolute inset-0 bg-nexvo-gradient">
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-[#D4AF37] blur-[120px]" />
+            <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-[#1E3A5F] blur-[150px]" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-[#D4AF37]/10" />
+          </div>
+        </div>
+      )}
 
-      {/* Slider */}
+      {/* Slider Content */}
       <div
         className="relative h-full"
         onTouchStart={handleTouchStart}
@@ -212,7 +217,7 @@ function HeroBanner() {
             initial={{ opacity: 0, x: 50 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.6 }}
             className="absolute inset-0 flex items-center"
           >
             {banners[current] && (
@@ -239,7 +244,7 @@ function HeroBanner() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="text-foreground/70 text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 max-w-lg"
+                    className="text-foreground/80 text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 max-w-lg"
                   >
                     {banners[current].description}
                   </motion.p>
@@ -278,7 +283,7 @@ function HeroBanner() {
 
         {/* Dot indicators */}
         {banners.length > 1 && (
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2">
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 flex items-center gap-2">
             {banners.map((_, i) => (
               <button
                 key={i}
@@ -295,7 +300,172 @@ function HeroBanner() {
       </div>
 
       {/* Bottom gradient fade */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#070B14] to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#070B14] to-transparent pointer-events-none" />
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   ABOUT NEXVO - Detailed Narrative Section
+   ═══════════════════════════════════════════ */
+function AboutNexvo() {
+  const { navigate } = useAppStore();
+  const { logoUrl } = useSiteStore();
+
+  const features = [
+    {
+      icon: ShieldCheck,
+      title: 'Keamanan Tingkat Tinggi',
+      desc: 'Sistem keamanan berlapis dengan enkripsi SSL/TLS, autentikasi dua faktor, dan pemantauan 24/7 untuk melindungi aset digital Anda dari ancaman siber.',
+    },
+    {
+      icon: BarChart3,
+      title: 'Profit Harian Terukur',
+      desc: 'Sistem investasi berbasis komoditas dengan tingkat profit yang transparan dan terukur. Pantau perkembangan aset Anda secara real-time melalui dashboard yang intuitif.',
+    },
+    {
+      icon: Wallet,
+      title: 'Transaksi Cepat & Mudah',
+      desc: 'Proses deposit dan penarikan dana yang cepat melalui berbagai metode pembayaran. Verifikasi instan dan pencairan dana dalam hitungan menit.',
+    },
+    {
+      icon: Globe,
+      title: 'Akses Global 24/7',
+      desc: 'Platform berbasis cloud yang dapat diakses dari mana saja dan kapan saja. Monitoring portofolio investasi Anda tidak pernah terhenti.',
+    },
+    {
+      icon: BadgeCheck,
+      title: 'Terpercaya & Transparan',
+      desc: 'Beroperasi dengan lisensi resmi dan regulasi yang ketat. Setiap transaksi tercatat dan dapat diaudit, memastikan transparansi penuh kepada seluruh pengguna.',
+    },
+    {
+      icon: Rocket,
+      title: 'Teknologi Terdepan',
+      desc: 'Dibangun dengan infrastruktur teknologi modern yang memastikan kecepatan, stabilitas, dan skalabilitas platform untuk mendukung pertumbuhan investasi Anda.',
+    },
+  ];
+
+  return (
+    <section id="about" className="relative py-16 sm:py-24 overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 opacity-[0.03]">
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-[#D4AF37] blur-[200px]" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-[#1E3A5F] blur-[180px]" />
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12 sm:mb-16"
+        >
+          <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
+            <Shield className="w-3.5 h-3.5" />
+            Tentang NEXVO
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-bold mb-4">
+            <span className="text-gold-gradient">Platform Investasi Digital</span>
+            <br />
+            <span className="text-foreground">Terpercaya di Indonesia</span>
+          </h2>
+        </motion.div>
+
+        {/* Main narrative */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.1 }}
+          className="max-w-4xl mx-auto mb-16"
+        >
+          <div className="glass glow-gold rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+            {/* Decorative corner */}
+            <div className="absolute top-0 right-0 w-40 h-40 bg-[#D4AF37]/[0.04] rounded-bl-full" />
+
+            <div className="relative">
+              {/* Logo */}
+              <div className="flex items-center gap-3 mb-6">
+                <img src={logoUrl} alt="NEXVO" className="h-12 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo-new.png'; }} />
+                <div className="h-8 w-px bg-[#D4AF37]/20" />
+                <span className="text-[#D4AF37] text-xs font-bold tracking-widest uppercase">Build Value, Grow Future</span>
+              </div>
+
+              {/* Narrative text */}
+              <div className="space-y-4 text-foreground/80 text-sm sm:text-base leading-relaxed">
+                <p>
+                  <strong className="text-gold-gradient">NEXVO</strong> adalah platform manajemen aset digital berbasis komoditas yang dirancang khusus untuk memberikan solusi investasi modern, aman, dan transparan bagi masyarakat Indonesia. Dengan teknologi terdepan dan sistem keamanan berlapis, NEXVO menghadirkan pengalaman investasi yang mudah diakses oleh siapa saja, di mana saja.
+                </p>
+                <p>
+                  Didirikan dengan visi untuk <strong className="text-foreground">mengdemokrasikan akses investasi berkualitas</strong>, NEXVO memungkinkan setiap individu memulai perjalanan investasi digital mereka dengan modal yang terjangkau. Melalui diversifikasi portofolio berbasis komoditas, kami membantu pengguna membangun aset digital yang berkelanjutan dengan profit harian yang terukur dan transparan.
+                </p>
+                <p>
+                  Setiap transaksi di NEXVO dilindungi oleh enkripsi <strong className="text-foreground">SSL/TLS 256-bit</strong> dan sistem autentikasi berlapis, termasuk verifikasi OTP via WhatsApp dan email. Platform kami beroperasi 24/7 dengan uptime 99.9%, memastikan Anda dapat memantau dan mengelola investasi kapan saja tanpa gangguan.
+                </p>
+                <p>
+                  Dengan tim profesional berpengalaman di bidang fintech dan manajemen aset, NEXVO berkomitmen untuk terus berinovasi menghadirkan layanan terbaik. Kami percaya bahwa <strong className="text-[#D4AF37]">setiap orang berhak memiliki akses terhadap investasi yang aman, menguntungkan, dan transparan</strong>.
+                </p>
+              </div>
+
+              {/* Key highlights */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#D4AF37]/10">
+                {[
+                  { value: '99.9%', label: 'Uptime Server' },
+                  { value: '24/7', label: 'Support Online' },
+                  { value: '256-bit', label: 'Enkripsi SSL' },
+                  { value: '< 5min', label: 'Proses Verifikasi' },
+                ].map((item) => (
+                  <div key={item.label} className="text-center">
+                    <div className="text-lg sm:text-xl font-bold text-gold-gradient">{item.value}</div>
+                    <div className="text-muted-foreground text-xs mt-1">{item.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Features Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          {features.map((feature, i) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08 }}
+              className="glass glow-gold rounded-2xl p-6 sm:p-7 group hover:glow-gold-strong transition-all"
+            >
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                  <feature.icon className="w-6 h-6 text-[#D4AF37]" />
+                </div>
+                <div>
+                  <h3 className="text-foreground font-semibold text-sm sm:text-base mb-2">{feature.title}</h3>
+                  <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">{feature.desc}</p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mt-10 sm:mt-14"
+        >
+          <Button
+            onClick={() => navigate('register')}
+            className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold px-8 h-12 sm:h-14 text-sm sm:text-base"
+          >
+            Mulai Investasi Sekarang
+            <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
+          </Button>
+        </motion.div>
+      </div>
     </section>
   );
 }
@@ -381,11 +551,11 @@ function StatisticsSection() {
    ═══════════════════════════════════════════ */
 function HowItWorks() {
   const steps = [
-    { icon: UserPlus, title: 'Daftar', desc: 'Buat akun NEXVO dengan data valid' },
-    { icon: Smartphone, title: 'Verifikasi OTP', desc: 'Verifikasi nomor WhatsApp Anda' },
-    { icon: CreditCard, title: 'Deposit', desc: 'Top up saldo melalui transfer bank' },
-    { icon: ShoppingBag, title: 'Pilih Produk', desc: 'Pilih paket investasi yang sesuai' },
-    { icon: TrendingUp, title: 'Monitoring', desc: 'Pantau profit harian secara real-time' },
+    { icon: UserPlus, title: 'Daftar Akun', desc: 'Buat akun NEXVO dengan nomor WhatsApp dan email yang valid. Proses registrasi cepat dan gratis.' },
+    { icon: Smartphone, title: 'Verifikasi OTP', desc: 'Verifikasi identitas Anda melalui OTP WhatsApp dan email untuk keamanan akun maksimal.' },
+    { icon: CreditCard, title: 'Deposit Saldo', desc: 'Top up saldo melalui transfer bank atau e-wallet. Dana langsung masuk ke saldo akun Anda.' },
+    { icon: ShoppingBag, title: 'Pilih Produk', desc: 'Pilih paket investasi komoditas yang sesuai dengan kemampuan dan tujuan keuangan Anda.' },
+    { icon: TrendingUp, title: 'Pantau Profit', desc: 'Pantau perkembangan profit harian secara real-time melalui dashboard yang informatif.' },
   ];
 
   return (
@@ -724,7 +894,6 @@ function Testimonials() {
         if (res.success && res.data?.length) {
           setTestimonials(res.data);
         } else {
-          // Fallback testimonials
           setTestimonials([
             { id: '1', name: 'Ahmad Rizki', rating: 5, comment: 'Platform yang sangat transparan dan profesional. Profit selalu tepat waktu!', avatar: '' },
             { id: '2', name: 'Siti Nurhaliza', rating: 5, comment: 'Sudah 6 bulan bergabung dan sangat puas dengan hasilnya. Recommended!', avatar: '' },
@@ -817,7 +986,7 @@ function CtaSection() {
   const { navigate } = useAppStore();
 
   return (
-    <section id="about" className="relative py-16 sm:py-24">
+    <section className="relative py-16 sm:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -903,6 +1072,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
       <HeroBanner />
+      <AboutNexvo />
       <StatisticsSection />
       <HowItWorks />
       <ProductPreview />

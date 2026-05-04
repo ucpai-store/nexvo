@@ -164,3 +164,34 @@ Stage Summary:
 - All uploads now work and show changes immediately via /api/files/ no-cache route
 - Admin panel fully functional: add, edit, delete banners/products/payment methods/settings/logo
 - All lint checks pass
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Add WhatsApp banner image to homepage hero + detailed NEXVO narrative section
+
+Work Log:
+- Copied WhatsApp banner image from upload/ to public/banner-hero-main.jpeg (151KB)
+- Completely rewrote HomePage.tsx with major enhancements:
+  - HeroBanner: Now shows banner images as full-screen background with dark overlay for text readability
+  - Added getFileUrl() for banner images to work with /api/files/ no-cache route
+  - Auto-slide interval increased to 5000ms
+  - Fallback banners now include /banner-hero-main.jpeg as image
+  - Added AboutNexvo section with detailed narrative about NEXVO platform:
+    * 4 paragraphs of detailed description covering: what NEXVO is, vision, security, team
+    * Key highlights: 99.9% Uptime, 24/7 Support, 256-bit SSL, <5min Verification
+    * 6 feature cards: Security, Profit, Transactions, Global Access, Trust, Technology
+    * CTA button to register
+  - Page section order: HeroBanner → AboutNexvo → Statistics → HowItWorks → Products → LiveActivity → Testimonials → CTA
+- Updated banner data in database:
+  * Banner 1: "Selamat Datang di NEXVO" with /banner-hero-main.jpeg image
+  * Banner 2: "Bonus Referral Besar" with /banner-hero-main.jpeg image
+- Added new imports: Globe, Lock, Zap, BarChart3, Wallet, BadgeCheck, Rocket, ShieldCheck, Layers, ArrowRight
+- All lint checks pass
+- Verified banner image accessible at /banner-hero-main.jpeg (HTTP 200)
+
+Stage Summary:
+- Homepage now has the WhatsApp banner image as a full-screen hero background
+- New "Tentang NEXVO" section with comprehensive narrative about the platform
+- Banner database updated with new image and improved descriptions
+- Page flow enhanced with About section between hero and stats
