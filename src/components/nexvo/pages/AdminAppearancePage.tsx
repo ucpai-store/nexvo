@@ -5,20 +5,8 @@ import { motion } from 'framer-motion';
 import { Upload, Image as ImageIcon, Save, RotateCcw, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
+import { getFileUrl, getFileUrlStatic } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
-
-/**
- * Convert a logo path from the database to a fetchable URL
- * - /uploads/xxx -> /api/upload?file=xxx
- * - /xxx (public) -> /xxx
- */
-function logoPathToUrl(path: string): string {
-  if (path.startsWith('/uploads/')) {
-    const filename = path.replace('/uploads/', '');
-    return `/api/upload?file=${encodeURIComponent(filename)}`;
-  }
-  return path;
-}
 
 export default function AdminAppearancePage() {
   const { adminToken } = useAuthStore();
@@ -44,7 +32,7 @@ export default function AdminAppearancePage() {
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          const fetchableUrl = logoPathToUrl(data.data.url);
+          const fetchableUrl = getFileUrlStatic(data.data.url);
           const separator = fetchableUrl.includes('?') ? '&' : '?';
           const url = fetchableUrl + separator + 't=' + Date.now();
           setCurrentLogo(url);
@@ -102,7 +90,7 @@ export default function AdminAppearancePage() {
 
       if (data.success) {
         // Refresh the logo in the admin page preview
-        const fetchableUrl = logoPathToUrl(data.data.url);
+        const fetchableUrl = getFileUrlStatic(data.data.url);
         const separator = fetchableUrl.includes('?') ? '&' : '?';
         const newUrl = fetchableUrl + separator + 't=' + Date.now();
         setCurrentLogo(newUrl);

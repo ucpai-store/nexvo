@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
+import { getFileUrl } from '@/lib/file-url';
 
 /* ───────── Single dynamic import for entire app shell ───────── */
 const AppShell = dynamic(() => import('@/components/nexvo/AppShell'), {

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -360,7 +361,7 @@ export default function DepositPage() {
                           style={{ backgroundColor: pm.color ? `${pm.color}15` : 'rgba(212,175,55,0.1)' }}
                         >
                           {pm.iconUrl ? (
-                            <img src={pm.iconUrl} alt={pm.name} className="w-6 h-6 object-contain" />
+                            <img src={getFileUrl(pm.iconUrl)} alt={pm.name} className="w-6 h-6 object-contain" />
                           ) : (
                             <span className="text-xs font-bold" style={{ color: pm.color || '#D4AF37' }}>
                               {pm.name.charAt(0)}
@@ -407,7 +408,7 @@ export default function DepositPage() {
                       style={{ backgroundColor: selectedPayment.color ? `${selectedPayment.color}15` : 'rgba(212,175,55,0.1)' }}
                     >
                       {selectedPayment.iconUrl ? (
-                        <img src={selectedPayment.iconUrl} alt={selectedPayment.name} className="w-5 h-5 object-contain" />
+                        <img src={getFileUrl(selectedPayment.iconUrl)} alt={selectedPayment.name} className="w-5 h-5 object-contain" />
                       ) : (
                         <span className="text-xs font-bold" style={{ color: selectedPayment.color || '#D4AF37' }}>
                           {selectedPayment.name.charAt(0)}
@@ -423,7 +424,7 @@ export default function DepositPage() {
                         <div className="flex justify-center">
                           <div className="w-48 h-48 rounded-xl bg-white p-2">
                             <img
-                              src={selectedPayment.qrImage}
+                              src={getFileUrl(selectedPayment.qrImage)}
                               alt="QRIS Payment"
                               className="w-full h-full object-contain"
                             />

@@ -9,6 +9,7 @@ import {
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -175,7 +176,7 @@ export default function ProductDetailPage() {
       >
         <div className="relative h-48 sm:h-64 lg:h-72 rounded-2xl overflow-hidden glow-gold">
           {product.banner ? (
-            <img src={product.banner} alt={product.name} className="w-full h-full object-cover" />
+            <img src={getFileUrl(product.banner)} alt={product.name} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full bg-card-gradient flex items-center justify-center">
               <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-[#D4AF37]/5 blur-3xl" />

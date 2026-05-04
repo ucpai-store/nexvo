@@ -673,6 +673,9 @@ export default function AdminLoginPage() {
                           disabled={loading || !!lockMessage || cooldown > 0}
                         />
                       </div>
+                      <p className="text-muted-foreground/30 text-[9px] font-mono">
+                        Default username: TKA1$NEK (angka 1, bukan huruf I)
+                      </p>
                     </motion.div>
 
                     {/* Password Field */}

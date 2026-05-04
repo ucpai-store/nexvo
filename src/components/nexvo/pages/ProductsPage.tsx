@@ -6,6 +6,7 @@ import { ShoppingBag, ChevronRight, Sparkles, Clock, TrendingUp, Package } from 
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
@@ -58,7 +59,7 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
       {/* Banner */}
       <div className="relative h-40 sm:h-44 overflow-hidden">
         {product.banner ? (
-          <img src={product.banner} alt={product.name} className="w-full h-full object-cover" />
+          <img src={getFileUrl(product.banner)} alt={product.name} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full bg-card-gradient flex items-center justify-center">
             <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-[#D4AF37]/5 blur-3xl" />

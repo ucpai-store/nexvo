@@ -2,16 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, unlink } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
-import { getAdminFromRequest } from '@/lib/auth';
+import { getAdminFromRequest, getUserFromRequest } from '@/lib/auth';
 
 const PUBLIC_DIR = '/home/z/my-project/public';
+const STANDALONE_PUBLIC_DIR = '/home/z/my-project/.next/standalone/public';
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
 
 export async function POST(request: NextRequest) {
   try {
-    // Allow both admin and authenticated users
+    // Require authentication - either admin or authenticated user
     const admin = await getAdminFromRequest(request);
+    const user = await getUserFromRequest(request);
+
+    if (!admin && !user) {
+      return NextResponse.json({ success: false, error: 'Unauthorized - authentication required' }, { status: 401 });
+    }
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
@@ -39,15 +45,19 @@ export async function POST(request: NextRequest) {
     // Generate unique filename
     const ext = path.extname(file.name) || '.png';
     const filename = `upload-${Date.now()}-${Math.random().toString(36).substring(2, 8)}${ext}`;
-    const filePath = path.join(PUBLIC_DIR, filename);
 
-    // Write file
+    // Write file to both public directories
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    await writeFile(filePath, buffer);
 
-    // Return the URL path
-    const url = `/${filename}`;
+    for (const dir of [PUBLIC_DIR, STANDALONE_PUBLIC_DIR]) {
+      if (existsSync(dir)) {
+        await writeFile(path.join(dir, filename), buffer);
+      }
+    }
+
+    // Return the URL with /api/files/ prefix for no-cache serving
+    const url = `/api/files/${filename}`;
 
     return NextResponse.json({
       success: true,
@@ -87,6 +97,12 @@ export async function DELETE(request: NextRequest) {
 
     if (existsSync(fullPath)) {
       await unlink(fullPath);
+    }
+
+    // Also delete from standalone public dir
+    const standalonePath = path.join(STANDALONE_PUBLIC_DIR, path.basename(filePath));
+    if (existsSync(standalonePath)) {
+      try { await unlink(standalonePath); } catch { /* non-critical */ }
     }
 
     return NextResponse.json({ success: true, message: 'File berhasil dihapus' });

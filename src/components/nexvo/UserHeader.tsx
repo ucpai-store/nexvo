@@ -11,6 +11,7 @@ import {
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import type { Page } from '@/stores/app-store';
 
@@ -95,7 +96,7 @@ export default function UserHeader() {
               {/* User Info */}
               <div className="flex items-center gap-3 glass rounded-xl px-3 py-2">
                 <div className="w-8 h-8 rounded-lg overflow-hidden bg-gold-gradient flex items-center justify-center text-xs font-bold text-[#070B14]">
-                  {user?.avatar ? <img src={user.avatar} alt={user.name || 'User'} className="w-full h-full object-cover" /> : (user?.name?.charAt(0) || 'U')}
+                  {user?.avatar ? <img src={getFileUrl(user.avatar)} alt={user.name || 'User'} className="w-full h-full object-cover" /> : (user?.name?.charAt(0) || 'U')}
                 </div>
                 <div className="text-left">
                   <p className="text-foreground text-xs font-medium leading-tight">
@@ -187,7 +188,7 @@ export default function UserHeader() {
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl overflow-hidden bg-gold-gradient flex items-center justify-center text-sm font-bold text-[#070B14]">
-                      {user?.avatar ? <img src={user.avatar} alt={user.name || 'User'} className="w-full h-full object-cover" /> : (user?.name?.charAt(0) || 'U')}
+                      {user?.avatar ? <img src={getFileUrl(user.avatar)} alt={user.name || 'User'} className="w-full h-full object-cover" /> : (user?.name?.charAt(0) || 'U')}
                     </div>
                     <div>
                       <p className="text-foreground font-medium text-sm">{user?.name || 'User'}</p>

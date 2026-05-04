@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -257,7 +258,7 @@ export default function AdminProductsPage() {
               {/* Product Banner */}
               <div className="relative h-32 overflow-hidden">
                 {product.banner ? (
-                  <img src={product.banner} alt={product.name} className="w-full h-full object-cover" />
+                  <img src={getFileUrl(product.banner)} alt={product.name} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full bg-card-gradient flex items-center justify-center">
                     <ImageIcon className="w-8 h-8 text-[#D4AF37]/20" />
@@ -428,7 +429,7 @@ export default function AdminProductsPage() {
               <div className="mt-1">
                 {form.banner ? (
                   <div className="relative rounded-xl overflow-hidden h-32">
-                    <img src={form.banner} alt="Banner preview" className="w-full h-full object-cover" />
+                    <img src={getFileUrl(form.banner)} alt="Banner preview" className="w-full h-full object-cover" />
                     <button
                       onClick={() => setForm((f) => ({ ...f, banner: '' }))}
                       className="absolute top-2 right-2 w-6 h-6 rounded-full bg-red-500/80 flex items-center justify-center"

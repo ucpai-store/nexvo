@@ -30,6 +30,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { getFileUrl } from '@/lib/file-url';
 
 /* ───────── Types ───────── */
 interface Deposit {
@@ -335,7 +336,7 @@ export default function AdminDepositsPage() {
           </DialogHeader>
           {proofDialog && (
             <div className="rounded-xl overflow-hidden">
-              <img src={proofDialog} alt="Bukti transfer" className="w-full h-auto" />
+              <img src={getFileUrl(proofDialog || '')} alt="Bukti transfer" className="w-full h-auto" />
             </div>
           )}
         </DialogContent>

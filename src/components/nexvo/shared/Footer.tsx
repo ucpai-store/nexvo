@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin, ChevronRight, Heart } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useSiteStore } from '@/stores/site-store';
+import { getFileUrl } from '@/lib/file-url';
 
 export default function Footer() {
   const { navigate } = useAppStore();

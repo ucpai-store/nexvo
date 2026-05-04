@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
+import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 
 export default function Header() {

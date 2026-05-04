@@ -60,7 +60,10 @@ export async function POST(request: NextRequest) {
     // Generate unique filename
     const ext = path.extname(file.name) || '.png';
     const filename = `site-logo-${Date.now()}${ext}`;
-    const logoUrl = `/${filename}`;
+    // Store the public path in the database (for backward compat)
+    const publicPath = `/${filename}`;
+    // Return URL through /api/files/ for no-cache serving
+    const logoUrl = `/api/files/${filename}`;
 
     // Write file to both public directories
     const bytes = await file.arrayBuffer();
@@ -72,11 +75,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Store the logo URL in SystemSettings
+    // Store the public path in SystemSettings (not the /api/files/ URL)
+    // The getFileUrl utility will convert this to /api/files/ on the client side
     await db.systemSettings.upsert({
       where: { key: 'site_logo' },
-      update: { value: logoUrl },
-      create: { key: 'site_logo', value: logoUrl },
+      update: { value: publicPath },
+      create: { key: 'site_logo', value: publicPath },
     });
 
     // Log admin action

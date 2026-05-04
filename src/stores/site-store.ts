@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getFileUrlStatic } from '@/lib/file-url';
 
 const DEFAULT_LOGO = '/nexvo-logo-new.png';
 
@@ -13,16 +14,11 @@ interface SiteState {
 }
 
 /**
- * Convert a logo path from the database to a URL that the browser can fetch.
- * - /uploads/xxx -> /api/upload?file=xxx (served by the upload API route)
- * - /xxx (public) -> /xxx (served as static file)
+ * Convert a logo path from the database to a URL that bypasses Next.js static caching.
+ * All uploaded files (site-logo-xxx, upload-xxx) go through /api/files/ route.
  */
 function logoPathToUrl(logoPath: string): string {
-  if (logoPath.startsWith('/uploads/')) {
-    const filename = logoPath.replace('/uploads/', '');
-    return `/api/upload?file=${encodeURIComponent(filename)}`;
-  }
-  return logoPath;
+  return getFileUrlStatic(logoPath);
 }
 
 export const useSiteStore = create<SiteState>((set, get) => ({

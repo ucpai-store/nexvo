@@ -16,6 +16,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/hooks/use-toast';
+import { getFileUrl } from '@/lib/file-url';
 
 interface PaymentMethod {
   id: string;
@@ -354,7 +355,7 @@ export default function AdminPaymentPage() {
                         style={{ backgroundColor: pm.color ? `${pm.color}15` : 'rgba(212,175,55,0.1)' }}
                       >
                         {pm.iconUrl ? (
-                          <img src={pm.iconUrl} alt={pm.name} className="w-6 h-6 object-contain" />
+                          <img src={getFileUrl(pm.iconUrl)} alt={pm.name} className="w-6 h-6 object-contain" />
                         ) : (
                           <span className="text-xs font-bold" style={{ color: pm.color || '#D4AF37' }}>
                             {pm.name.charAt(0)}
@@ -605,7 +606,7 @@ export default function AdminPaymentPage() {
                     {form.iconUrl ? (
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-xl bg-white/5 p-2 flex items-center justify-center">
-                          <img src={form.iconUrl} alt="Icon" className="w-full h-full object-contain" />
+                          <img src={getFileUrl(form.iconUrl)} alt="Icon" className="w-full h-full object-contain" />
                         </div>
                         <div className="flex-1">
                           <Button
@@ -666,7 +667,7 @@ export default function AdminPaymentPage() {
                       {form.qrImage ? (
                         <div className="space-y-2">
                           <div className="rounded-xl bg-white/5 p-3 flex justify-center max-w-xs mx-auto">
-                            <img src={form.qrImage} alt="QR Code" className="max-w-full max-h-48 object-contain" />
+                            <img src={getFileUrl(form.qrImage)} alt="QR Code" className="max-w-full max-h-48 object-contain" />
                           </div>
                           <div className="flex items-center gap-2 justify-center">
                             <Button

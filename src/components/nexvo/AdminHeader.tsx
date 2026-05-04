@@ -11,6 +11,7 @@ import {
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
+import { getFileUrl } from '@/lib/file-url';
 import { Badge } from '@/components/ui/badge';
 import type { Page } from '@/stores/app-store';
 

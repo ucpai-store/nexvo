@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { getFileUrl } from '@/lib/file-url';
 
 /* ───────── Types ───────── */
 interface Banner {
@@ -278,7 +279,7 @@ export default function AdminBannersPage() {
                 {/* Banner Image */}
                 <div className="relative w-full sm:w-48 h-32 sm:h-auto shrink-0">
                   {banner.image ? (
-                    <img src={banner.image} alt={banner.title} className="w-full h-full object-cover" />
+                    <img src={getFileUrl(banner.image)} alt={banner.title} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full bg-card-gradient flex items-center justify-center">
                       <ImageIcon className="w-8 h-8 text-[#D4AF37]/20" />
@@ -444,7 +445,7 @@ export default function AdminBannersPage() {
               <div className="mt-1">
                 {form.image ? (
                   <div className="relative rounded-xl overflow-hidden h-32">
-                    <img src={form.image} alt="Banner preview" className="w-full h-full object-cover" />
+                    <img src={getFileUrl(form.image)} alt="Banner preview" className="w-full h-full object-cover" />
                     <button
                       onClick={() => setForm((f) => ({ ...f, image: '' }))}
                       className="absolute top-2 right-2 w-6 h-6 rounded-full bg-red-500/80 flex items-center justify-center"
@@ -516,7 +517,7 @@ export default function AdminBannersPage() {
             <div className="rounded-xl overflow-hidden">
               <div className="relative h-48 bg-card-gradient">
                 {previewBanner.image ? (
-                  <img src={previewBanner.image} alt={previewBanner.title} className="w-full h-full object-cover" />
+                  <img src={getFileUrl(previewBanner.image)} alt={previewBanner.title} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <ImageIcon className="w-12 h-12 text-[#D4AF37]/20" />
