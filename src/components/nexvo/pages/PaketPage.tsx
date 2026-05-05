@@ -597,7 +597,7 @@ export default function PaketPage() {
       </Dialog>
 
       {/* Success Dialog */}
-      <Dialog open={!!successPkg} onOpenChange={(open) => { if (!open) { setSuccessPkg(null); navigate('history'); } }}>
+      <Dialog open={!!successPkg} onOpenChange={(open) => { if (!open) { setSuccessPkg(null); navigate('assets'); } }}>
         <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
           <DialogHeader>
             <div className="w-16 h-16 rounded-2xl bg-emerald-400/10 flex items-center justify-center mx-auto mb-2">
@@ -626,10 +626,10 @@ export default function PaketPage() {
           )}
           <DialogFooter>
             <Button
-              onClick={() => { setSuccessPkg(null); navigate('history'); }}
+              onClick={() => { setSuccessPkg(null); navigate('assets'); }}
               className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
             >
-              Lihat Riwayat
+              Lihat Aset Saya
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -25,6 +25,7 @@ const ProductsPage = dynamic(() => import('@/components/nexvo/pages/ProductsPage
 const ProductDetailPage = dynamic(() => import('@/components/nexvo/pages/ProductDetailPage'), { ssr: false });
 const PaketPage = dynamic(() => import('@/components/nexvo/pages/PaketPage'), { ssr: false });
 const NetworkPage = dynamic(() => import('@/components/nexvo/pages/NetworkPage'), { ssr: false });
+const AssetPage = dynamic(() => import('@/components/nexvo/pages/AssetPage'), { ssr: false });
 const AdminDashboardPage = dynamic(() => import('@/components/nexvo/pages/AdminDashboardPage'), { ssr: false });
 const AdminUsersPage = dynamic(() => import('@/components/nexvo/pages/AdminUsersPage'), { ssr: false });
 const AdminProductsPage = dynamic(() => import('@/components/nexvo/pages/AdminProductsPage'), { ssr: false });
@@ -137,6 +138,7 @@ export default function AppShell() {
     history: <HistoryPage />,
     settings: <SettingsPage />,
     referral: <ReferralPage />,
+    assets: <AssetPage />,
     download: <DownloadPage />,
   };
 

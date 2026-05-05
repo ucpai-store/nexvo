@@ -149,11 +149,16 @@ export async function GET(request: NextRequest) {
 
       // Batch fetch fromUsers
       const fromUserIds = [...new Set(bonuses.map((b) => b.fromUserId))];
-      const fromUsers = await db.user.findMany({
-        where: { id: { in: fromUserIds } },
-        select: { id: true, name: true, userId: true },
-      });
-      const fromUserMap = Object.fromEntries(fromUsers.map((u) => [u.id, u]));
+      const fromUserMap: Record<string, { name: string; userId: string }> = {};
+      if (fromUserIds.length > 0) {
+        const fromUsers = await db.user.findMany({
+          where: { id: { in: fromUserIds } },
+          select: { id: true, name: true, userId: true },
+        });
+        for (const u of fromUsers) {
+          fromUserMap[u.id] = u;
+        }
+      }
 
       for (const b of bonuses) {
         const fromUser = fromUserMap[b.fromUserId];
@@ -205,6 +210,12 @@ export async function GET(request: NextRequest) {
     // Sort all by createdAt desc
     allTransactions.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+    // Serialize dates to strings for JSON
+    const serialized = allTransactions.map((tx) => ({
+      ...tx,
+      createdAt: tx.createdAt instanceof Date ? tx.createdAt.toISOString() : String(tx.createdAt),
+    }));
+
     // Calculate summary stats
     const [depositAgg, withdrawAgg, purchaseAgg, investmentAgg, bonusAgg, profitAgg] = await Promise.all([
       db.deposit.aggregate({ where: { userId: user.id, status: 'approved' }, _sum: { amount: true } }),
@@ -216,9 +227,9 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Paginate
-    const total = allTransactions.length;
+    const total = serialized.length;
     const start = (page - 1) * limit;
-    const paginatedTransactions = allTransactions.slice(start, start + limit);
+    const paginatedTransactions = serialized.slice(start, start + limit);
 
     return NextResponse.json({
       success: true,

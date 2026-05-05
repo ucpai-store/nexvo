@@ -299,10 +299,10 @@ export default function UserDashboard() {
       <motion.div variants={itemVariants} className="grid grid-cols-4 sm:grid-cols-5 gap-3">
         {[
           { icon: ShoppingBag, label: 'Produk', page: 'products' as const, color: 'text-[#D4AF37]' },
-          { icon: Package, label: 'Paket', page: 'paket' as const, color: 'text-purple-400' },
+          { icon: Package, label: 'Aset', page: 'assets' as const, color: 'text-purple-400' },
+          { icon: TrendingUp, label: 'Paket', page: 'paket' as const, color: 'text-[#D4AF37]' },
           { icon: Shield, label: 'Bank', page: 'bank' as const, color: 'text-blue-400' },
           { icon: Clock, label: 'Riwayat', page: 'history' as const, color: 'text-orange-400' },
-          { icon: Zap, label: 'Referral', page: 'referral' as const, color: 'text-emerald-400' },
         ].map((item) => (
           <button
             key={item.page}
@@ -325,9 +325,13 @@ export default function UserDashboard() {
               <Package className="w-4 h-4 text-[#D4AF37]" />
               Aset Aktif
             </h3>
-            <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 text-[10px]">
-              {activeAssets.length} aset
-            </Badge>
+            <button
+              onClick={() => navigate('assets')}
+              className="text-[#D4AF37] text-xs font-medium hover:underline flex items-center gap-1"
+            >
+              Lihat Semua
+              <ChevronRight className="w-3 h-3" />
+            </button>
           </div>
           <div className="space-y-3 max-h-64 overflow-y-auto">
             {activeAssets.map((asset) => (
