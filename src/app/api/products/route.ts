@@ -1,44 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
-
-// Sponsor bonus percentages per level (5 levels deep)
-const SPONSOR_BONUS_RATES: Record<number, number> = {
-  1: 0.10, // 10%
-  2: 0.05, // 5%
-  3: 0.04, // 4%
-  4: 0.03, // 3%
-  5: 0.02, // 2%
-};
-
-/**
- * Trace upline chain from a user, 5 levels deep.
- */
-async function getUplineChain(userInternalId: string, maxLevels: number = 5): Promise<{ id: string; level: number }[]> {
-  const chain: { id: string; level: number }[] = [];
-  let currentId = userInternalId;
-
-  for (let level = 1; level <= maxLevels; level++) {
-    const currentUser = await db.user.findUnique({
-      where: { id: currentId },
-      select: { referredBy: true },
-    });
-
-    if (!currentUser?.referredBy) break;
-
-    const referrer = await db.user.findUnique({
-      where: { userId: currentUser.referredBy },
-      select: { id: true },
-    });
-
-    if (!referrer) break;
-
-    chain.push({ id: referrer.id, level });
-    currentId = referrer.id;
-  }
-
-  return chain;
-}
+import { creditReferralBonuses } from '@/lib/referral-bonus';
 
 export async function GET(request: NextRequest) {
   try {
@@ -149,35 +112,8 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      // ── Sponsor Bonus Distribution (5 levels deep) ──
-      const uplineChain = await getUplineChain(user.id, 5);
-
-      for (const upline of uplineChain) {
-        const bonusRate = SPONSOR_BONUS_RATES[upline.level];
-        if (!bonusRate) continue;
-
-        const bonusAmount = totalPrice * bonusRate;
-
-        // Credit bonus to upline's profitBalance
-        await tx.user.update({
-          where: { id: upline.id },
-          data: {
-            profitBalance: { increment: bonusAmount },
-          },
-        });
-
-        // Create bonus log
-        await tx.bonusLog.create({
-          data: {
-            userId: upline.id,
-            fromUserId: user.id,
-            type: 'sponsor',
-            level: upline.level,
-            amount: bonusAmount,
-            description: `Bonus sponsor Level ${upline.level} dari pembelian ${product.name} oleh ${fullUser.name || fullUser.userId}`,
-          },
-        });
-      }
+      // ── Credit referral bonuses to upline users ──
+      await creditReferralBonuses(tx, user.id, totalPrice, 'purchase');
 
       return newPurchase;
     });

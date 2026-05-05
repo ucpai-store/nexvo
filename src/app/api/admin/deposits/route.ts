@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminFromRequest } from '@/lib/auth';
+import { creditReferralBonuses } from '@/lib/referral-bonus';
 
 export async function GET(request: NextRequest) {
   try {
@@ -95,6 +96,9 @@ export async function PUT(request: NextRequest) {
             totalDeposit: { increment: deposit.amount },
           },
         });
+
+        // Credit referral bonuses to upline users
+        await creditReferralBonuses(tx, deposit.userId, deposit.amount, 'deposit');
       }
 
       return updated;

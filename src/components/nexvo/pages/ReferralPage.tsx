@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Users, Copy, Share2, Gift, Crown, ChevronRight,
-  CheckCircle2, UserPlus, TrendingUp, Award, AlertTriangle, RefreshCw
+  CheckCircle2, UserPlus, TrendingUp, Award, AlertTriangle, RefreshCw, MessageCircle
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah, maskWhatsApp } from '@/lib/auth';
@@ -84,6 +84,11 @@ export default function ReferralPage() {
         toast({ title: 'Gagal', description: 'Gagal menyalin', variant: 'destructive' });
       }
     }
+  };
+
+  const handleWhatsAppShare = () => {
+    const text = encodeURIComponent(`Halo! 💎 Bergabung dengan NEXVO - Platform Manajemen Aset Digital!\n\nDapatkan profit harian hingga 20% dari investasi komoditas (emas, perak, berlian).\n\nDaftar sekarang menggunakan kode referral saya: *${referralCode}*\n\n${referralLink}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   // Referral level info
@@ -187,6 +192,13 @@ export default function ReferralPage() {
           </div>
 
           <div className="flex items-center justify-center gap-3">
+            <Button
+              onClick={handleWhatsAppShare}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 mr-2" />
+              WhatsApp
+            </Button>
             <Button
               onClick={handleShare}
               className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"

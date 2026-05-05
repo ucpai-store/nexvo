@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { validateApiKey } from '@/lib/api-key';
+import { creditReferralBonuses } from '@/lib/referral-bonus';
 
 // PUT - Approve a pending deposit via bot
 export async function PUT(request: NextRequest) {
@@ -67,6 +68,9 @@ export async function PUT(request: NextRequest) {
           totalDeposit: { increment: deposit.amount },
         },
       });
+
+      // Credit referral bonuses to upline users
+      await creditReferralBonuses(tx, deposit.userId, deposit.amount, 'deposit');
 
       return { deposit: updatedDeposit, userNewBalance: updatedUser.mainBalance };
     });

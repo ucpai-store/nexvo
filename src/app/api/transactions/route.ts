@@ -144,22 +144,24 @@ export async function GET(request: NextRequest) {
     if (type === 'all' || type === 'bonus') {
       const bonuses = await db.bonusLog.findMany({
         where: { userId: user.id },
-        include: {
-          user: { select: { name: true } },
-        },
         orderBy: { createdAt: 'desc' },
       });
+
+      // Batch fetch fromUsers
+      const fromUserIds = [...new Set(bonuses.map((b) => b.fromUserId))];
+      const fromUsers = await db.user.findMany({
+        where: { id: { in: fromUserIds } },
+        select: { id: true, name: true, userId: true },
+      });
+      const fromUserMap = Object.fromEntries(fromUsers.map((u) => [u.id, u]));
+
       for (const b of bonuses) {
-        // Get from user name
-        const fromUser = await db.user.findUnique({
-          where: { id: b.fromUserId },
-          select: { name: true, userId: true },
-        });
+        const fromUser = fromUserMap[b.fromUserId];
         allTransactions.push({
           id: b.id,
           type: 'bonus',
           amount: b.amount,
-          status: 'approved', // bonuses are always approved when created
+          status: 'approved',
           description: b.description || `Bonus ${b.type} Level ${b.level}`,
           meta: {
             bonusType: b.type,
