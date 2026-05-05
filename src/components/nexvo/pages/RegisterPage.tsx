@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Shield, Eye, EyeOff, Phone, Lock, ChevronRight, Users, Mail,
@@ -45,6 +45,16 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showReferral, setShowReferral] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Auto-detect ?ref= query param on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (ref) {
+      setReferralCode(ref.toUpperCase());
+      setShowReferral(true);
+    }
+  }, []);
 
   const strength = getPasswordStrength(password);
   const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');

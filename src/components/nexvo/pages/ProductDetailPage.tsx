@@ -47,9 +47,8 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [purchasing, setPurchasing] = useState(false);
   const { pageData, navigate } = useAppStore();
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -79,39 +78,19 @@ export default function ProductDetailPage() {
   const quotaPercent = product && product.quota > 0 ? Math.round((product.quotaUsed / product.quota) * 100) : 0;
   const remaining = product ? Math.max(product.quota - product.quotaUsed, 0) : 0;
 
-  const handlePurchase = async () => {
-    if (!product || !token) return;
-    setPurchasing(true);
-    try {
-      const res = await fetch('/api/products', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ action: 'buy', productId: product.id, quantity }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        toast({ title: 'Pembelian Berhasil!', description: `Anda telah membeli ${product.name} x${quantity}` });
-        setConfirmOpen(false);
-        navigate('dashboard');
-      } else {
-        toast({ title: 'Pembelian Gagal', description: data.error || 'Terjadi kesalahan', variant: 'destructive' });
-      }
-    } catch {
-      toast({ title: 'Kesalahan Jaringan', description: 'Gagal terhubung ke server', variant: 'destructive' });
-    } finally {
-      setPurchasing(false);
-    }
-  };
-
   const handleBuyClick = () => {
     if (!token) {
       navigate('login');
       return;
     }
-    setConfirmOpen(true);
+    // Redirect to deposit page with product context
+    navigate('deposit', {
+      amount: totalPrice,
+      purpose: 'product',
+      productId: product?.id,
+      productName: product?.name,
+      quantity,
+    });
   };
 
   if (loading) {
@@ -290,7 +269,7 @@ export default function ProductDetailPage() {
           )}
         </div>
 
-        {/* Buy Button */}
+        {/* Buy Button - Now redirects to payment */}
         <Button
           onClick={handleBuyClick}
           disabled={remaining <= 0}
@@ -308,69 +287,11 @@ export default function ProductDetailPage() {
             </>
           )}
         </Button>
-      </motion.div>
 
-      {/* Confirmation Dialog */}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-gold-gradient text-lg">Konfirmasi Pembelian</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Periksa detail pembelian Anda sebelum melanjutkan
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Produk</span>
-              <span className="text-foreground font-medium">{product.name}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Harga Satuan</span>
-              <span className="text-foreground font-medium">{formatRupiah(product.price)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Jumlah</span>
-              <span className="text-foreground font-medium">{quantity}</span>
-            </div>
-            <Separator className="bg-[#D4AF37]/10" />
-            <div className="flex justify-between">
-              <span className="text-foreground font-semibold">Total</span>
-              <span className="text-gold-gradient font-bold text-lg">{formatRupiah(totalPrice)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Est. Profit</span>
-              <span className="text-emerald-400 font-medium">{formatRupiah(totalEstimatedProfit)}</span>
-            </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setConfirmOpen(false)}
-              disabled={purchasing}
-              className="rounded-xl border-[#D4AF37]/20 text-foreground hover:bg-white/5"
-            >
-              Batal
-            </Button>
-            <Button
-              onClick={handlePurchase}
-              disabled={purchasing}
-              className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90"
-            >
-              {purchasing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Memproses...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4 mr-2" />
-                  Konfirmasi
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <p className="text-muted-foreground text-xs text-center mt-3">
+          Anda akan diarahkan ke halaman pembayaran
+        </p>
+      </motion.div>
     </div>
   );
 }

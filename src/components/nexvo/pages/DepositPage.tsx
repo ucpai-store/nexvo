@@ -5,9 +5,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowDownCircle, Upload, CheckCircle2,
   Clock, XCircle, Camera, Loader2, AlertTriangle, RefreshCw,
-  Building2, Smartphone, QrCode, Copy, Check, ChevronRight
+  Building2, Smartphone, QrCode, Copy, Check, ChevronRight,
+  ShoppingBag, Wallet, ArrowLeft
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
+import { useAppStore } from '@/stores/app-store';
 import { formatRupiah } from '@/lib/auth';
 import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
@@ -103,7 +105,8 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export default function DepositPage() {
-  const { token } = useAuthStore();
+  const { token, user, hydrateUser } = useAuthStore();
+  const { pageData, navigate } = useAppStore();
   const [amount, setAmount] = useState('');
   const [proofImage, setProofImage] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string>('');
@@ -115,6 +118,18 @@ export default function DepositPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Payment context from product/investment purchase
+  const purpose = pageData?.purpose as string | undefined;
+  const productId = pageData?.productId as string | undefined;
+  const productName = pageData?.productName as string | undefined;
+  const quantity = pageData?.quantity as number | undefined;
+  const packageId = pageData?.packageId as string | undefined;
+  const packageName = pageData?.packageName as string | undefined;
+  const prefillAmount = pageData?.amount as number | undefined;
+
+  const isProductPurchase = purpose === 'product';
+  const isInvestmentPurchase = purpose === 'investment';
 
   const fetchData = useCallback(async () => {
     if (!token) return;
@@ -138,6 +153,13 @@ export default function DepositPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Pre-fill amount from product/investment context
+  useEffect(() => {
+    if (prefillAmount) {
+      setAmount(prefillAmount.toString());
+    }
+  }, [prefillAmount]);
 
   // Auto-select first payment method when tab changes
   useEffect(() => {
@@ -218,11 +240,14 @@ export default function DepositPage() {
       const data = await res.json();
 
       if (data.success) {
-        toast({ title: 'Berhasil', description: 'Deposit berhasil diajukan' });
+        toast({ title: 'Berhasil', description: 'Deposit berhasil diajukan. Menunggu konfirmasi admin.' });
         setAmount('');
         setProofImage(null);
         setProofPreview('');
         if (fileInputRef.current) fileInputRef.current.value = '';
+
+        // Refresh user data
+        await hydrateUser();
         fetchData();
       } else {
         toast({ title: 'Gagal', description: data.error || 'Deposit gagal', variant: 'destructive' });
@@ -282,14 +307,68 @@ export default function DepositPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-foreground text-xl font-bold">Deposit</h1>
-        <p className="text-muted-foreground text-sm">Top up saldo akun Anda</p>
+        {/* Back button when coming from product/investment */}
+        {(isProductPurchase || isInvestmentPurchase) && (
+          <button
+            onClick={() => navigate(isProductPurchase ? 'products' : 'paket')}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-3"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="text-sm font-medium">Kembali</span>
+          </button>
+        )}
+        <h1 className="text-foreground text-xl font-bold">
+          {isProductPurchase ? 'Pembayaran Produk' : isInvestmentPurchase ? 'Pembayaran Investasi' : 'Deposit'}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          {isProductPurchase
+            ? `Pembayaran untuk ${productName || 'produk'}`
+            : isInvestmentPurchase
+            ? `Pembayaran untuk ${packageName || 'paket investasi'}`
+            : 'Top up saldo akun Anda'}
+        </p>
       </div>
+
+      {/* Payment Purpose Card */}
+      {(isProductPurchase || isInvestmentPurchase) && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-gold glow-gold-strong rounded-2xl p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-gold-gradient flex items-center justify-center shrink-0">
+              {isProductPurchase ? (
+                <ShoppingBag className="w-5 h-5 text-[#070B14]" />
+              ) : (
+                <Wallet className="w-5 h-5 text-[#070B14]" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-foreground font-semibold text-sm">
+                {isProductPurchase ? productName : packageName}
+              </h3>
+              <p className="text-muted-foreground text-xs">
+                {isProductPurchase
+                  ? `Jumlah: ${quantity || 1}x`
+                  : `Kontrak: ${pageData?.contractDays || 90} hari`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03]">
+            <span className="text-muted-foreground text-sm">Total Pembayaran</span>
+            <span className="text-gold-gradient text-xl font-bold">
+              {formatRupiah(prefillAmount || 0)}
+            </span>
+          </div>
+        </motion.div>
+      )}
 
       {/* Deposit Form */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
         className="glass glow-gold rounded-2xl p-5 sm:p-6"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -465,7 +544,7 @@ export default function DepositPage() {
 
           {/* Amount */}
           <div className="space-y-2">
-            <Label className="text-foreground text-sm font-medium">Jumlah Deposit</Label>
+            <Label className="text-foreground text-sm font-medium">Jumlah Pembayaran</Label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">Rp</span>
               <Input
@@ -559,8 +638,22 @@ export default function DepositPage() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <ArrowDownCircle className="w-4 h-4" />
-                Deposit {amount ? formatRupiah(parseInt(amount)) : ''}
+                {isProductPurchase ? (
+                  <>
+                    <ShoppingBag className="w-4 h-4" />
+                    Bayar {amount ? formatRupiah(parseInt(amount)) : ''}
+                  </>
+                ) : isInvestmentPurchase ? (
+                  <>
+                    <Wallet className="w-4 h-4" />
+                    Bayar {amount ? formatRupiah(parseInt(amount)) : ''}
+                  </>
+                ) : (
+                  <>
+                    <ArrowDownCircle className="w-4 h-4" />
+                    Deposit {amount ? formatRupiah(parseInt(amount)) : ''}
+                  </>
+                )}
               </div>
             )}
           </Button>

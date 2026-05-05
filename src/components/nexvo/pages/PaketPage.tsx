@@ -160,14 +160,11 @@ function PackageCard({
   pkg,
   index,
   onInvest,
-  investing,
 }: {
   pkg: PackageItem;
   index: number;
   onInvest: (pkg: PackageItem) => void;
-  investing: string | null;
 }) {
-  const isInvesting = investing === pkg.id;
 
   return (
     <motion.div
@@ -228,20 +225,12 @@ function PackageCard({
         {/* Invest button */}
         <Button
           onClick={() => onInvest(pkg)}
-          disabled={isInvesting}
-          className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold text-sm disabled:opacity-50"
+          className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold text-sm"
         >
-          {isInvesting ? (
-            <div className="flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Memproses...
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Wallet className="w-4 h-4" />
-              Invest Sekarang
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <Wallet className="w-4 h-4" />
+            Invest Sekarang
+          </div>
         </Button>
       </div>
     </motion.div>
@@ -298,12 +287,11 @@ function BonusCard({
 
 /* ───────── Main PaketPage ───────── */
 export default function PaketPage() {
-  const { token, hydrateUser } = useAuthStore();
+  const { token } = useAuthStore();
   const { navigate } = useAppStore();
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [investing, setInvesting] = useState<string | null>(null);
 
   const fetchPackages = useCallback(async () => {
     try {
@@ -325,48 +313,21 @@ export default function PaketPage() {
     fetchPackages();
   }, [fetchPackages]);
 
-  const handleInvest = async (pkg: PackageItem) => {
+  const handleInvest = (pkg: PackageItem) => {
     if (!token) {
       navigate('login');
       return;
     }
 
-    setInvesting(pkg.id);
-    try {
-      const res = await fetch('/api/investments', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ packageId: pkg.id }),
-      });
-
-      const data = await res.json();
-
-      if (data.success) {
-        toast({
-          title: 'Investasi Berhasil! 🎉',
-          description: data.message || `Paket ${pkg.name} berhasil diinvestasi!`,
-        });
-        // Refresh user profile to update balance
-        await hydrateUser();
-      } else {
-        toast({
-          title: 'Gagal',
-          description: data.error || 'Investasi gagal',
-          variant: 'destructive',
-        });
-      }
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Terjadi kesalahan jaringan',
-        variant: 'destructive',
-      });
-    } finally {
-      setInvesting(null);
-    }
+    // Redirect to deposit/payment page with investment context
+    navigate('deposit', {
+      amount: pkg.amount,
+      purpose: 'investment',
+      packageId: pkg.id,
+      packageName: pkg.name,
+      dailyProfit: pkg.dailyProfit,
+      contractDays: pkg.contractDays,
+    });
   };
 
   const retry = () => {
@@ -436,7 +397,6 @@ export default function PaketPage() {
               pkg={pkg}
               index={index}
               onInvest={handleInvest}
-              investing={investing}
             />
           ))}
         </div>

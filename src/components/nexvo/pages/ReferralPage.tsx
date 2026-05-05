@@ -51,25 +51,27 @@ export default function ReferralPage() {
   }, [fetchReferral]);
 
   const referralCode = referralData?.referralCode || user?.referralCode || '';
+  const referralLink = typeof window !== 'undefined' ? `${window.location.origin}?ref=${referralCode}` : '';
 
-  const handleCopy = async () => {
+  const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(referralCode);
+      await navigator.clipboard.writeText(referralLink);
       setCopied(true);
-      toast({ title: 'Berhasil', description: 'Kode referral disalin!' });
+      toast({ title: 'Berhasil', description: 'Link referral disalin!' });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({ title: 'Gagal', description: 'Gagal menyalin kode', variant: 'destructive' });
+      toast({ title: 'Gagal', description: 'Gagal menyalin link', variant: 'destructive' });
     }
   };
 
   const handleShare = async () => {
-    const shareText = `Bergabung dengan NEXVO dan mulai investasi digital! Gunakan kode referral saya: ${referralCode}`;
+    const shareText = `Bergabung dengan NEXVO dan mulai investasi digital! Daftar sekarang: ${referralLink}`;
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'NEXVO - Digital Asset Management',
           text: shareText,
+          url: referralLink,
         });
       } catch {
         // User cancelled
@@ -86,9 +88,11 @@ export default function ReferralPage() {
 
   // Referral level info
   const referralLevels = [
-    { level: 1, label: 'Level 1', desc: 'Undangan langsung', bonus: '5%', color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
-    { level: 2, label: 'Level 2', desc: 'Undangan dari Level 1', bonus: '2%', color: 'text-blue-400', bg: 'bg-blue-400/10' },
-    { level: 3, label: 'Level 3', desc: 'Undangan dari Level 2', bonus: '1%', color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+    { level: 1, label: 'Level 1', desc: 'Undangan langsung', bonus: '10%', color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
+    { level: 2, label: 'Level 2', desc: 'Undangan dari Level 1', bonus: '5%', color: 'text-blue-400', bg: 'bg-blue-400/10' },
+    { level: 3, label: 'Level 3', desc: 'Undangan dari Level 2', bonus: '4%', color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+    { level: 4, label: 'Level 4', desc: 'Undangan dari Level 3', bonus: '3%', color: 'text-purple-400', bg: 'bg-purple-400/10' },
+    { level: 5, label: 'Level 5', desc: 'Undangan dari Level 4', bonus: '2%', color: 'text-rose-400', bg: 'bg-rose-400/10' },
   ];
 
   const retry = () => {
@@ -158,16 +162,28 @@ export default function ReferralPage() {
             <span className="text-2xl sm:text-3xl font-bold text-gold-gradient tracking-wider font-mono">
               {referralCode || user?.referralCode || '-'}
             </span>
-            <button
-              onClick={handleCopy}
-              className="p-2 rounded-xl hover:bg-white/5 transition-colors"
-            >
-              {copied ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-              ) : (
-                <Copy className="w-5 h-5 text-[#D4AF37]" />
-              )}
-            </button>
+          </div>
+
+          {/* Referral Link Field */}
+          <div className="max-w-md mx-auto w-full mb-4">
+            <p className="text-muted-foreground text-xs mb-2">Link Referral Anda</p>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 glass rounded-xl px-3 py-2.5 text-left truncate">
+                <span className="text-sm text-foreground/80 font-mono break-all">{referralLink}</span>
+              </div>
+              <Button
+                onClick={handleCopyLink}
+                variant="outline"
+                className="border-[#D4AF37]/30 text-foreground hover:bg-[#D4AF37]/10 rounded-xl shrink-0"
+              >
+                {copied ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Copy className="w-4 h-4 text-[#D4AF37]" />
+                )}
+                <span className="ml-1.5 text-xs">Salin Link</span>
+              </Button>
+            </div>
           </div>
 
           <div className="flex items-center justify-center gap-3">
@@ -177,14 +193,6 @@ export default function ReferralPage() {
             >
               <Share2 className="w-4 h-4 mr-2" />
               Bagikan
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleCopy}
-              className="border-[#D4AF37]/30 text-foreground hover:bg-[#D4AF37]/10 rounded-xl"
-            >
-              <Copy className="w-4 h-4 mr-2" />
-              Salin Kode
             </Button>
           </div>
         </div>
