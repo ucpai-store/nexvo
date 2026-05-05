@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Shield, Eye, EyeOff, Phone, Lock, ChevronRight, Users, Mail,
-  CheckCircle2, RefreshCw, MessageCircle, Send
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -47,158 +46,11 @@ export default function RegisterPage() {
   const [showReferral, setShowReferral] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // OTP state
-  const [whatsappOtp, setWhatsappOtp] = useState('');
-  const [emailOtp, setEmailOtp] = useState('');
-  const [whatsappOtpSent, setWhatsappOtpSent] = useState(false);
-  const [emailOtpSent, setEmailOtpSent] = useState(false);
-  const [whatsappVerified, setWhatsappVerified] = useState(false);
-  const [emailVerified, setEmailVerified] = useState(false);
-  const [sendingWaOtp, setSendingWaOtp] = useState(false);
-  const [sendingEmOtp, setSendingEmOtp] = useState(false);
-  const [verifyingWaOtp, setVerifyingWaOtp] = useState(false);
-  const [verifyingEmOtp, setVerifyingEmOtp] = useState(false);
-
-  // Countdown timers
-  const [waCountdown, setWaCountdown] = useState(0);
-  const [emCountdown, setEmCountdown] = useState(0);
-  const waIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const emIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  const startCountdown = useCallback((type: 'wa' | 'em') => {
-    const setCountdown = type === 'wa' ? setWaCountdown : setEmCountdown;
-    const intervalRef = type === 'wa' ? waIntervalRef : emIntervalRef;
-
-    setCountdown(60);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          if (intervalRef.current) clearInterval(intervalRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, []);
-
   const strength = getPasswordStrength(password);
   const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');
-  const canRegister = whatsappVerified && emailVerified && password.length >= 6 && password === confirmPassword;
+  const canRegister = cleanWhatsapp.length >= 10 && isValidEmail(email) && password.length >= 6 && password === confirmPassword;
 
-  // ── Send WhatsApp OTP ──
-  const handleSendWaOtp = async () => {
-    if (cleanWhatsapp.length < 10) {
-      toast({ title: 'Error', description: 'Masukkan nomor WhatsApp yang valid', variant: 'destructive' });
-      return;
-    }
-    setSendingWaOtp(true);
-    try {
-      const res = await fetch('/api/auth/pre-register-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ whatsapp: cleanWhatsapp }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setWhatsappOtpSent(true);
-        startCountdown('wa');
-        toast({ title: 'Terkirim!', description: 'Kode OTP telah dikirim ke WhatsApp Anda' });
-      } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal mengirim OTP', variant: 'destructive' });
-      }
-    } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
-    } finally {
-      setSendingWaOtp(false);
-    }
-  };
-
-  // ── Send Email OTP ──
-  const handleSendEmOtp = async () => {
-    if (!isValidEmail(email)) {
-      toast({ title: 'Error', description: 'Masukkan email yang valid', variant: 'destructive' });
-      return;
-    }
-    setSendingEmOtp(true);
-    try {
-      const res = await fetch('/api/auth/pre-register-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setEmailOtpSent(true);
-        startCountdown('em');
-        toast({ title: 'Terkirim!', description: 'Kode OTP telah dikirim ke email Anda' });
-      } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal mengirim OTP', variant: 'destructive' });
-      }
-    } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
-    } finally {
-      setSendingEmOtp(false);
-    }
-  };
-
-  // ── Verify WhatsApp OTP ──
-  const handleVerifyWaOtp = async () => {
-    if (whatsappOtp.length !== 6) {
-      toast({ title: 'Error', description: 'Masukkan 6 digit kode OTP', variant: 'destructive' });
-      return;
-    }
-    setVerifyingWaOtp(true);
-    try {
-      const res = await fetch('/api/auth/verify-pre-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ whatsapp: cleanWhatsapp, whatsappOtp }),
-      });
-      const data = await res.json();
-      if (data.success && data.data.whatsappVerified) {
-        setWhatsappVerified(true);
-        toast({ title: 'Terverifikasi!', description: 'Nomor WhatsApp berhasil diverifikasi' });
-      } else {
-        setWhatsappOtp('');
-        toast({ title: 'Gagal', description: data.error || 'Kode OTP salah', variant: 'destructive' });
-      }
-    } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
-    } finally {
-      setVerifyingWaOtp(false);
-    }
-  };
-
-  // ── Verify Email OTP ──
-  const handleVerifyEmOtp = async () => {
-    if (emailOtp.length !== 6) {
-      toast({ title: 'Error', description: 'Masukkan 6 digit kode OTP', variant: 'destructive' });
-      return;
-    }
-    setVerifyingEmOtp(true);
-    try {
-      const res = await fetch('/api/auth/verify-pre-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, emailOtp }),
-      });
-      const data = await res.json();
-      if (data.success && data.data.emailVerified) {
-        setEmailVerified(true);
-        toast({ title: 'Terverifikasi!', description: 'Email berhasil diverifikasi' });
-      } else {
-        setEmailOtp('');
-        toast({ title: 'Gagal', description: data.error || 'Kode OTP salah', variant: 'destructive' });
-      }
-    } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
-    } finally {
-      setVerifyingEmOtp(false);
-    }
-  };
-
-  // ── Final Registration ──
+  // ── Registration ──
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -207,8 +59,18 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!whatsappVerified || !emailVerified) {
-      toast({ title: 'Error', description: 'Verifikasi OTP WhatsApp dan email terlebih dahulu', variant: 'destructive' });
+    if (cleanWhatsapp.length < 10) {
+      toast({ title: 'Error', description: 'Masukkan nomor WhatsApp yang valid', variant: 'destructive' });
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      toast({ title: 'Error', description: 'Masukkan email yang valid', variant: 'destructive' });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({ title: 'Error', description: 'Password minimal 6 karakter', variant: 'destructive' });
       return;
     }
 
@@ -254,13 +116,9 @@ export default function RegisterPage() {
           alt="Background"
           className="w-full h-full object-cover"
         />
-        {/* Dark overlay for readability */}
         <div className="absolute inset-0 bg-[#070B14]/75" />
-        {/* Gradient overlay from bottom */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#070B14]/90 via-transparent to-[#070B14]/40" />
-        {/* Side gradient */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#070B14]/60 via-transparent to-[#070B14]/60" />
-        {/* Subtle gold glow accents */}
         <div className="absolute top-1/4 right-1/4 w-72 h-72 rounded-full bg-[#D4AF37]/5 blur-[120px]" />
         <div className="absolute bottom-1/4 left-1/4 w-96 h-96 rounded-full bg-[#1E3A5F]/10 blur-[150px]" />
       </div>
@@ -281,7 +139,6 @@ export default function RegisterPage() {
               className="mb-5"
             >
               <div className="relative inline-block">
-                {/* Gold glow behind logo */}
                 <div className="absolute inset-0 blur-[25px] bg-[#D4AF37]/15 rounded-full scale-110" />
                 <img
                   src="/nexvo-logo.png"
@@ -291,236 +148,41 @@ export default function RegisterPage() {
                 />
               </div>
             </motion.div>
-            <p className="text-muted-foreground text-sm">Daftar dan verifikasi WhatsApp & email Anda</p>
-          </div>
-
-          {/* Verification Status Summary */}
-          <div className="flex gap-3 mb-6">
-            <div className={`flex-1 flex items-center gap-2 p-3 rounded-xl border transition-all ${
-              whatsappVerified
-                ? 'bg-emerald-500/10 border-emerald-500/30'
-                : 'bg-white/5 border-white/10'
-            }`}>
-              <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${
-                whatsappVerified ? 'text-emerald-400' : 'text-muted-foreground/30'
-              }`} />
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">WhatsApp</p>
-                <p className={`text-[10px] ${whatsappVerified ? 'text-emerald-400' : 'text-muted-foreground/50'}`}>
-                  {whatsappVerified ? '✓ Terverifikasi' : 'Belum verifikasi'}
-                </p>
-              </div>
-            </div>
-            <div className={`flex-1 flex items-center gap-2 p-3 rounded-xl border transition-all ${
-              emailVerified
-                ? 'bg-emerald-500/10 border-emerald-500/30'
-                : 'bg-white/5 border-white/10'
-            }`}>
-              <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${
-                emailVerified ? 'text-emerald-400' : 'text-muted-foreground/30'
-              }`} />
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">Email</p>
-                <p className={`text-[10px] ${emailVerified ? 'text-emerald-400' : 'text-muted-foreground/50'}`}>
-                  {emailVerified ? '✓ Terverifikasi' : 'Belum verifikasi'}
-                </p>
-              </div>
-            </div>
+            <p className="text-muted-foreground text-sm">Daftar akun baru di platform NEXVO</p>
           </div>
 
           <form onSubmit={handleRegister} className="space-y-4">
-            {/* ── WhatsApp Number + OTP ── */}
+            {/* ── WhatsApp Number ── */}
             <div className="space-y-2">
               <Label className="text-foreground text-sm font-medium">Nomor WhatsApp</Label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-muted-foreground text-sm font-medium">
-                    <MessageCircle className="w-4 h-4" />
-                    <span>+62</span>
-                  </div>
-                  <Input
-                    type="tel"
-                    placeholder="8123456789"
-                    value={whatsapp}
-                    onChange={(e) => { setWhatsapp(e.target.value.replace(/[^0-9]/g, '')); setWhatsappVerified(false); setWhatsappOtpSent(false); }}
-                    disabled={whatsappVerified}
-                    className="pl-[72px] h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20 disabled:opacity-60"
-                  />
+              <div className="relative">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-muted-foreground text-sm font-medium">
+                  <Phone className="w-4 h-4" />
+                  {!whatsapp && <span>+62</span>}
                 </div>
-                <Button
-                  type="button"
-                  onClick={handleSendWaOtp}
-                  disabled={sendingWaOtp || waCountdown > 0 || cleanWhatsapp.length < 10 || whatsappVerified}
-                  className="h-12 px-4 bg-[#D4AF37]/15 text-[#D4AF37] font-semibold rounded-xl hover:bg-[#D4AF37]/25 transition-all border border-[#D4AF37]/20 whitespace-nowrap text-sm disabled:opacity-50"
-                >
-                  {sendingWaOtp ? (
-                    <div className="w-4 h-4 border-2 border-[#D4AF37]/30 border-t-[#D4AF37] rounded-full animate-spin" />
-                  ) : waCountdown > 0 ? (
-                    `${waCountdown}s`
-                  ) : whatsappVerified ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5 mr-1" />
-                      Kirim
-                    </>
-                  )}
-                </Button>
+                <Input
+                  type="tel"
+                  placeholder="8123456789"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value.replace(/[^0-9]/g, ''))}
+                  className={`${whatsapp ? 'pl-10' : 'pl-20'} h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20`}
+                />
               </div>
-
-              {/* WhatsApp OTP Input - shown after OTP sent */}
-              {whatsappOtpSent && !whatsappVerified && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="flex gap-2 mt-2"
-                >
-                  <Input
-                    type="text"
-                    placeholder="Masukkan 6 digit kode OTP"
-                    value={whatsappOtp}
-                    onChange={(e) => setWhatsappOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                    maxLength={6}
-                    className="flex-1 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20 text-center text-lg font-mono tracking-widest"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleVerifyWaOtp}
-                    disabled={verifyingWaOtp || whatsappOtp.length !== 6}
-                    className="h-12 px-4 bg-emerald-500/15 text-emerald-400 font-semibold rounded-xl hover:bg-emerald-500/25 transition-all border border-emerald-500/20 whitespace-nowrap text-sm disabled:opacity-50"
-                  >
-                    {verifyingWaOtp ? (
-                      <div className="w-4 h-4 border-2 border-emerald-400/30 border-t-emerald-400 rounded-full animate-spin" />
-                    ) : (
-                      'Verifikasi'
-                    )}
-                  </Button>
-                </motion.div>
-              )}
-
-              {/* WhatsApp Verified indicator */}
-              {whatsappVerified && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-2 mt-1"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-400 text-xs font-medium">WhatsApp terverifikasi</span>
-                </motion.div>
-              )}
-
-              {/* Resend WhatsApp OTP */}
-              {whatsappOtpSent && !whatsappVerified && waCountdown === 0 && (
-                <button
-                  type="button"
-                  onClick={handleSendWaOtp}
-                  disabled={sendingWaOtp}
-                  className="flex items-center gap-1.5 text-[#D4AF37] text-xs font-medium hover:underline mt-1"
-                >
-                  <RefreshCw className={`w-3 h-3 ${sendingWaOtp ? 'animate-spin' : ''}`} />
-                  Kirim ulang kode OTP
-                </button>
-              )}
             </div>
 
-            {/* ── Email + OTP ── */}
+            {/* ── Email ── */}
             <div className="space-y-2">
               <Label className="text-foreground text-sm font-medium">Alamat Email</Label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value); setEmailVerified(false); setEmailOtpSent(false); }}
-                    disabled={emailVerified}
-                    className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20 disabled:opacity-60"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  onClick={handleSendEmOtp}
-                  disabled={sendingEmOtp || emCountdown > 0 || !isValidEmail(email) || emailVerified}
-                  className="h-12 px-4 bg-[#D4AF37]/15 text-[#D4AF37] font-semibold rounded-xl hover:bg-[#D4AF37]/25 transition-all border border-[#D4AF37]/20 whitespace-nowrap text-sm disabled:opacity-50"
-                >
-                  {sendingEmOtp ? (
-                    <div className="w-4 h-4 border-2 border-[#D4AF37]/30 border-t-[#D4AF37] rounded-full animate-spin" />
-                  ) : emCountdown > 0 ? (
-                    `${emCountdown}s`
-                  ) : emailVerified ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5 mr-1" />
-                      Kirim
-                    </>
-                  )}
-                </Button>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="email"
+                  placeholder="nama@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
+                />
               </div>
-
-              {/* Email OTP Input - shown after OTP sent */}
-              {emailOtpSent && !emailVerified && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="flex gap-2 mt-2"
-                >
-                  <Input
-                    type="text"
-                    placeholder="Masukkan 6 digit kode OTP"
-                    value={emailOtp}
-                    onChange={(e) => setEmailOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                    maxLength={6}
-                    className="flex-1 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20 text-center text-lg font-mono tracking-widest"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleVerifyEmOtp}
-                    disabled={verifyingEmOtp || emailOtp.length !== 6}
-                    className="h-12 px-4 bg-emerald-500/15 text-emerald-400 font-semibold rounded-xl hover:bg-emerald-500/25 transition-all border border-emerald-500/20 whitespace-nowrap text-sm disabled:opacity-50"
-                  >
-                    {verifyingEmOtp ? (
-                      <div className="w-4 h-4 border-2 border-emerald-400/30 border-t-emerald-400 rounded-full animate-spin" />
-                    ) : (
-                      'Verifikasi'
-                    )}
-                  </Button>
-                </motion.div>
-              )}
-
-              {/* Email Verified indicator */}
-              {emailVerified && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-2 mt-1"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-400 text-xs font-medium">Email terverifikasi</span>
-                </motion.div>
-              )}
-
-              {/* Resend Email OTP */}
-              {emailOtpSent && !emailVerified && emCountdown === 0 && (
-                <button
-                  type="button"
-                  onClick={handleSendEmOtp}
-                  disabled={sendingEmOtp}
-                  className="flex items-center gap-1.5 text-[#D4AF37] text-xs font-medium hover:underline mt-1"
-                >
-                  <RefreshCw className={`w-3 h-3 ${sendingEmOtp ? 'animate-spin' : ''}`} />
-                  Kirim ulang kode OTP
-                </button>
-              )}
-            </div>
-
-            {/* ── Divider ── */}
-            <div className="relative flex items-center gap-3 py-1">
-              <div className="flex-1 h-px bg-border/30" />
-              <span className="text-muted-foreground/50 text-xs">Data Akun</span>
-              <div className="flex-1 h-px bg-border/30" />
             </div>
 
             {/* ── Password ── */}
@@ -630,11 +292,6 @@ export default function RegisterPage() {
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
                   Mendaftar...
-                </div>
-              ) : !whatsappVerified || !emailVerified ? (
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4" />
-                  Verifikasi OTP Terlebih Dahulu
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
