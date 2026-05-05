@@ -5,13 +5,22 @@ import { motion } from 'framer-motion';
 import {
   TrendingUp, ShieldCheck, Clock, Loader2,
   AlertTriangle, RefreshCw, Users, Award, Gift, Sun,
-  ChevronRight, Wallet
+  ChevronRight, Wallet, CheckCircle2
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAppStore } from '@/stores/app-store';
 import { formatRupiah } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 
 /* ───────── Types ───────── */
@@ -287,11 +296,14 @@ function BonusCard({
 
 /* ───────── Main PaketPage ───────── */
 export default function PaketPage() {
-  const { token } = useAuthStore();
+  const { token, user, hydrateUser } = useAuthStore();
   const { navigate } = useAppStore();
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [investing, setInvesting] = useState<string | null>(null); // package id being invested
+  const [confirmPkg, setConfirmPkg] = useState<PackageItem | null>(null);
+  const [successPkg, setSuccessPkg] = useState<PackageItem | null>(null);
 
   const fetchPackages = useCallback(async () => {
     try {
@@ -318,16 +330,55 @@ export default function PaketPage() {
       navigate('login');
       return;
     }
+    setConfirmPkg(pkg);
+  };
 
-    // Redirect to deposit/payment page with investment context
-    navigate('deposit', {
-      amount: pkg.amount,
-      purpose: 'investment',
-      packageId: pkg.id,
-      packageName: pkg.name,
-      dailyProfit: pkg.dailyProfit,
-      contractDays: pkg.contractDays,
-    });
+  const handleConfirmInvest = async () => {
+    if (!token || !confirmPkg) return;
+    const pkg = confirmPkg;
+    const hasEnoughBalance = (user?.mainBalance || 0) >= pkg.amount;
+
+    if (hasEnoughBalance) {
+      // Direct invest with balance
+      setInvesting(pkg.id);
+      try {
+        const res = await fetch('/api/investments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ packageId: pkg.id }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          await hydrateUser();
+          setConfirmPkg(null);
+          setSuccessPkg(pkg);
+          toast({ title: 'Berhasil!', description: data.message || `Investasi ${pkg.name} berhasil!` });
+        } else {
+          toast({ title: 'Gagal', description: data.error || 'Investasi gagal', variant: 'destructive' });
+          setConfirmPkg(null);
+        }
+      } catch {
+        toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+        setConfirmPkg(null);
+      } finally {
+        setInvesting(null);
+      }
+    } else {
+      // Not enough balance → redirect to deposit page with investment context
+      setConfirmPkg(null);
+      navigate('deposit', {
+        amount: pkg.amount,
+        purpose: 'investment',
+        packageId: pkg.id,
+        packageName: pkg.name,
+        dailyProfit: pkg.dailyProfit,
+        contractDays: pkg.contractDays,
+      });
+    }
   };
 
   const retry = () => {
@@ -459,6 +510,130 @@ export default function PaketPage() {
           />
         </div>
       </motion.div>
+
+      {/* Confirm Investment Dialog */}
+      <Dialog open={!!confirmPkg} onOpenChange={(open) => { if (!open) setConfirmPkg(null); }}>
+        <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-foreground flex items-center gap-2">
+              <Wallet className="w-5 h-5 text-[#D4AF37]" />
+              Konfirmasi Investasi
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {confirmPkg && (user?.mainBalance || 0) >= confirmPkg.amount
+                ? 'Saldo akan dipotong dari saldo utama Anda'
+                : 'Saldo tidak mencukupi, Anda akan diarahkan ke deposit'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {confirmPkg && (
+            <div className="space-y-3 py-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Paket</span>
+                <span className="text-foreground font-medium">{confirmPkg.name}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Modal</span>
+                <span className="text-gold-gradient font-bold text-lg">{formatRupiah(confirmPkg.amount)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Profit Harian</span>
+                <span className="text-emerald-400 font-semibold">{formatRupiah(confirmPkg.dailyProfit)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Kontrak</span>
+                <span className="text-foreground font-medium">{confirmPkg.contractDays} Hari</span>
+              </div>
+              <Separator className="bg-[#D4AF37]/10" />
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Saldo Anda</span>
+                <span className={`font-medium ${(user?.mainBalance || 0) >= confirmPkg.amount ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {formatRupiah(user?.mainBalance || 0)}
+                </span>
+              </div>
+              {(user?.mainBalance || 0) >= confirmPkg.amount && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Sisa Saldo</span>
+                  <span className="text-foreground font-medium">
+                    {formatRupiah((user?.mainBalance || 0) - confirmPkg.amount)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmPkg(null)}
+              className="border-border/50 text-muted-foreground rounded-xl"
+            >
+              Batal
+            </Button>
+            <Button
+              onClick={handleConfirmInvest}
+              disabled={!!investing}
+              className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+            >
+              {investing ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Memproses...
+                </div>
+              ) : confirmPkg && (user?.mainBalance || 0) >= confirmPkg.amount ? (
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Invest Sekarang
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Wallet className="w-4 h-4" />
+                  Deposit & Invest
+                </div>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Success Dialog */}
+      <Dialog open={!!successPkg} onOpenChange={(open) => { if (!open) { setSuccessPkg(null); navigate('history'); } }}>
+        <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
+          <DialogHeader>
+            <div className="w-16 h-16 rounded-2xl bg-emerald-400/10 flex items-center justify-center mx-auto mb-2">
+              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+            </div>
+            <DialogTitle className="text-foreground text-center">Investasi Berhasil!</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-center">
+              {successPkg && `Paket ${successPkg.name} berhasil diaktifkan`}
+            </DialogDescription>
+          </DialogHeader>
+          {successPkg && (
+            <div className="space-y-2 py-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Modal</span>
+                <span className="text-foreground font-semibold">{formatRupiah(successPkg.amount)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Profit Harian</span>
+                <span className="text-emerald-400 font-semibold">{formatRupiah(successPkg.dailyProfit)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Total Profit ({successPkg.contractDays} hari)</span>
+                <span className="text-emerald-400 font-semibold">{formatRupiah(successPkg.totalProfit)}</span>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              onClick={() => { setSuccessPkg(null); navigate('history'); }}
+              className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+            >
+              Lihat Riwayat
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

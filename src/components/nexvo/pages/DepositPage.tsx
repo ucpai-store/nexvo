@@ -131,6 +131,56 @@ export default function DepositPage() {
   const isProductPurchase = purpose === 'product';
   const isInvestmentPurchase = purpose === 'investment';
 
+  // Check if user has enough balance to buy directly
+  const targetAmount = prefillAmount || 0;
+  const hasEnoughBalance = (user?.mainBalance || 0) >= targetAmount && (isProductPurchase || isInvestmentPurchase) && targetAmount > 0;
+
+  const handleBuyWithBalance = async () => {
+    if (!token) return;
+    setSubmitting(true);
+    try {
+      if (isProductPurchase && productId) {
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ action: 'buy', productId, quantity: quantity || 1 }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          toast({ title: 'Berhasil!', description: data.message || 'Pembelian produk berhasil!' });
+          await hydrateUser();
+          navigate('history');
+        } else {
+          toast({ title: 'Gagal', description: data.error || 'Pembelian gagal', variant: 'destructive' });
+        }
+      } else if (isInvestmentPurchase && packageId) {
+        const res = await fetch('/api/investments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ packageId }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          toast({ title: 'Berhasil!', description: data.message || 'Investasi berhasil!' });
+          await hydrateUser();
+          navigate('history');
+        } else {
+          toast({ title: 'Gagal', description: data.error || 'Investasi gagal', variant: 'destructive' });
+        }
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const fetchData = useCallback(async () => {
     if (!token) return;
     try {
@@ -240,7 +290,12 @@ export default function DepositPage() {
       const data = await res.json();
 
       if (data.success) {
-        toast({ title: 'Berhasil', description: 'Deposit berhasil diajukan. Menunggu konfirmasi admin.' });
+        const successMsg = isProductPurchase 
+          ? 'Deposit berhasil diajukan. Setelah disetujui, saldo bisa langsung digunakan untuk membeli produk.'
+          : isInvestmentPurchase
+          ? 'Deposit berhasil diajukan. Setelah disetujui, saldo bisa langsung digunakan untuk investasi.'
+          : 'Deposit berhasil diajukan. Menunggu konfirmasi admin.';
+        toast({ title: 'Berhasil', description: successMsg });
         setAmount('');
         setProofImage(null);
         setProofPreview('');
@@ -361,6 +416,36 @@ export default function DepositPage() {
               {formatRupiah(prefillAmount || 0)}
             </span>
           </div>
+
+          {/* Buy with Balance Option */}
+          {hasEnoughBalance && (
+            <div className="mt-4 p-4 rounded-xl bg-emerald-400/5 border border-emerald-400/20">
+              <div className="flex items-center gap-2 mb-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span className="text-emerald-400 text-sm font-medium">Saldo Mencukupi!</span>
+              </div>
+              <p className="text-muted-foreground text-xs mb-3">
+                Saldo utama Anda {formatRupiah(user?.mainBalance || 0)} cukup untuk {isProductPurchase ? 'membeli produk' : 'berinvestasi'} ini.
+              </p>
+              <Button
+                onClick={handleBuyWithBalance}
+                disabled={submitting}
+                className="w-full h-11 bg-emerald-500 text-white font-semibold rounded-xl hover:bg-emerald-600 transition-all text-sm"
+              >
+                {submitting ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Memproses...
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Bayar Langsung dari Saldo
+                  </div>
+                )}
+              </Button>
+            </div>
+          )}
         </motion.div>
       )}
 

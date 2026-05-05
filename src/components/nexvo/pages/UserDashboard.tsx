@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   Wallet, TrendingUp, ArrowDownCircle, ArrowUpCircle,
   Crown, Shield, Clock, ChevronRight, RefreshCw,
-  ShoppingBag, Award, Zap, AlertTriangle
+  ShoppingBag, Award, Zap, AlertTriangle, Gift, Package, Coins
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -13,19 +13,13 @@ import { formatRupiah, maskWhatsApp } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-interface Deposit {
+interface Transaction {
   id: string;
+  type: string;
   amount: number;
   status: string;
-  createdAt: string;
-}
-
-interface Withdrawal {
-  id: string;
-  amount: number;
-  fee: number;
-  netAmount: number;
-  status: string;
+  description: string;
+  meta: Record<string, unknown>;
   createdAt: string;
 }
 
@@ -45,7 +39,10 @@ function getStatusConfig(status: string) {
   switch (status) {
     case 'success':
     case 'approved':
+    case 'active':
       return { label: 'Berhasil', color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
+    case 'completed':
+      return { label: 'Selesai', color: 'text-blue-400', bg: 'bg-blue-400/10' };
     case 'pending':
       return { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
     case 'failed':
@@ -58,34 +55,28 @@ function getStatusConfig(status: string) {
 
 export default function UserDashboard() {
   const { navigate } = useAppStore();
-  const { user, token, setUser } = useAuthStore();
-  const [deposits, setDeposits] = useState<Deposit[]>([]);
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const { user, token, hydrateUser } = useAuthStore();
+  const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchUserData = useCallback(async () => {
     if (!token) return;
     try {
-      const [userRes, depositRes, withdrawRes] = await Promise.all([
-        fetch('/api/user', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/deposit', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/withdraw', { headers: { Authorization: `Bearer ${token}` } }),
+      const [txRes] = await Promise.all([
+        fetch('/api/transactions?limit=5', { headers: { Authorization: `Bearer ${token}` } }),
+        hydrateUser(),
       ]);
 
-      const userData = await userRes.json();
-      const depositData = await depositRes.json();
-      const withdrawData = await withdrawRes.json();
+      const txData = await txRes.json();
 
-      if (userData.success) setUser(userData.data);
-      if (depositData.success) setDeposits(depositData.data || []);
-      if (withdrawData.success) setWithdrawals(withdrawData.data || []);
+      if (txData.success) setRecentTransactions(txData.data || []);
     } catch {
       setError('Gagal memuat data. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
-  }, [token, setUser]);
+  }, [token, hydrateUser]);
 
   useEffect(() => {
     fetchUserData();
@@ -94,14 +85,6 @@ export default function UserDashboard() {
   }, [fetchUserData]);
 
   const level = levelConfig[user?.level || 'Bronze'] || levelConfig.Bronze;
-
-  // Combine recent transactions
-  const recentTransactions = [
-    ...deposits.map((d) => ({ ...d, type: 'deposit' as const })),
-    ...withdrawals.map((w) => ({ ...w, type: 'withdraw' as const })),
-  ]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 5);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -313,27 +296,36 @@ export default function UserDashboard() {
           <div className="space-y-3">
             {recentTransactions.map((tx) => {
               const statusCfg = getStatusConfig(tx.status);
-              const isDeposit = tx.type === 'deposit';
+              const typeIcon = {
+                deposit: { icon: ArrowDownCircle, color: 'text-emerald-400', bg: 'bg-emerald-400/10', prefix: '+' },
+                withdraw: { icon: ArrowUpCircle, color: 'text-blue-400', bg: 'bg-blue-400/10', prefix: '-' },
+                purchase: { icon: ShoppingBag, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10', prefix: '-' },
+                investment: { icon: Package, color: 'text-purple-400', bg: 'bg-purple-400/10', prefix: '-' },
+                bonus: { icon: Gift, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10', prefix: '+' },
+                profit: { icon: Coins, color: 'text-emerald-400', bg: 'bg-emerald-400/10', prefix: '+' },
+              }[tx.type] || { icon: Clock, color: 'text-muted-foreground', bg: 'bg-white/5', prefix: '' };
+              const Icon = typeIcon.icon;
+              const typeLabel = {
+                deposit: 'Deposit',
+                withdraw: 'Withdraw',
+                purchase: 'Beli Produk',
+                investment: 'Investasi',
+                bonus: 'Bonus',
+                profit: 'Profit',
+              }[tx.type] || tx.type;
               return (
-                <div key={tx.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    isDeposit ? 'bg-emerald-400/10' : 'bg-blue-400/10'
-                  }`}>
-                    {isDeposit ? (
-                      <ArrowDownCircle className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <ArrowUpCircle className="w-4 h-4 text-blue-400" />
-                    )}
+                <div key={`${tx.type}-${tx.id}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${typeIcon.bg}`}>
+                    <Icon className={`w-4 h-4 ${typeIcon.color}`} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-foreground text-sm font-medium">
-                      {isDeposit ? 'Deposit' : 'Withdraw'}
-                    </p>
-                    <p className="text-muted-foreground text-xs">{formatDate(tx.createdAt)}</p>
+                    <p className="text-foreground text-sm font-medium">{typeLabel}</p>
+                    <p className="text-muted-foreground text-xs truncate">{tx.description}</p>
+                    <p className="text-muted-foreground/50 text-[10px]">{formatDate(tx.createdAt)}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className={`text-sm font-semibold ${isDeposit ? 'text-emerald-400' : 'text-blue-400'}`}>
-                      {isDeposit ? '+' : '-'}{formatRupiah(tx.amount)}
+                    <p className={`text-sm font-semibold ${typeIcon.color}`}>
+                      {typeIcon.prefix}{formatRupiah(tx.amount)}
                     </p>
                     <span className={`text-[10px] font-medium ${statusCfg.color} ${statusCfg.bg} px-1.5 py-0.5 rounded-full`}>
                       {statusCfg.label}

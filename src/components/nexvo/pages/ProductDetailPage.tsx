@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft, Clock, TrendingUp, Package, ShoppingBag,
-  Minus, Plus, AlertTriangle, CheckCircle2, Loader2
+  Minus, Plus, AlertTriangle, CheckCircle2, Loader2,
+  Wallet
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -47,8 +48,10 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
   const { pageData, navigate } = useAppStore();
-  const { token, user } = useAuthStore();
+  const { token, user, hydrateUser } = useAuthStore();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -77,20 +80,61 @@ export default function ProductDetailPage() {
   const totalEstimatedProfit = product ? product.estimatedProfit * quantity : 0;
   const quotaPercent = product && product.quota > 0 ? Math.round((product.quotaUsed / product.quota) * 100) : 0;
   const remaining = product ? Math.max(product.quota - product.quotaUsed, 0) : 0;
+  const hasEnoughBalance = (user?.mainBalance || 0) >= totalPrice;
 
   const handleBuyClick = () => {
     if (!token) {
       navigate('login');
       return;
     }
-    // Redirect to deposit page with product context
-    navigate('deposit', {
-      amount: totalPrice,
-      purpose: 'product',
-      productId: product?.id,
-      productName: product?.name,
-      quantity,
-    });
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmBuy = async () => {
+    if (!token || !product) return;
+    setBuying(true);
+
+    try {
+      if (hasEnoughBalance) {
+        // Direct buy with balance
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'buy',
+            productId: product.id,
+            quantity,
+          }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          await hydrateUser();
+          setConfirmOpen(false);
+          setSuccessOpen(true);
+        } else {
+          toast({ title: 'Gagal', description: data.error || 'Pembelian gagal', variant: 'destructive' });
+          setConfirmOpen(false);
+        }
+      } else {
+        // Not enough balance → redirect to deposit page with product context
+        setConfirmOpen(false);
+        navigate('deposit', {
+          amount: totalPrice,
+          purpose: 'product',
+          productId: product.id,
+          productName: product.name,
+          quantity,
+        });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setBuying(false);
+    }
   };
 
   if (loading) {
@@ -267,9 +311,23 @@ export default function ProductDetailPage() {
               </div>
             </div>
           )}
+          {/* Balance info */}
+          <div className="mt-3 pt-3 border-t border-[#D4AF37]/10">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Saldo Anda</span>
+              <span className={`font-medium ${hasEnoughBalance ? 'text-emerald-400' : 'text-red-400'}`}>
+                {formatRupiah(user?.mainBalance || 0)}
+              </span>
+            </div>
+            {!hasEnoughBalance && (
+              <p className="text-red-400 text-xs mt-1">
+                Saldo kurang {formatRupiah(totalPrice - (user?.mainBalance || 0))}. Anda akan diarahkan ke deposit.
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Buy Button - Now redirects to payment */}
+        {/* Buy Button */}
         <Button
           onClick={handleBuyClick}
           disabled={remaining <= 0}
@@ -280,18 +338,138 @@ export default function ProductDetailPage() {
               <AlertTriangle className="w-5 h-5 mr-2" />
               Kuota Habis
             </>
-          ) : (
+          ) : hasEnoughBalance ? (
             <>
               <ShoppingBag className="w-5 h-5 mr-2" />
               Beli Sekarang - {formatRupiah(totalPrice)}
+            </>
+          ) : (
+            <>
+              <Wallet className="w-5 h-5 mr-2" />
+              Deposit & Beli - {formatRupiah(totalPrice)}
             </>
           )}
         </Button>
 
         <p className="text-muted-foreground text-xs text-center mt-3">
-          Anda akan diarahkan ke halaman pembayaran
+          {hasEnoughBalance
+            ? 'Saldo akan langsung dipotong dari saldo utama Anda'
+            : 'Anda akan diarahkan ke halaman deposit terlebih dahulu'}
         </p>
       </motion.div>
+
+      {/* Confirm Purchase Dialog */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-foreground flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-[#D4AF37]" />
+              Konfirmasi Pembelian
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {hasEnoughBalance
+                ? 'Saldo akan dipotung dari saldo utama Anda'
+                : 'Saldo tidak mencukupi, Anda akan diarahkan ke deposit'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-3">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Produk</span>
+              <span className="text-foreground font-medium">{product.name}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Jumlah</span>
+              <span className="text-foreground font-medium">{quantity}x</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Harga Satuan</span>
+              <span className="text-foreground font-medium">{formatRupiah(product.price)}</span>
+            </div>
+            <Separator className="bg-[#D4AF37]/10" />
+            <div className="flex justify-between text-base">
+              <span className="text-foreground font-semibold">Total</span>
+              <span className="text-gold-gradient font-bold text-lg">{formatRupiah(totalPrice)}</span>
+            </div>
+            {hasEnoughBalance && (
+              <>
+                <Separator className="bg-[#D4AF37]/10" />
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Saldo Setelah Pembelian</span>
+                  <span className="text-foreground font-medium">
+                    {formatRupiah((user?.mainBalance || 0) - totalPrice)}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+              className="border-border/50 text-muted-foreground rounded-xl"
+            >
+              Batal
+            </Button>
+            <Button
+              onClick={handleConfirmBuy}
+              disabled={buying}
+              className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+            >
+              {buying ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Memproses...
+                </div>
+              ) : hasEnoughBalance ? (
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Konfirmasi Beli
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Wallet className="w-4 h-4" />
+                  Deposit Sekarang
+                </div>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Success Dialog */}
+      <Dialog open={successOpen} onOpenChange={(open) => { if (!open) navigate('history'); }}>
+        <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-sm">
+          <DialogHeader>
+            <div className="w-16 h-16 rounded-2xl bg-emerald-400/10 flex items-center justify-center mx-auto mb-2">
+              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+            </div>
+            <DialogTitle className="text-foreground text-center">Pembelian Berhasil!</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-center">
+              {product.name} x{quantity} telah berhasil dibeli
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-3">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Total Pembayaran</span>
+              <span className="text-foreground font-semibold">{formatRupiah(totalPrice)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Est. Profit</span>
+              <span className="text-emerald-400 font-semibold">{formatRupiah(totalEstimatedProfit)}</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => navigate('history')}
+              className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
+            >
+              Lihat Riwayat
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

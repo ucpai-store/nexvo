@@ -4,48 +4,74 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   History, ArrowDownCircle, ArrowUpCircle, ShoppingBag,
-  TrendingUp, Clock, Filter, AlertTriangle, RefreshCw
+  TrendingUp, Clock, Filter, AlertTriangle, RefreshCw,
+  Gift, Wallet, Package, Award, Coins
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
-interface Deposit {
+/* ───────── Types ───────── */
+interface Transaction {
   id: string;
+  type: string; // deposit, withdraw, purchase, investment, bonus, profit
   amount: number;
   status: string;
-  note: string;
+  description: string;
+  meta: Record<string, unknown>;
   createdAt: string;
-  _type: 'deposit';
 }
 
-interface Withdrawal {
-  id: string;
-  amount: number;
-  fee: number;
-  netAmount: number;
-  bankName: string;
-  status: string;
-  note: string;
-  createdAt: string;
-  _type: 'withdraw';
+interface TransactionSummary {
+  totalDeposit: number;
+  totalWithdraw: number;
+  totalPurchase: number;
+  totalInvestment: number;
+  totalBonus: number;
+  totalProfit: number;
 }
 
-type Transaction = Deposit | Withdrawal;
-
+/* ───────── Helpers ───────── */
 function getStatusConfig(status: string) {
   switch (status) {
     case 'success':
     case 'approved':
+    case 'active':
       return { label: 'Berhasil', color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
     case 'pending':
       return { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
     case 'failed':
     case 'rejected':
       return { label: 'Gagal', color: 'text-red-400', bg: 'bg-red-400/10' };
+    case 'completed':
+      return { label: 'Selesai', color: 'text-blue-400', bg: 'bg-blue-400/10' };
+    case 'cancelled':
+      return { label: 'Dibatalkan', color: 'text-red-400', bg: 'bg-red-400/10' };
+    case 'stopped':
+      return { label: 'Dihentikan', color: 'text-orange-400', bg: 'bg-orange-400/10' };
     default:
       return { label: status, color: 'text-muted-foreground', bg: 'bg-white/5' };
+  }
+}
+
+function getTypeConfig(type: string) {
+  switch (type) {
+    case 'deposit':
+      return { label: 'Deposit', icon: ArrowDownCircle, color: 'text-emerald-400', bgColor: 'bg-emerald-400/10', prefix: '+' };
+    case 'withdraw':
+      return { label: 'Withdraw', icon: ArrowUpCircle, color: 'text-blue-400', bgColor: 'bg-blue-400/10', prefix: '-' };
+    case 'purchase':
+      return { label: 'Beli Produk', icon: ShoppingBag, color: 'text-[#D4AF37]', bgColor: 'bg-[#D4AF37]/10', prefix: '-' };
+    case 'investment':
+      return { label: 'Investasi', icon: Package, color: 'text-purple-400', bgColor: 'bg-purple-400/10', prefix: '-' };
+    case 'bonus':
+      return { label: 'Bonus', icon: Gift, color: 'text-[#D4AF37]', bgColor: 'bg-[#D4AF37]/10', prefix: '+' };
+    case 'profit':
+      return { label: 'Profit', icon: Coins, color: 'text-emerald-400', bgColor: 'bg-emerald-400/10', prefix: '+' };
+    default:
+      return { label: type, icon: History, color: 'text-muted-foreground', bgColor: 'bg-white/5', prefix: '' };
   }
 }
 
@@ -54,9 +80,35 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+/* ───────── Transaction Item ───────── */
 function TransactionItem({ tx }: { tx: Transaction }) {
-  const isDeposit = tx._type === 'deposit';
+  const typeCfg = getTypeConfig(tx.type);
   const statusCfg = getStatusConfig(tx.status);
+  const Icon = typeCfg.icon;
+
+  // Get additional details from meta
+  const getDetail = () => {
+    switch (tx.type) {
+      case 'deposit':
+        return (tx.meta as { paymentName?: string })?.paymentName || '';
+      case 'withdraw':
+        return (tx.meta as { bankName?: string })?.bankName || '';
+      case 'purchase':
+        return (tx.meta as { productName?: string })?.productName || '';
+      case 'investment':
+        return (tx.meta as { packageName?: string })?.packageName || '';
+      case 'bonus': {
+        const meta = tx.meta as { bonusType?: string; level?: number; fromUserName?: string };
+        return meta.bonusType ? `${meta.bonusType} L${meta.level || 1} dari ${meta.fromUserName || 'User'}` : '';
+      }
+      case 'profit': {
+        const meta = tx.meta as { productName?: string };
+        return meta.productName ? `dari ${meta.productName}` : '';
+      }
+      default:
+        return '';
+    }
+  };
 
   return (
     <motion.div
@@ -64,36 +116,29 @@ function TransactionItem({ tx }: { tx: Transaction }) {
       animate={{ opacity: 1, x: 0 }}
       className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors"
     >
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-        isDeposit ? 'bg-emerald-400/10' : 'bg-blue-400/10'
-      }`}>
-        {isDeposit ? (
-          <ArrowDownCircle className="w-5 h-5 text-emerald-400" />
-        ) : (
-          <ArrowUpCircle className="w-5 h-5 text-blue-400" />
-        )}
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${typeCfg.bgColor}`}>
+        <Icon className={`w-5 h-5 ${typeCfg.color}`} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5">
-          <p className="text-foreground text-sm font-medium">
-            {isDeposit ? 'Deposit' : 'Withdraw'}
-          </p>
+          <p className="text-foreground text-sm font-medium">{typeCfg.label}</p>
           <span className={`text-[10px] font-medium ${statusCfg.color} ${statusCfg.bg} px-1.5 py-0.5 rounded-full`}>
             {statusCfg.label}
           </span>
         </div>
-        <p className="text-muted-foreground text-xs">{formatDate(tx.createdAt)}</p>
-        {tx.note && (
-          <p className="text-muted-foreground text-xs mt-0.5 italic">{tx.note}</p>
+        <p className="text-muted-foreground text-xs truncate">{tx.description}</p>
+        {getDetail() && (
+          <p className="text-muted-foreground/70 text-[10px] mt-0.5 truncate">{getDetail()}</p>
         )}
+        <p className="text-muted-foreground/50 text-[10px]">{formatDate(tx.createdAt)}</p>
       </div>
       <div className="text-right shrink-0">
-        <p className={`text-sm font-semibold ${isDeposit ? 'text-emerald-400' : 'text-blue-400'}`}>
-          {isDeposit ? '+' : '-'}{formatRupiah(tx.amount)}
+        <p className={`text-sm font-semibold ${tx.type === 'deposit' || tx.type === 'bonus' || tx.type === 'profit' ? 'text-emerald-400' : tx.type === 'withdraw' ? 'text-blue-400' : typeCfg.color}`}>
+          {typeCfg.prefix}{formatRupiah(tx.amount)}
         </p>
-        {!isDeposit && 'fee' in tx && tx.fee > 0 && (
+        {tx.type === 'withdraw' && (tx.meta as { fee?: number })?.fee && (tx.meta as { fee: number }).fee > 0 && (
           <p className="text-muted-foreground text-[10px]">
-            Fee: {formatRupiah(tx.fee)}
+            Fee: {formatRupiah((tx.meta as { fee: number }).fee)}
           </p>
         )}
       </div>
@@ -101,10 +146,32 @@ function TransactionItem({ tx }: { tx: Transaction }) {
   );
 }
 
+/* ───────── Summary Card ───────── */
+function SummaryCard({ icon: Icon, label, value, color, bgColor }: {
+  icon: React.ElementType;
+  label: string;
+  value: number;
+  color: string;
+  bgColor: string;
+}) {
+  return (
+    <div className="glass glow-gold rounded-2xl p-3 sm:p-4">
+      <div className="flex items-center gap-2 mb-1.5">
+        <div className={`w-7 h-7 rounded-lg ${bgColor} flex items-center justify-center`}>
+          <Icon className={`w-3.5 h-3.5 ${color}`} />
+        </div>
+        <span className="text-muted-foreground text-[10px] sm:text-xs">{label}</span>
+      </div>
+      <p className={`${color} font-bold text-sm sm:text-lg`}>{formatRupiah(value)}</p>
+    </div>
+  );
+}
+
+/* ───────── Main HistoryPage ───────── */
 export default function HistoryPage() {
   const { token } = useAuthStore();
-  const [deposits, setDeposits] = useState<Deposit[]>([]);
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [summary, setSummary] = useState<TransactionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all');
@@ -112,18 +179,16 @@ export default function HistoryPage() {
   const fetchData = useCallback(async () => {
     if (!token) return;
     try {
-      const [depositRes, withdrawRes] = await Promise.all([
-        fetch('/api/deposit', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/withdraw', { headers: { Authorization: `Bearer ${token}` } }),
-      ]);
-      const depositData = await depositRes.json();
-      const withdrawData = await withdrawRes.json();
+      const res = await fetch('/api/transactions', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
 
-      if (depositData.success) {
-        setDeposits((depositData.data || []).map((d: Deposit) => ({ ...d, _type: 'deposit' as const })));
-      }
-      if (withdrawData.success) {
-        setWithdrawals((withdrawData.data || []).map((w: Withdrawal) => ({ ...w, _type: 'withdraw' as const })));
+      if (data.success) {
+        setTransactions(data.data || []);
+        setSummary(data.summary || null);
+      } else {
+        setError('Gagal memuat riwayat transaksi');
       }
     } catch {
       setError('Gagal memuat riwayat transaksi. Silakan coba lagi.');
@@ -136,20 +201,9 @@ export default function HistoryPage() {
     fetchData();
   }, [fetchData]);
 
-  const allTransactions: Transaction[] = [
-    ...deposits,
-    ...withdrawals,
-  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
   const filteredTransactions = activeTab === 'all'
-    ? allTransactions
-    : activeTab === 'deposit'
-    ? deposits
-    : withdrawals;
-
-  // Stats
-  const totalDeposit = deposits.filter((d) => d.status === 'success' || d.status === 'approved').reduce((acc, d) => acc + d.amount, 0);
-  const totalWithdraw = withdrawals.filter((w) => w.status === 'success' || w.status === 'approved').reduce((acc, w) => acc + w.amount, 0);
+    ? transactions
+    : transactions.filter((tx) => tx.type === activeTab);
 
   const retry = () => {
     setError(null);
@@ -162,6 +216,11 @@ export default function HistoryPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="animate-pulse space-y-4">
           <div className="glass rounded-2xl p-6 h-20" />
+          <div className="grid grid-cols-3 gap-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="glass rounded-2xl p-4 h-20" />
+            ))}
+          </div>
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="glass rounded-2xl p-4 h-16" />
@@ -193,51 +252,58 @@ export default function HistoryPage() {
     );
   }
 
+  const tabs = [
+    { value: 'all', label: 'Semua' },
+    { value: 'deposit', label: 'Deposit' },
+    { value: 'withdraw', label: 'WD' },
+    { value: 'purchase', label: 'Produk' },
+    { value: 'investment', label: 'Investasi' },
+    { value: 'bonus', label: 'Bonus' },
+    { value: 'profit', label: 'Profit' },
+  ];
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-foreground text-xl font-bold">Riwayat Transaksi</h1>
-        <p className="text-muted-foreground text-sm">Semua riwayat transaksi Anda</p>
+        <p className="text-muted-foreground text-sm">Semua riwayat aktivitas keuangan Anda</p>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="glass glow-gold rounded-2xl p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <ArrowDownCircle className="w-4 h-4 text-emerald-400" />
-            <span className="text-muted-foreground text-xs">Total Deposit</span>
-          </div>
-          <p className="text-emerald-400 font-bold text-lg">{formatRupiah(totalDeposit)}</p>
-        </div>
-        <div className="glass glow-gold rounded-2xl p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <ArrowUpCircle className="w-4 h-4 text-blue-400" />
-            <span className="text-muted-foreground text-xs">Total Withdraw</span>
-          </div>
-          <p className="text-blue-400 font-bold text-lg">{formatRupiah(totalWithdraw)}</p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <SummaryCard icon={ArrowDownCircle} label="Deposit" value={summary?.totalDeposit || 0} color="text-emerald-400" bgColor="bg-emerald-400/10" />
+        <SummaryCard icon={ArrowUpCircle} label="Withdraw" value={summary?.totalWithdraw || 0} color="text-blue-400" bgColor="bg-blue-400/10" />
+        <SummaryCard icon={ShoppingBag} label="Produk" value={summary?.totalPurchase || 0} color="text-[#D4AF37]" bgColor="bg-[#D4AF37]/10" />
+        <SummaryCard icon={Package} label="Investasi" value={summary?.totalInvestment || 0} color="text-purple-400" bgColor="bg-purple-400/10" />
+        <SummaryCard icon={Gift} label="Bonus" value={summary?.totalBonus || 0} color="text-[#D4AF37]" bgColor="bg-[#D4AF37]/10" />
+        <SummaryCard icon={Coins} label="Profit" value={summary?.totalProfit || 0} color="text-emerald-400" bgColor="bg-emerald-400/10" />
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="glass rounded-xl p-1 h-auto">
-          <TabsTrigger value="all" className="rounded-lg text-xs px-3 py-2 data-[state=active]:bg-gold-gradient data-[state=active]:text-[#070B14] data-[state=active]:font-semibold">
-            Semua
-          </TabsTrigger>
-          <TabsTrigger value="deposit" className="rounded-lg text-xs px-3 py-2 data-[state=active]:bg-gold-gradient data-[state=active]:text-[#070B14] data-[state=active]:font-semibold">
-            Deposit
-          </TabsTrigger>
-          <TabsTrigger value="withdraw" className="rounded-lg text-xs px-3 py-2 data-[state=active]:bg-gold-gradient data-[state=active]:text-[#070B14] data-[state=active]:font-semibold">
-            Withdraw
-          </TabsTrigger>
+        <TabsList className="glass rounded-xl p-1 h-auto flex-wrap">
+          {tabs.map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="rounded-lg text-xs px-2.5 py-2 data-[state=active]:bg-gold-gradient data-[state=active]:text-[#070B14] data-[state=active]:font-semibold"
+            >
+              {tab.label}
+              {tab.value !== 'all' && (
+                <span className="ml-1 text-[10px] opacity-60">
+                  ({transactions.filter((tx) => tx.type === tab.value).length})
+                </span>
+              )}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-4">
           {filteredTransactions.length > 0 ? (
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
               {filteredTransactions.map((tx) => (
-                <TransactionItem key={tx.id} tx={tx} />
+                <TransactionItem key={`${tx.type}-${tx.id}`} tx={tx} />
               ))}
             </div>
           ) : (
