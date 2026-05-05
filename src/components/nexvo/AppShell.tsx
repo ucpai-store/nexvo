@@ -170,18 +170,7 @@ export default function AppShell() {
     );
   }
 
-  // ── Unauthenticated: show landing page for 'home' ──
-  if (!token && currentPage === 'home') {
-    return (
-      <div className="min-h-screen bg-[#070B14] flex flex-col">
-        <HomePage />
-        <AIChatBubble />
-      </div>
-    );
-  }
-
-  // ── Unauthenticated: only login, register, otp pages allowed ──
-  // Homepage is now protected - must login to view
+  // ── Unauthenticated: ALL pages require login ──
   if (!token) {
     if (currentPage === 'register') {
       return (
@@ -197,7 +186,8 @@ export default function AppShell() {
         </div>
       );
     }
-    // Default: show login page (covers 'home', 'login', and any other page)
+    // Default: show login page for 'home', 'login', and any other page
+    // Main page / beranda is protected - must login first
     return (
       <div className="min-h-screen bg-[#070B14]">
         <LoginPage />

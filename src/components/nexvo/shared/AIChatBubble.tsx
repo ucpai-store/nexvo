@@ -72,7 +72,7 @@ export default function AIChatBubble() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-[60] w-[calc(100vw-2rem)] sm:w-96 max-h-[70vh] flex flex-col glass-strong rounded-3xl overflow-hidden shadow-2xl glow-gold"
+            className="fixed bottom-36 right-4 sm:bottom-24 sm:right-6 md:bottom-24 z-[60] w-[calc(100vw-2rem)] sm:w-96 max-h-[55vh] sm:max-h-[70vh] flex flex-col glass-strong rounded-3xl overflow-hidden shadow-2xl glow-gold"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-[#D4AF37] to-[#F0D060] p-4 flex items-center justify-between">
@@ -161,7 +161,7 @@ export default function AIChatBubble() {
       {/* Floating Button */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-14 h-14 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold-strong hover:scale-110 transition-transform md:bottom-6 md:right-6"
+        className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 md:bottom-6 md:right-6 z-50 w-14 h-14 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold-strong hover:scale-110 transition-transform"
         whileTap={{ scale: 0.95 }}
         animate={{ rotate: isOpen ? 180 : 0 }}
       >
