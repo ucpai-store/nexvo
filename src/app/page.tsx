@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
+import { useAppStore } from '@/stores/app-store';
 import { getFileUrl } from '@/lib/file-url';
 
 /* ───────── Single dynamic import for entire app shell ───────── */
@@ -26,7 +27,7 @@ function AppLoader() {
 }
 
 export default function App() {
-  const { loadFromStorage, hydrateAdmin, hydrateUser } = useAuthStore();
+  const { loadFromStorage, hydrateAdmin, hydrateUser, token } = useAuthStore();
   const { fetchSettings } = useSiteStore();
   const [mounted, setMounted] = useState(false);
 
@@ -41,6 +42,16 @@ export default function App() {
       // This ensures fresh data even after page refresh
       hydrateAdmin();
       hydrateUser();
+
+      // Handle ?ref= referral link parameter
+      // If not logged in and has ref param, navigate to register page
+      const params = new URLSearchParams(window.location.search);
+      const refCode = params.get('ref');
+      if (refCode && !token) {
+        useAppStore.getState().navigate('register', { referralCode: refCode.toUpperCase() });
+        // Clean URL
+        window.history.replaceState({}, '', window.location.pathname);
+      }
     });
     return () => cancelAnimationFrame(raf);
   }, []);

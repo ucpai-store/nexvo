@@ -17,7 +17,7 @@ import type { Page } from '@/stores/app-store';
 
 /* ───────── Nav items ───────── */
 const desktopNavItems: { label: string; page: Page; icon: React.ElementType }[] = [
-  { label: 'Home', page: 'home', icon: Home },
+  { label: 'Dashboard', page: 'home', icon: LayoutDashboard },
   { label: 'Produk', page: 'products', icon: ShoppingBag },
   { label: 'Paket', page: 'paket', icon: TrendingUp },
   { label: 'Deposit', page: 'deposit', icon: ArrowDownCircle },
@@ -28,7 +28,7 @@ const desktopNavItems: { label: string; page: Page; icon: React.ElementType }[] 
 ];
 
 const mobileBottomItems: { label: string; page: Page; icon: React.ElementType }[] = [
-  { label: 'Home', page: 'home', icon: Home },
+  { label: 'Home', page: 'home', icon: LayoutDashboard },
   { label: 'Paket', page: 'paket', icon: TrendingUp },
   { label: 'Wallet', page: 'deposit', icon: Wallet },
   { label: 'Jaringan', page: 'network', icon: Sun },
@@ -52,7 +52,7 @@ export default function UserHeader() {
     navigate('login');
   };
 
-  const isActive = (page: Page) => currentPage === page;
+  const isActive = (page: Page) => currentPage === page || (page === 'home' && currentPage === 'dashboard');
 
   return (
     <>

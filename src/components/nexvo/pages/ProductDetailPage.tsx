@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /* ───────── Types ───────── */
@@ -52,7 +52,6 @@ export default function ProductDetailPage() {
   const [successOpen, setSuccessOpen] = useState(false);
   const { pageData, navigate } = useAppStore();
   const { token, user, hydrateUser } = useAuthStore();
-  const { toast } = useToast();
 
   useEffect(() => {
     const productId = pageData?.productId as string;

@@ -31,7 +31,7 @@ function isValidEmail(email: string): boolean {
 }
 
 export default function RegisterPage() {
-  const { navigate } = useAppStore();
+  const { navigate, pageData } = useAppStore();
   const { setToken, setUser } = useAuthStore();
   const { logoUrl } = useSiteStore();
 
@@ -46,15 +46,23 @@ export default function RegisterPage() {
   const [showReferral, setShowReferral] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Auto-detect ?ref= query param on mount
+  // Auto-detect referral code from URL param or pageData
   useEffect(() => {
+    // First check pageData (from App navigation with ?ref= param)
+    const pageDataRef = pageData?.referralCode as string;
+    if (pageDataRef) {
+      setReferralCode(pageDataRef.toUpperCase());
+      setShowReferral(true);
+      return;
+    }
+    // Fallback: check URL query param
     const params = new URLSearchParams(window.location.search);
     const ref = params.get('ref');
     if (ref) {
       setReferralCode(ref.toUpperCase());
       setShowReferral(true);
     }
-  }, []);
+  }, [pageData]);
 
   const strength = getPasswordStrength(password);
   const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');

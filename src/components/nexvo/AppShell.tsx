@@ -125,7 +125,7 @@ export default function AppShell() {
   }
 
   const userPages: Record<string, React.ReactNode> = {
-    home: <HomePage />,
+    home: <UserDashboard />,
     dashboard: <UserDashboard />,
     products: <ProductsPage />,
     'product-detail': <ProductDetailPage />,
@@ -165,6 +165,16 @@ export default function AppShell() {
           <UserDashboard />
         </main>
         <div className="h-16 md:hidden" />
+        <AIChatBubble />
+      </div>
+    );
+  }
+
+  // ── Unauthenticated: show landing page for 'home' ──
+  if (!token && currentPage === 'home') {
+    return (
+      <div className="min-h-screen bg-[#070B14] flex flex-col">
+        <HomePage />
         <AIChatBubble />
       </div>
     );

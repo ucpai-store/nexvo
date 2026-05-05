@@ -23,6 +23,21 @@ interface Transaction {
   createdAt: string;
 }
 
+interface ActiveAsset {
+  id: string;
+  type: 'product' | 'investment';
+  name: string;
+  amount: number;
+  dailyProfit?: number;
+  totalProfitEarned?: number;
+  profitRate?: number;
+  duration?: number;
+  contractDays?: number;
+  status: string;
+  startDate: string;
+  endDate?: string;
+}
+
 const levelConfig: Record<string, { color: string; bg: string; border: string }> = {
   Bronze: { color: 'text-amber-600', bg: 'bg-amber-600/10', border: 'border-amber-600/20' },
   Silver: { color: 'text-gray-300', bg: 'bg-gray-300/10', border: 'border-gray-300/20' },
@@ -57,20 +72,44 @@ export default function UserDashboard() {
   const { navigate } = useAppStore();
   const { user, token, hydrateUser } = useAuthStore();
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
+  const [activeAssets, setActiveAssets] = useState<ActiveAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchUserData = useCallback(async () => {
     if (!token) return;
     try {
-      const [txRes] = await Promise.all([
+      const [txRes, investRes] = await Promise.all([
         fetch('/api/transactions?limit=5', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/investments?status=active&limit=10', { headers: { Authorization: `Bearer ${token}` } }),
         hydrateUser(),
       ]);
 
       const txData = await txRes.json();
+      const investData = await investRes.json();
 
       if (txData.success) setRecentTransactions(txData.data || []);
+
+      // Build active assets list from investments
+      const assets: ActiveAsset[] = [];
+      if (investData.success && investData.data) {
+        for (const inv of investData.data) {
+          assets.push({
+            id: inv.id,
+            type: 'investment',
+            name: inv.package?.name || 'Paket Investasi',
+            amount: inv.amount,
+            dailyProfit: inv.dailyProfit,
+            totalProfitEarned: inv.totalProfitEarned,
+            profitRate: inv.package?.profitRate,
+            contractDays: inv.package?.contractDays,
+            status: inv.status,
+            startDate: inv.startDate,
+            endDate: inv.endDate,
+          });
+        }
+      }
+      setActiveAssets(assets);
     } catch {
       setError('Gagal memuat data. Silakan coba lagi.');
     } finally {
@@ -257,11 +296,12 @@ export default function UserDashboard() {
       </div>
 
       {/* Quick Nav */}
-      <motion.div variants={itemVariants} className="grid grid-cols-4 gap-3">
+      <motion.div variants={itemVariants} className="grid grid-cols-4 sm:grid-cols-5 gap-3">
         {[
           { icon: ShoppingBag, label: 'Produk', page: 'products' as const, color: 'text-[#D4AF37]' },
+          { icon: Package, label: 'Paket', page: 'paket' as const, color: 'text-purple-400' },
           { icon: Shield, label: 'Bank', page: 'bank' as const, color: 'text-blue-400' },
-          { icon: Clock, label: 'Riwayat', page: 'history' as const, color: 'text-purple-400' },
+          { icon: Clock, label: 'Riwayat', page: 'history' as const, color: 'text-orange-400' },
           { icon: Zap, label: 'Referral', page: 'referral' as const, color: 'text-emerald-400' },
         ].map((item) => (
           <button
@@ -276,6 +316,42 @@ export default function UserDashboard() {
           </button>
         ))}
       </motion.div>
+
+      {/* Active Assets */}
+      {activeAssets.length > 0 && (
+        <motion.div variants={itemVariants} className="glass rounded-2xl p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-foreground font-semibold text-sm sm:text-base flex items-center gap-2">
+              <Package className="w-4 h-4 text-[#D4AF37]" />
+              Aset Aktif
+            </h3>
+            <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 text-[10px]">
+              {activeAssets.length} aset
+            </Badge>
+          </div>
+          <div className="space-y-3 max-h-64 overflow-y-auto">
+            {activeAssets.map((asset) => (
+              <div key={asset.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-purple-400/10 flex items-center justify-center shrink-0">
+                  <Package className="w-4 h-4 text-purple-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-foreground text-sm font-medium truncate">{asset.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-emerald-400 text-xs font-medium">+{formatRupiah(asset.dailyProfit || 0)}/hari</p>
+                    <span className="text-muted-foreground/50 text-[10px]">•</span>
+                    <p className="text-muted-foreground text-[10px]">Profit: {formatRupiah(asset.totalProfitEarned || 0)}</p>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-foreground text-sm font-semibold">{formatRupiah(asset.amount)}</p>
+                  <Badge className="bg-emerald-400/10 text-emerald-400 border-0 text-[9px] px-1.5 py-0">Aktif</Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       {/* Recent Activity */}
       <motion.div variants={itemVariants} className="glass rounded-2xl p-5 sm:p-6">

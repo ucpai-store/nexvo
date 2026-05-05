@@ -24,3 +24,28 @@ Stage Summary:
 - Complete transaction history showing all activity types
 - Dashboard shows all recent activity types, not just deposits/withdrawals
 - Referral link sharing was already implemented (?ref= parameter on register page + share button on ReferralPage)
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix AI feature alignment with homepage, fix all broken code, make features neat and proper
+
+Work Log:
+- Fixed AI Chat Bubble z-index: Changed chat window to z-[60] so it appears above the bottom nav and doesn't cover main content
+- Fixed AppShell routing: Authenticated users' "Home" page now shows UserDashboard instead of landing page (HomePage). Unauthenticated users see the landing page when navigating to "home"
+- Added ?ref= referral link support: page.tsx now detects ?ref= URL parameter and auto-navigates to register page with referral code pre-filled. URL is cleaned after processing.
+- Updated RegisterPage: Now reads referral code from both pageData (from App navigation) and URL query params
+- Fixed ProductDetailPage: Changed from useToast() hook to direct toast import for consistency
+- Updated UserHeader: Changed "Home" nav label to "Dashboard" with LayoutDashboard icon for clarity. Added isActive support for both 'home' and 'dashboard' pages.
+- Added Active Assets section to UserDashboard: Shows user's active investments with daily profit, total profit earned, and amounts. Fetches from /api/investments?status=active.
+- Updated Quick Nav in dashboard: Added "Paket" (Package) button, changed to 5-column grid with better icon colors
+- All lint checks pass cleanly
+
+Stage Summary:
+- AI chat bubble no longer covers/obscures the homepage content
+- Authenticated users see Dashboard as their home, unauthenticated users see the landing page
+- Referral links (?ref=CODE) now properly redirect to register page with pre-filled code
+- ProductDetailPage toast import fixed
+- Dashboard now shows Active Assets section with investment details
+- Nav items properly labeled (Dashboard instead of Home for authenticated users)
+- All features properly aligned and functional
