@@ -38,24 +38,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if account is verified
-    if (!user.isVerified) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Akun belum terverifikasi. Silakan verifikasi OTP WhatsApp dan email Anda.',
-          code: 'VERIFICATION_REQUIRED',
-          data: {
-            whatsapp: user.whatsapp,
-            email: user.email,
-            whatsappVerified: !user.otpCode,
-            emailVerified: !user.emailOtpCode,
-          },
-        },
-        { status: 403 }
-      );
-    }
-
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
       return NextResponse.json(
