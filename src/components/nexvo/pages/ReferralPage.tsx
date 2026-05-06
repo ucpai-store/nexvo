@@ -11,6 +11,7 @@ import { formatRupiah, maskWhatsApp } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 interface ReferralData {
   referralCode: string;
@@ -26,6 +27,7 @@ interface ReferralData {
 
 export default function ReferralPage() {
   const { user, token } = useAuthStore();
+  const t = useT();
   const [referralData, setReferralData] = useState<ReferralData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function ReferralPage() {
       const data = await res.json();
       if (data.success) setReferralData(data.data);
     } catch {
-      setError('Gagal memuat data referral. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -57,10 +59,10 @@ export default function ReferralPage() {
     try {
       await navigator.clipboard.writeText(referralLink);
       setCopied(true);
-      toast({ title: 'Berhasil', description: 'Link referral disalin!' });
+      toast({ title: 'Berhasil', description: t('referral.copied') });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({ title: 'Gagal', description: 'Gagal menyalin link', variant: 'destructive' });
+      toast({ title: 'Gagal', description: t('referral.copyFailed'), variant: 'destructive' });
     }
   };
 
@@ -79,7 +81,7 @@ export default function ReferralPage() {
     } else {
       try {
         await navigator.clipboard.writeText(shareText);
-        toast({ title: 'Berhasil', description: 'Link referral disalin!' });
+        toast({ title: 'Berhasil', description: t('referral.copied') });
       } catch {
         toast({ title: 'Gagal', description: 'Gagal menyalin', variant: 'destructive' });
       }
@@ -93,11 +95,11 @@ export default function ReferralPage() {
 
   // Referral level info
   const referralLevels = [
-    { level: 1, label: 'Level 1', desc: 'Undangan langsung', bonus: '10%', color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
-    { level: 2, label: 'Level 2', desc: 'Undangan dari Level 1', bonus: '5%', color: 'text-blue-400', bg: 'bg-blue-400/10' },
-    { level: 3, label: 'Level 3', desc: 'Undangan dari Level 2', bonus: '4%', color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-    { level: 4, label: 'Level 4', desc: 'Undangan dari Level 3', bonus: '3%', color: 'text-purple-400', bg: 'bg-purple-400/10' },
-    { level: 5, label: 'Level 5', desc: 'Undangan dari Level 4', bonus: '2%', color: 'text-rose-400', bg: 'bg-rose-400/10' },
+    { level: 1, label: 'Level 1', desc: t('referral.directInvite'), bonus: '10%', color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
+    { level: 2, label: 'Level 2', desc: t('referral.level1Invite'), bonus: '5%', color: 'text-blue-400', bg: 'bg-blue-400/10' },
+    { level: 3, label: 'Level 3', desc: t('referral.level2Invite'), bonus: '4%', color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+    { level: 4, label: 'Level 4', desc: t('referral.level3Invite'), bonus: '3%', color: 'text-purple-400', bg: 'bg-purple-400/10' },
+    { level: 5, label: 'Level 5', desc: t('referral.level4Invite'), bonus: '2%', color: 'text-rose-400', bg: 'bg-rose-400/10' },
   ];
 
   const retry = () => {
@@ -125,7 +127,7 @@ export default function ReferralPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
@@ -143,8 +145,8 @@ export default function ReferralPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-foreground text-xl font-bold">Referral</h1>
-        <p className="text-muted-foreground text-sm">Ajak teman dan dapatkan bonus</p>
+        <h1 className="text-foreground text-xl font-bold">{t('referral.title')}</h1>
+        <p className="text-muted-foreground text-sm">{t('referral.inviteFriends')}</p>
       </div>
 
       {/* Referral Code Card */}
@@ -161,7 +163,7 @@ export default function ReferralPage() {
             <Gift className="w-7 h-7 text-[#070B14]" />
           </div>
 
-          <p className="text-muted-foreground text-sm mb-2">Kode Referral Anda</p>
+          <p className="text-muted-foreground text-sm mb-2">{t('referral.yourCode')}</p>
 
           <div className="glass rounded-xl p-4 inline-flex items-center gap-3 mb-4">
             <span className="text-2xl sm:text-3xl font-bold text-gold-gradient tracking-wider font-mono">
@@ -171,7 +173,7 @@ export default function ReferralPage() {
 
           {/* Referral Link Field */}
           <div className="max-w-md mx-auto w-full mb-4">
-            <p className="text-muted-foreground text-xs mb-2">Link Referral Anda</p>
+            <p className="text-muted-foreground text-xs mb-2">{t('referral.yourLink')}</p>
             <div className="flex items-center gap-2">
               <div className="flex-1 glass rounded-xl px-3 py-2.5 text-left truncate">
                 <span className="text-sm text-foreground/80 font-mono break-all">{referralLink}</span>
@@ -197,15 +199,13 @@ export default function ReferralPage() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors"
             >
               <MessageCircle className="w-4 h-4 mr-2" />
-              WhatsApp
-            </Button>
+              {t('referral.shareViaWhatsApp')}</Button>
             <Button
               onClick={handleShare}
               className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
             >
               <Share2 className="w-4 h-4 mr-2" />
-              Bagikan
-            </Button>
+              {t('referral.shareVia')}</Button>
           </div>
         </div>
       </motion.div>
@@ -224,7 +224,7 @@ export default function ReferralPage() {
           <p className="text-2xl font-bold text-foreground">
             {referralData?.referrals?.length || 0}
           </p>
-          <p className="text-muted-foreground text-xs">Total Referral</p>
+          <p className="text-muted-foreground text-xs">{t('referral.totalReferrals')}</p>
         </motion.div>
 
         <motion.div
@@ -239,7 +239,7 @@ export default function ReferralPage() {
           <p className="text-2xl font-bold text-emerald-400">
             {formatRupiah(referralData?.totalBonus || 0)}
           </p>
-          <p className="text-muted-foreground text-xs">Bonus Earned</p>
+          <p className="text-muted-foreground text-xs">{t('referral.bonusEarned')}</p>
         </motion.div>
       </div>
 
@@ -252,7 +252,7 @@ export default function ReferralPage() {
       >
         <h3 className="text-foreground font-semibold text-sm mb-4 flex items-center gap-2">
           <Award className="w-4 h-4 text-[#D4AF37]" />
-          Level Bonus Referral
+          {t('referral.referralLevel')}
         </h3>
         <div className="space-y-3">
           {referralLevels.map((lvl) => (
@@ -281,7 +281,7 @@ export default function ReferralPage() {
       >
         <h3 className="text-foreground font-semibold text-sm mb-4 flex items-center gap-2">
           <UserPlus className="w-4 h-4 text-[#D4AF37]" />
-          Tim Referral
+          {t('referral.teamList')}
         </h3>
 
         {referralData?.referrals && referralData.referrals.length > 0 ? (
@@ -309,8 +309,8 @@ export default function ReferralPage() {
         ) : (
           <div className="text-center py-8">
             <Users className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">Belum ada tim referral</p>
-            <p className="text-muted-foreground text-xs mt-1">Bagikan kode Anda untuk mulai mendapatkan bonus</p>
+            <p className="text-muted-foreground text-sm">{t('referral.noTeam')}</p>
+            <p className="text-muted-foreground text-xs mt-1">{t('referral.shareCode')}</p>
           </div>
         )}
       </motion.div>

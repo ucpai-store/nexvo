@@ -17,6 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 interface Bank {
   id: string;
@@ -47,12 +48,12 @@ function getStatusBadge(status: string) {
   switch (status) {
     case 'success':
     case 'approved':
-      return <Badge className="bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 text-[10px]"><CheckCircle2 className="w-3 h-3 mr-0.5" />Berhasil</Badge>;
+      return <Badge className="bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 text-[10px]"><CheckCircle2 className="w-3 h-3 mr-0.5" />{t('dashboard.success')}</Badge>;
     case 'pending':
-      return <Badge className="bg-yellow-400/10 text-yellow-400 border border-yellow-400/20 text-[10px]"><Clock className="w-3 h-3 mr-0.5" />Pending</Badge>;
+      return <Badge className="bg-yellow-400/10 text-yellow-400 border border-yellow-400/20 text-[10px]"><Clock className="w-3 h-3 mr-0.5" />{t('dashboard.pending')}</Badge>;
     case 'failed':
     case 'rejected':
-      return <Badge className="bg-red-400/10 text-red-400 border border-red-400/20 text-[10px]"><XCircle className="w-3 h-3 mr-0.5" />Gagal</Badge>;
+      return <Badge className="bg-red-400/10 text-red-400 border border-red-400/20 text-[10px]"><XCircle className="w-3 h-3 mr-0.5" />{t('dashboard.failed')}</Badge>;
     default:
       return <Badge className="bg-white/5 text-muted-foreground text-[10px]">{status}</Badge>;
   }
@@ -72,10 +73,10 @@ function isWorkingHours(): { isWorking: boolean; message: string } {
 
   // Monday = 1, Friday = 5
   if (day === 0 || day === 6) {
-    return { isWorking: false, message: 'Withdraw hanya tersedia Senin - Jumat' };
+    return { isWorking: false, message: t('withdraw.weekdaysOnly') };
   }
   if (currentTime < 8 * 60 || currentTime > 17 * 60) {
-    return { isWorking: false, message: 'Withdraw hanya tersedia jam 08:00 - 17:00' };
+    return { isWorking: false, message: t('withdraw.hoursOnly') };
   }
   return { isWorking: true, message: '' };
 }
@@ -83,6 +84,7 @@ function isWorkingHours(): { isWorking: boolean; message: string } {
 export default function WithdrawPage() {
   const { token, user } = useAuthStore();
   const { navigate } = useAppStore();
+  const t = useT();
   const [banks, setBanks] = useState<Bank[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [settings, setSettings] = useState<SystemSettings>({});
@@ -113,7 +115,7 @@ export default function WithdrawPage() {
       if (withdrawData.success) setWithdrawals(withdrawData.data || []);
       if (settingsData.success) setSettings(settingsData.data || {});
     } catch {
-      setError('Gagal memuat data withdraw. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -135,7 +137,7 @@ export default function WithdrawPage() {
     e.preventDefault();
 
     if (!selectedBankId) {
-      toast({ title: 'Error', description: 'Pilih rekening bank', variant: 'destructive' });
+      toast({ title: 'Error', description: t('withdraw.selectBank'), variant: 'destructive' });
       return;
     }
     if (!numAmount || numAmount < minWithdraw) {
@@ -143,7 +145,7 @@ export default function WithdrawPage() {
       return;
     }
     if (numAmount > (user?.profitBalance || 0)) {
-      toast({ title: 'Error', description: 'Saldo profit tidak mencukupi', variant: 'destructive' });
+      toast({ title: 'Error', description: t('withdraw.insufficientProfit'), variant: 'destructive' });
       return;
     }
 
@@ -160,7 +162,7 @@ export default function WithdrawPage() {
       const data = await res.json();
 
       if (data.success) {
-        toast({ title: 'Berhasil', description: 'Withdraw berhasil diajukan' });
+        toast({ title: 'Berhasil', description: t('withdraw.withdrawSuccess') });
         setAmount('');
         fetchData();
       } else {
@@ -203,15 +205,14 @@ export default function WithdrawPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
-          </Button>
+            {t('dashboard.tryAgain')}</Button>
         </div>
       </div>
     );
@@ -226,17 +227,16 @@ export default function WithdrawPage() {
           className="glass rounded-2xl p-8 sm:p-12 text-center"
         >
           <Landmark className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-          <h3 className="text-foreground font-semibold mb-1">Belum Ada Rekening</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('withdraw.noBankYet')}</h3>
           <p className="text-muted-foreground text-sm mb-4">
-            Tambahkan rekening bank terlebih dahulu untuk melakukan withdrawal
+            {t('withdraw.addBankFirst')}
           </p>
           <Button
             onClick={() => navigate('bank')}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <Landmark className="w-4 h-4 mr-2" />
-            Tambah Rekening
-          </Button>
+            {t('withdraw.addBankBtn')}</Button>
         </motion.div>
       </div>
     );
@@ -246,8 +246,8 @@ export default function WithdrawPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-foreground text-xl font-bold">Withdraw</h1>
-        <p className="text-muted-foreground text-sm">Tarik saldo dari akun Anda</p>
+        <h1 className="text-foreground text-xl font-bold">{t('withdraw.title')}</h1>
+        <p className="text-muted-foreground text-sm">{t('withdraw.withdrawFunds')}</p>
       </div>
 
       {/* Working Hours Warning */}
@@ -259,7 +259,7 @@ export default function WithdrawPage() {
         >
           <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0" />
           <div>
-            <p className="text-foreground text-sm font-medium">Di Luar Jam Operasional</p>
+            <p className="text-foreground text-sm font-medium">{t('withdraw.outsideHours')}</p>
             <p className="text-muted-foreground text-xs">{workingHours.message}</p>
           </div>
         </motion.div>
@@ -274,7 +274,7 @@ export default function WithdrawPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Bank Selection */}
           <div className="space-y-2">
-            <Label className="text-foreground text-sm font-medium">Rekening Tujuan</Label>
+            <Label className="text-foreground text-sm font-medium">{t('withdraw.bankAccount')}</Label>
             <Select value={selectedBankId} onValueChange={setSelectedBankId}>
               <SelectTrigger className="w-full h-12 bg-input/50 border-border/50 rounded-xl text-foreground">
                 <SelectValue placeholder="Pilih rekening bank" />
@@ -310,7 +310,7 @@ export default function WithdrawPage() {
 
           {/* Amount */}
           <div className="space-y-2">
-            <Label className="text-foreground text-sm font-medium">Jumlah Withdraw</Label>
+            <Label className="text-foreground text-sm font-medium">{t('withdraw.withdrawAmount')}</Label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">Rp</span>
               <Input
@@ -338,18 +338,18 @@ export default function WithdrawPage() {
               className="glass rounded-xl p-4 space-y-2"
             >
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Jumlah</span>
+                <span className="text-muted-foreground">{t('withdraw.amount')}</span>
                 <span className="text-foreground font-medium">{formatRupiah(numAmount)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground flex items-center gap-1">
-                  Biaya Admin
+                  {t('withdraw.adminFee')}
                   <Info className="w-3 h-3" />
                 </span>
                 <span className="text-red-400 font-medium">-{formatRupiah(fee)}</span>
               </div>
               <div className="border-t border-border/30 pt-2 flex items-center justify-between text-sm">
-                <span className="text-foreground font-medium">Diterima</span>
+                <span className="text-foreground font-medium">{t('withdraw.received')}</span>
                 <span className="text-emerald-400 font-bold text-base">{formatRupiah(netAmount)}</span>
               </div>
             </motion.div>
@@ -364,7 +364,7 @@ export default function WithdrawPage() {
             {submitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Memproses...
+                t('common.processing')
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ export default function WithdrawPage() {
         transition={{ delay: 0.1 }}
         className="glass rounded-2xl p-5 sm:p-6"
       >
-        <h3 className="text-foreground font-semibold text-sm sm:text-base mb-4">Riwayat Withdraw</h3>
+        <h3 className="text-foreground font-semibold text-sm sm:text-base mb-4">{t('withdraw.withdrawHistory')}</h3>
 
         {withdrawals.length > 0 ? (
           <div className="space-y-3 max-h-96 overflow-y-auto">
@@ -393,7 +393,7 @@ export default function WithdrawPage() {
                   <ArrowUpCircle className="w-4 h-4 text-blue-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-foreground text-sm font-medium">Withdraw</p>
+                  <p className="text-foreground text-sm font-medium">{t('withdraw.title')}</p>
                   <p className="text-muted-foreground text-xs">{wd.bankName} • {wd.accountNo.slice(-4)}</p>
                   <p className="text-muted-foreground text-xs">{formatDate(wd.createdAt)}</p>
                   {wd.note && (
@@ -415,7 +415,7 @@ export default function WithdrawPage() {
         ) : (
           <div className="text-center py-8">
             <Clock className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">Belum ada riwayat withdraw</p>
+            <p className="text-muted-foreground text-sm">{t('withdraw.noWithdrawHistory')}</p>
           </div>
         )}
       </motion.div>

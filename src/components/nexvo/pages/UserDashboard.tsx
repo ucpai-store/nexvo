@@ -10,6 +10,7 @@ import {
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah, maskWhatsApp } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -50,19 +51,19 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function getStatusConfig(status: string) {
+function getStatusConfig(status: string, t: (key: string) => string) {
   switch (status) {
     case 'success':
     case 'approved':
     case 'active':
-      return { label: 'Berhasil', color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
+      return { label: t('dashboard.success'), color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
     case 'completed':
-      return { label: 'Selesai', color: 'text-blue-400', bg: 'bg-blue-400/10' };
+      return { label: t('dashboard.completed'), color: 'text-blue-400', bg: 'bg-blue-400/10' };
     case 'pending':
-      return { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
+      return { label: t('dashboard.pending'), color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
     case 'failed':
     case 'rejected':
-      return { label: 'Gagal', color: 'text-red-400', bg: 'bg-red-400/10' };
+      return { label: t('dashboard.failed'), color: 'text-red-400', bg: 'bg-red-400/10' };
     default:
       return { label: status, color: 'text-muted-foreground', bg: 'bg-white/5' };
   }
@@ -71,6 +72,7 @@ function getStatusConfig(status: string) {
 export default function UserDashboard() {
   const { navigate } = useAppStore();
   const { user, token, hydrateUser } = useAuthStore();
+  const t = useT();
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [activeAssets, setActiveAssets] = useState<ActiveAsset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,14 +92,13 @@ export default function UserDashboard() {
 
       if (txData.success) setRecentTransactions(txData.data || []);
 
-      // Build active assets list from investments
       const assets: ActiveAsset[] = [];
       if (investData.success && investData.data) {
         for (const inv of investData.data) {
           assets.push({
             id: inv.id,
             type: 'investment',
-            name: inv.package?.name || 'Paket Investasi',
+            name: inv.package?.name || t('paket.investmentPackages'),
             amount: inv.amount,
             dailyProfit: inv.dailyProfit,
             totalProfitEarned: inv.totalProfitEarned,
@@ -111,11 +112,11 @@ export default function UserDashboard() {
       }
       setActiveAssets(assets);
     } catch {
-      setError('Gagal memuat data. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
-  }, [token, hydrateUser]);
+  }, [token, hydrateUser, t]);
 
   useEffect(() => {
     fetchUserData();
@@ -166,14 +167,14 @@ export default function UserDashboard() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
+            {t('dashboard.tryAgain')}
           </Button>
         </div>
       </div>
@@ -190,7 +191,6 @@ export default function UserDashboard() {
       {/* Profile Card */}
       <motion.div variants={itemVariants} className="glass glow-gold rounded-2xl p-5 sm:p-6">
         <div className="flex items-center gap-4">
-          {/* Avatar */}
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gold-gradient flex items-center justify-center text-xl sm:text-2xl font-bold text-[#070B14] shrink-0">
             {user?.name?.charAt(0) || 'U'}
           </div>
@@ -228,7 +228,7 @@ export default function UserDashboard() {
             <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center">
               <Wallet className="w-5 h-5 text-[#D4AF37]" />
             </div>
-            <span className="text-muted-foreground text-sm">Saldo Utama</span>
+            <span className="text-muted-foreground text-sm">{t('dashboard.mainBalance')}</span>
           </div>
           <p className="text-2xl sm:text-3xl font-bold text-gold-gradient">
             {formatRupiah(user?.mainBalance || 0)}
@@ -241,7 +241,7 @@ export default function UserDashboard() {
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-emerald-400" />
             </div>
-            <span className="text-muted-foreground text-sm">Saldo Profit</span>
+            <span className="text-muted-foreground text-sm">{t('dashboard.profitBalance')}</span>
           </div>
           <p className="text-2xl sm:text-3xl font-bold text-emerald-400">
             {formatRupiah(user?.profitBalance || 0)}
@@ -256,24 +256,24 @@ export default function UserDashboard() {
           className="h-14 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold-strong text-sm"
         >
           <ArrowDownCircle className="w-5 h-5 mr-2" />
-          Deposit
+          {t('dashboard.depositBtn')}
         </Button>
         <Button
           onClick={() => navigate('withdraw')}
           className="h-14 bg-card-gradient border border-[#D4AF37]/20 text-foreground font-semibold rounded-xl hover:bg-white/5 hover:border-[#D4AF37]/40 transition-all text-sm"
         >
           <ArrowUpCircle className="w-5 h-5 mr-2 text-[#D4AF37]" />
-          Withdraw
+          {t('dashboard.withdrawBtn')}
         </Button>
       </motion.div>
 
       {/* Earnings Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { icon: ArrowDownCircle, label: 'Total Deposit', value: user?.totalDeposit || 0, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-          { icon: ArrowUpCircle, label: 'Total Withdraw', value: user?.totalWithdraw || 0, color: 'text-blue-400', bg: 'bg-blue-400/10' },
-          { icon: TrendingUp, label: 'Total Profit', value: user?.totalProfit || 0, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
-          { icon: Award, label: 'Level', value: user?.level || 'Bronze', color: level.color, bg: level.bg, isText: true },
+          { icon: ArrowDownCircle, label: t('dashboard.totalDeposit'), value: user?.totalDeposit || 0, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+          { icon: ArrowUpCircle, label: t('dashboard.totalWithdraw'), value: user?.totalWithdraw || 0, color: 'text-blue-400', bg: 'bg-blue-400/10' },
+          { icon: TrendingUp, label: t('dashboard.totalProfit'), value: user?.totalProfit || 0, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/10' },
+          { icon: Award, label: t('dashboard.level'), value: user?.level || 'Bronze', color: level.color, bg: level.bg, isText: true },
         ].map((item) => (
           <motion.div
             key={item.label}
@@ -298,11 +298,11 @@ export default function UserDashboard() {
       {/* Quick Nav */}
       <motion.div variants={itemVariants} className="grid grid-cols-4 sm:grid-cols-5 gap-3">
         {[
-          { icon: ShoppingBag, label: 'Produk', page: 'products' as const, color: 'text-[#D4AF37]' },
-          { icon: Package, label: 'Aset', page: 'assets' as const, color: 'text-purple-400' },
-          { icon: TrendingUp, label: 'Paket', page: 'paket' as const, color: 'text-[#D4AF37]' },
-          { icon: Shield, label: 'Bank', page: 'bank' as const, color: 'text-blue-400' },
-          { icon: Clock, label: 'Riwayat', page: 'history' as const, color: 'text-orange-400' },
+          { icon: ShoppingBag, label: t('nav.products'), page: 'products' as const, color: 'text-[#D4AF37]' },
+          { icon: Package, label: t('nav.assets'), page: 'assets' as const, color: 'text-purple-400' },
+          { icon: TrendingUp, label: t('nav.paket'), page: 'paket' as const, color: 'text-[#D4AF37]' },
+          { icon: Shield, label: t('nav.bank'), page: 'bank' as const, color: 'text-blue-400' },
+          { icon: Clock, label: t('nav.history'), page: 'history' as const, color: 'text-orange-400' },
         ].map((item) => (
           <button
             key={item.page}
@@ -323,13 +323,13 @@ export default function UserDashboard() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-foreground font-semibold text-sm sm:text-base flex items-center gap-2">
               <Package className="w-4 h-4 text-[#D4AF37]" />
-              Aset Aktif
+              {t('dashboard.activeAssets')}
             </h3>
             <button
               onClick={() => navigate('assets')}
               className="text-[#D4AF37] text-xs font-medium hover:underline flex items-center gap-1"
             >
-              Lihat Semua
+              {t('dashboard.viewAll')}
               <ChevronRight className="w-3 h-3" />
             </button>
           </div>
@@ -342,14 +342,14 @@ export default function UserDashboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-foreground text-sm font-medium truncate">{asset.name}</p>
                   <div className="flex items-center gap-2">
-                    <p className="text-emerald-400 text-xs font-medium">+{formatRupiah(asset.dailyProfit || 0)}/hari</p>
+                    <p className="text-emerald-400 text-xs font-medium">+{formatRupiah(asset.dailyProfit || 0)}{t('dashboard.perDay')}</p>
                     <span className="text-muted-foreground/50 text-[10px]">•</span>
                     <p className="text-muted-foreground text-[10px]">Profit: {formatRupiah(asset.totalProfitEarned || 0)}</p>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-foreground text-sm font-semibold">{formatRupiah(asset.amount)}</p>
-                  <Badge className="bg-emerald-400/10 text-emerald-400 border-0 text-[9px] px-1.5 py-0">Aktif</Badge>
+                  <Badge className="bg-emerald-400/10 text-emerald-400 border-0 text-[9px] px-1.5 py-0">{t('dashboard.active')}</Badge>
                 </div>
               </div>
             ))}
@@ -360,14 +360,14 @@ export default function UserDashboard() {
       {/* Recent Activity */}
       <motion.div variants={itemVariants} className="glass rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-foreground font-semibold text-sm sm:text-base">Aktivitas Terbaru</h3>
+          <h3 className="text-foreground font-semibold text-sm sm:text-base">{t('dashboard.recentActivity')}</h3>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate('history')}
             className="text-[#D4AF37] text-xs hover:text-[#F0D060] hover:bg-[#D4AF37]/10 rounded-xl"
           >
-            Lihat Semua
+            {t('dashboard.viewAll')}
             <ChevronRight className="w-3 h-3 ml-1" />
           </Button>
         </div>
@@ -375,7 +375,7 @@ export default function UserDashboard() {
         {recentTransactions.length > 0 ? (
           <div className="space-y-3">
             {recentTransactions.map((tx) => {
-              const statusCfg = getStatusConfig(tx.status);
+              const statusCfg = getStatusConfig(tx.status, t);
               const typeIcon = {
                 deposit: { icon: ArrowDownCircle, color: 'text-emerald-400', bg: 'bg-emerald-400/10', prefix: '+' },
                 withdraw: { icon: ArrowUpCircle, color: 'text-blue-400', bg: 'bg-blue-400/10', prefix: '-' },
@@ -386,12 +386,12 @@ export default function UserDashboard() {
               }[tx.type] || { icon: Clock, color: 'text-muted-foreground', bg: 'bg-white/5', prefix: '' };
               const Icon = typeIcon.icon;
               const typeLabel = {
-                deposit: 'Deposit',
-                withdraw: 'Withdraw',
-                purchase: 'Beli Produk',
-                investment: 'Investasi',
-                bonus: 'Bonus',
-                profit: 'Profit',
+                deposit: t('dashboard.depositBtn'),
+                withdraw: t('dashboard.withdrawBtn'),
+                purchase: t('dashboard.buyProduct'),
+                investment: t('dashboard.investment'),
+                bonus: t('dashboard.bonus'),
+                profit: t('dashboard.profit'),
               }[tx.type] || tx.type;
               return (
                 <div key={`${tx.type}-${tx.id}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors">
@@ -418,7 +418,7 @@ export default function UserDashboard() {
         ) : (
           <div className="text-center py-8">
             <Clock className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">Belum ada aktivitas</p>
+            <p className="text-muted-foreground text-sm">{t('dashboard.noActivity')}</p>
           </div>
         )}
       </motion.div>
@@ -426,7 +426,7 @@ export default function UserDashboard() {
       {/* Member Since */}
       <motion.div variants={itemVariants} className="text-center pb-4">
         <p className="text-muted-foreground/50 text-xs">
-          Member sejak {user?.createdAt ? formatDate(user.createdAt) : '-'}
+          {t('dashboard.memberSince')} {user?.createdAt ? formatDate(user.createdAt) : '-'}
         </p>
       </motion.div>
     </motion.div>

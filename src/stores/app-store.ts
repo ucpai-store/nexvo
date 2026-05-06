@@ -4,6 +4,7 @@ export type Page =
   | 'home' | 'login' | 'register' | 'otp'
   | 'dashboard' | 'products' | 'product-detail' | 'deposit' | 'withdraw'
   | 'bank' | 'history' | 'settings' | 'referral' | 'download' | 'paket' | 'network' | 'assets'
+  | 'salary-bonus' | 'matching-bonus'
   | 'admin-login' | 'admin-dashboard' | 'admin-users' | 'admin-products'
   | 'admin-deposits' | 'admin-withdrawals' | 'admin-asset' | 'admin-payment'
   | 'admin-app' | 'admin-banners' | 'admin-settings' | 'admin-live'

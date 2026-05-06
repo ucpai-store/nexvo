@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useT } from '@/lib/i18n';
 
 /* ───────── Types ───────── */
 interface Product {
@@ -30,11 +31,11 @@ interface Product {
 type FilterTab = 'semua' | 'emas' | 'perak' | 'berlian';
 
 /* ───────── Filter Config ───────── */
-const filterTabs: { key: FilterTab; label: string; icon: React.ElementType }[] = [
-  { key: 'semua', label: 'Semua', icon: ShoppingBag },
-  { key: 'emas', label: 'Emas', icon: Sparkles },
-  { key: 'perak', label: 'Perak', icon: Package },
-  { key: 'berlian', label: 'Berlian', icon: TrendingUp },
+const filterTabKeys: { key: FilterTab; labelKey: string; icon: React.ElementType }[] = [
+  { key: 'semua', labelKey: 'products.all', icon: ShoppingBag },
+  { key: 'emas', labelKey: 'products.gold', icon: Sparkles },
+  { key: 'perak', labelKey: 'products.silver', icon: Package },
+  { key: 'berlian', labelKey: 'products.diamond', icon: TrendingUp },
 ];
 
 function getCategoryFromPrice(price: number): FilterTab {
@@ -96,20 +97,20 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
         <div className="grid grid-cols-2 gap-2 mb-4">
           <div className="glass rounded-xl p-2.5 text-center">
             <Clock className="w-3.5 h-3.5 text-[#D4AF37] mx-auto mb-1" />
-            <p className="text-foreground text-xs font-medium">{product.duration} Hari</p>
-            <p className="text-muted-foreground text-[10px]">Durasi</p>
+            <p className="text-foreground text-xs font-medium">{product.duration} {t("products.days")}</p>
+            <p className="text-muted-foreground text-[10px]">{t("products.duration")}</p>
           </div>
           <div className="glass rounded-xl p-2.5 text-center">
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400 mx-auto mb-1" />
             <p className="text-emerald-400 text-xs font-medium">{formatRupiah(product.estimatedProfit)}</p>
-            <p className="text-muted-foreground text-[10px]">Est. Profit</p>
+            <p className="text-muted-foreground text-[10px]">{t("products.estProfit")}</p>
           </div>
         </div>
 
         {/* Quota Bar */}
         <div className="mb-4">
           <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-muted-foreground">Kuota Terisi</span>
+            <span className="text-muted-foreground">{t("products.quotaFilled")}</span>
             <span className="text-foreground font-medium">{quotaPercent}%</span>
           </div>
           <div className="h-2 rounded-full bg-white/5 overflow-hidden">
@@ -121,7 +122,7 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
             />
           </div>
           <div className="flex items-center justify-between text-[10px] mt-1">
-            <span className="text-muted-foreground">Tersisa: {remaining}</span>
+            <span className="text-muted-foreground">{t("products.remaining")}: {remaining}</span>
             <span className="text-muted-foreground">{product.quotaUsed}/{product.quota}</span>
           </div>
         </div>
@@ -131,7 +132,7 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
           onClick={onBuy}
           className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all mt-auto h-11"
         >
-          Beli Sekarang
+          {t("products.buyNow")}
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
@@ -167,6 +168,7 @@ export default function ProductsPage() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>('semua');
   const { navigate } = useAppStore();
   const { token } = useAuthStore();
+  const t = useT();
 
   useEffect(() => {
     fetch('/api/products')
@@ -199,10 +201,10 @@ export default function ProductsPage() {
         className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-4"
       >
         <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-1">
-          <span className="text-gold-gradient">Produk Investasi</span>
+          <span className="text-gold-gradient">{t("products.investmentProducts")}</span>
         </h1>
         <p className="text-muted-foreground text-sm">
-          Pilih paket yang sesuai dengan tujuan investasi Anda
+          {t("products.selectProduct")}
         </p>
       </motion.div>
 
@@ -214,7 +216,7 @@ export default function ProductsPage() {
         className="px-4 sm:px-6 lg:px-8 mb-6"
       >
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {filterTabs.map((tab) => (
+          {filterTabKeys.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveFilter(tab.key)}
@@ -225,7 +227,7 @@ export default function ProductsPage() {
               }`}
             >
               <tab.icon className="w-4 h-4" />
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
@@ -257,11 +259,11 @@ export default function ProductsPage() {
             className="glass rounded-2xl p-8 sm:p-12 text-center"
           >
             <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-foreground font-semibold text-lg mb-2">Belum Ada Produk</h3>
+            <h3 className="text-foreground font-semibold text-lg mb-2">{t("products.noProducts")}</h3>
             <p className="text-muted-foreground text-sm">
               {activeFilter !== 'semua'
-                ? `Tidak ada produk dalam kategori ${activeFilter}`
-                : 'Belum ada produk yang tersedia saat ini'}
+                ? `{t("products.noCategory")} ${activeFilter}`
+                : '{t("products.noProducts")}'}
             </p>
           </motion.div>
         )}

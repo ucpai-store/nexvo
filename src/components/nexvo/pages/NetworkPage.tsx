@@ -12,6 +12,7 @@ import { useAppStore } from '@/stores/app-store';
 import { formatRupiah } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 /* ───────── Types ───────── */
 interface MemberNode {
@@ -556,6 +557,7 @@ function LevelReferralList({
 export default function NetworkPage() {
   const { token, user } = useAuthStore();
   const { navigate } = useAppStore();
+  const t = useT();
   const [networkData, setNetworkData] = useState<NetworkData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -570,10 +572,10 @@ export default function NetworkPage() {
       if (data.success) {
         setNetworkData(data.data);
       } else {
-        setError(data.error || 'Gagal memuat data jaringan');
+        setError(data.error || t('common.error'));
       }
     } catch {
-      setError('Gagal memuat data jaringan. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -588,13 +590,13 @@ export default function NetworkPage() {
     try {
       await navigator.clipboard.writeText(networkData.referralCode);
       toast({
-        title: 'Kode Referral Disalin!',
+        title: t('network.codeCopied'),
         description: `Kode ${networkData.referralCode} telah disalin ke clipboard`,
       });
     } catch {
       toast({
-        title: 'Gagal Menyalin',
-        description: 'Tidak dapat menyalin kode referral',
+        title: t('network.copyFailed'),
+        description: t('network.copyFailed'),
         variant: 'destructive',
       });
     }
@@ -631,8 +633,8 @@ export default function NetworkPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
-          <p className="text-muted-foreground text-sm mb-6">{error || 'Data jaringan tidak tersedia'}</p>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
+          <p className="text-muted-foreground text-sm mb-6">{error || t('network.networkUnavailable')}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
@@ -665,18 +667,17 @@ export default function NetworkPage() {
           <div className="flex items-center justify-center gap-2 mb-4">
             <Sun className="w-6 h-6 text-[#D4AF37]" />
             <h1 className="text-gold-gradient text-2xl sm:text-3xl lg:text-4xl font-bold">
-              Jaringan Matahari
-            </h1>
+              {t('network.solarNetwork')}</h1>
           </div>
           <p className="text-center text-muted-foreground text-xs sm:text-sm mb-5">
-            Visualisasi jaringan referral Anda dalam bentuk matahari
+            {t('network.atCenter')}
           </p>
 
           {/* Referral code */}
           <div className="flex items-center justify-center mb-6">
             <div className="glass rounded-xl px-4 py-2.5 flex items-center gap-3">
               <Crown className="w-4 h-4 text-[#D4AF37]" />
-              <span className="text-muted-foreground text-xs">Kode Referral:</span>
+              <span className="text-muted-foreground text-xs">{t('referral.yourCode')}:</span>
               <span className="text-[#D4AF37] text-lg font-bold tracking-wider">
                 {networkData.referralCode}
               </span>
@@ -694,16 +695,14 @@ export default function NetworkPage() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-md mx-auto">
             <div className="glass rounded-xl p-3 text-center">
               <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">
-                Total Group Omzet
-              </p>
+                {t('network.groupOmzet')}</p>
               <p className="text-gold-gradient text-base sm:text-lg font-bold">
                 {formatRupiah(networkData.myGroupOmzet)}
               </p>
             </div>
             <div className="glass rounded-xl p-3 text-center">
               <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">
-                Referral Langsung
-              </p>
+                {t('network.directReferrals')}</p>
               <p className="text-gold-gradient text-base sm:text-lg font-bold">
                 {networkData.directReferralCount}
               </p>
@@ -722,10 +721,10 @@ export default function NetworkPage() {
         <div className="text-center mb-2">
           <div className="flex items-center justify-center gap-2 mb-1">
             <Sun className="w-5 h-5 text-[#D4AF37]" />
-            <h2 className="text-foreground font-semibold text-base sm:text-lg">Visualisasi Jaringan</h2>
+            <h2 className="text-foreground font-semibold text-base sm:text-lg">{t('network.networkVisualization')}</h2>
           </div>
           <p className="text-muted-foreground text-xs">
-            Anda berada di pusat matahari · {networkData.totalNetworkCount} total anggota jaringan
+            {t('network.atCenter')} · {networkData.totalNetworkCount} total anggota jaringan
           </p>
         </div>
 
@@ -743,9 +742,9 @@ export default function NetworkPage() {
         transition={{ delay: 0.3 }}
       >
         <div className="text-center mb-5">
-          <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold mb-1">Detail Per Level</h2>
+          <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold mb-1">{t('network.levelDetail')}</h2>
           <p className="text-muted-foreground text-xs sm:text-sm">
-            Informasi omzet dan bonus di setiap level jaringan
+            {t('network.infoOmzetBonus')}
           </p>
         </div>
 
@@ -777,32 +776,32 @@ export default function NetworkPage() {
         transition={{ delay: 0.4 }}
       >
         <div className="text-center mb-5">
-          <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold mb-1">Ringkasan Bonus</h2>
+          <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold mb-1">{t('network.bonusSummary')}</h2>
           <p className="text-muted-foreground text-xs sm:text-sm">
-            Total bonus yang telah Anda terima dari berbagai sumber
+            {t('network.bonusSummaryDesc')}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <BonusStatCard
-            title="Total Bonus Sponsor"
+            title="t('network.totalSponsorBonus')"
             amount={bonusStats.sponsor.totalAmount}
             icon={TrendingUp}
-            subtitle="Dari investasi referral"
+            subtitle="t('network.fromInvestmentReferral')"
             delay={0.5}
           />
           <BonusStatCard
-            title="Total Bonus Level"
+            title="t('network.totalLevelBonus')"
             amount={bonusStats.level.totalAmount}
             icon={Users}
-            subtitle="Berdasarkan omzet grup"
+            subtitle="t('network.basedOnOmzet')"
             delay={0.6}
           />
           <BonusStatCard
-            title="Total Bonus Reward"
+            title="t('network.totalRewardBonus')"
             amount={bonusStats.reward.totalAmount}
             icon={Gift}
-            subtitle="Pencapaian milestone"
+            subtitle="t('network.milestoneAchievement')"
             delay={0.7}
           />
         </div>
@@ -820,7 +819,7 @@ export default function NetworkPage() {
             <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold">Reward Milestone</h2>
           </div>
           <p className="text-muted-foreground text-xs sm:text-sm">
-            Capai target omzet grup untuk mendapatkan bonus reward
+            {t('network.achieveTarget')}
           </p>
         </div>
 
@@ -836,7 +835,7 @@ export default function NetworkPage() {
           {milestones.length === 0 && (
             <div className="glass-strong rounded-2xl p-8 text-center">
               <Gift className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="text-muted-foreground text-sm">Belum ada data milestone</p>
+              <p className="text-muted-foreground text-sm">{t('network.noMilestone')}</p>
             </div>
           )}
         </div>
@@ -851,10 +850,10 @@ export default function NetworkPage() {
         <div className="text-center mb-5">
           <div className="flex items-center justify-center gap-2 mb-1">
             <Users className="w-5 h-5 text-[#D4AF37]" />
-            <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold">Daftar Referral</h2>
+            <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold">{t('network.referralList')}</h2>
           </div>
           <p className="text-muted-foreground text-xs sm:text-sm">
-            Klik level untuk melihat daftar anggota
+            {t('network.clickToView')}
           </p>
         </div>
 
@@ -873,15 +872,14 @@ export default function NetworkPage() {
           {networkData.totalNetworkCount === 0 && (
             <div className="glass-strong rounded-2xl p-8 text-center">
               <Users className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="text-muted-foreground text-sm">Belum ada anggota di jaringan Anda</p>
+              <p className="text-muted-foreground text-sm">{t('network.noMembers')}</p>
               <Button
                 onClick={() => navigate('referral')}
                 variant="outline"
                 className="mt-4 border-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded-xl"
               >
                 <ChevronRight className="w-4 h-4 mr-1" />
-                Ajak Teman Sekarang
-              </Button>
+                {t('network.inviteFriendsNow')}</Button>
             </div>
           )}
         </div>

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 function getPasswordStrength(password: string): { level: number; label: string; color: string } {
   if (!password) return { level: 0, label: '', color: '' };
@@ -21,9 +22,9 @@ function getPasswordStrength(password: string): { level: number; label: string; 
   if (/[A-Z]/.test(password)) score++;
   if (/[0-9]/.test(password)) score++;
   if (/[^A-Za-z0-9]/.test(password)) score++;
-  if (score <= 2) return { level: 1, label: 'Lemah', color: 'bg-red-500' };
-  if (score <= 3) return { level: 2, label: 'Sedang', color: 'bg-yellow-500' };
-  return { level: 3, label: 'Kuat', color: 'bg-emerald-500' };
+  if (score <= 2) return { level: 1, label: t('auth.strengthWeak'), color: 'bg-red-500' };
+  if (score <= 3) return { level: 2, label: t('auth.strengthMedium'), color: 'bg-yellow-500' };
+  return { level: 3, label: t('auth.strengthStrong'), color: 'bg-emerald-500' };
 }
 
 function isValidEmail(email: string): boolean {
@@ -34,6 +35,7 @@ export default function RegisterPage() {
   const { navigate, pageData } = useAppStore();
   const { setToken, setUser } = useAuthStore();
   const { logoUrl } = useSiteStore();
+  const t = useT();
 
   // Form fields
   const [whatsapp, setWhatsapp] = useState('');
@@ -73,27 +75,27 @@ export default function RegisterPage() {
     e.preventDefault();
 
     if (!whatsapp || !email || !password || !confirmPassword) {
-      toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.allFieldsRequired'), variant: 'destructive' });
       return;
     }
 
     if (cleanWhatsapp.length < 10) {
-      toast({ title: 'Error', description: 'Masukkan nomor WhatsApp yang valid', variant: 'destructive' });
+      toast({ title: 'Error', description: t('auth.validWhatsApp'), variant: 'destructive' });
       return;
     }
 
     if (!isValidEmail(email)) {
-      toast({ title: 'Error', description: 'Masukkan email yang valid', variant: 'destructive' });
+      toast({ title: 'Error', description: t('auth.validEmail'), variant: 'destructive' });
       return;
     }
 
     if (password.length < 6) {
-      toast({ title: 'Error', description: 'Password minimal 6 karakter', variant: 'destructive' });
+      toast({ title: 'Error', description: t('auth.minChars'), variant: 'destructive' });
       return;
     }
 
     if (password !== confirmPassword) {
-      toast({ title: 'Error', description: 'Password tidak cocok', variant: 'destructive' });
+      toast({ title: 'Error', description: t('auth.passwordMismatch'), variant: 'destructive' });
       return;
     }
 
@@ -113,13 +115,13 @@ export default function RegisterPage() {
         setToken(data.data.token);
         setUser(data.data.user);
 
-        toast({ title: 'Berhasil!', description: 'Akun berhasil dibuat! Selamat datang di NEXVO.' });
+        toast({ title: 'Berhasil!', description: t('auth.registerSuccess') });
         navigate('dashboard');
       } else {
         toast({ title: 'Gagal', description: data.error || 'Registrasi gagal', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.networkError'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -172,7 +174,7 @@ export default function RegisterPage() {
           <form onSubmit={handleRegister} className="space-y-4">
             {/* ── WhatsApp Number ── */}
             <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Nomor WhatsApp</Label>
+              <Label className="text-foreground text-sm font-medium">{t('auth.whatsappNumber')}</Label>
               <div className="relative">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-muted-foreground text-sm font-medium">
                   <Phone className="w-4 h-4" />
@@ -190,7 +192,7 @@ export default function RegisterPage() {
 
             {/* ── Email ── */}
             <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Alamat Email</Label>
+              <Label className="text-foreground text-sm font-medium">{t('auth.emailAddress')}</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -205,12 +207,12 @@ export default function RegisterPage() {
 
             {/* ── Password ── */}
             <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Password</Label>
+              <Label className="text-foreground text-sm font-medium">{t('auth.password')}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="t('auth.minChars')"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -246,12 +248,12 @@ export default function RegisterPage() {
 
             {/* ── Confirm Password ── */}
             <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Konfirmasi Password</Label>
+              <Label className="text-foreground text-sm font-medium">{t('auth.confirmPassword')}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type={showConfirmPassword ? 'text' : 'password'}
-                  placeholder="Ulangi password"
+                  placeholder="t('auth.minChars')"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -272,13 +274,13 @@ export default function RegisterPage() {
             {/* ── Referral Code ── */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-foreground text-sm font-medium">Kode Referral</Label>
+                <Label className="text-foreground text-sm font-medium">{t('auth.referralCode')}</Label>
                 <button
                   type="button"
                   onClick={() => setShowReferral(!showReferral)}
                   className="text-[#D4AF37] text-xs font-medium hover:underline"
                 >
-                  {showReferral ? 'Sembunyikan' : 'Punya kode?'}
+                  {showReferral ? t('auth.hide') : t('auth.haveCode')}
                 </button>
               </div>
               {showReferral && (
@@ -290,7 +292,7 @@ export default function RegisterPage() {
                     <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       type="text"
-                      placeholder="Masukkan kode referral (opsional)"
+                      placeholder="t('auth.referralCodeOptional')"
                       value={referralCode}
                       onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
                       className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -309,11 +311,11 @@ export default function RegisterPage() {
               {loading ? (
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                  Mendaftar...
+                  t('common.processing')
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  Daftar Sekarang
+                  {t('auth.registerNow')}
                   <ChevronRight className="w-4 h-4" />
                 </div>
               )}
@@ -323,12 +325,12 @@ export default function RegisterPage() {
           {/* Links */}
           <div className="mt-6 text-center">
             <p className="text-muted-foreground text-sm">
-              Sudah punya akun?{' '}
+              {t('auth.hasAccount')}{' '}
               <button
                 onClick={() => navigate('login')}
                 className="text-[#D4AF37] font-medium hover:underline"
               >
-                Masuk
+                {t('auth.signIn')}
               </button>
             </p>
           </div>

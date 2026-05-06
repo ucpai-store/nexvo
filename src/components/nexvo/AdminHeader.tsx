@@ -13,30 +13,33 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
 import { getFileUrl } from '@/lib/file-url';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
+import LanguageSwitcher from '@/components/nexvo/shared/LanguageSwitcher';
 import type { Page } from '@/stores/app-store';
 
 /* ───────── Admin Nav Items ───────── */
-const adminNavItems: { label: string; page: Page; icon: React.ElementType; group?: string }[] = [
-  { label: 'Dashboard', page: 'admin-dashboard', icon: LayoutDashboard, group: 'Utama' },
-  { label: 'Users', page: 'admin-users', icon: Users, group: 'Manajemen' },
-  { label: 'Products', page: 'admin-products', icon: ShoppingBag, group: 'Manajemen' },
-  { label: 'Deposits', page: 'admin-deposits', icon: ArrowDownCircle, group: 'Transaksi' },
-  { label: 'Withdrawals', page: 'admin-withdrawals', icon: ArrowUpCircle, group: 'Transaksi' },
-  { label: 'Asset', page: 'admin-asset', icon: Database, group: 'Sistem' },
-  { label: 'Payment', page: 'admin-payment', icon: CreditCard, group: 'Sistem' },
-  { label: 'App', page: 'admin-app', icon: Smartphone, group: 'Sistem' },
-  { label: 'Tampilan', page: 'admin-appearance', icon: Palette, group: 'Konten' },
-  { label: 'Banners', page: 'admin-banners', icon: Image, group: 'Konten' },
-  { label: 'Settings', page: 'admin-settings', icon: Settings, group: 'Konten' },
-  { label: 'API Keys', page: 'admin-api-keys', icon: Key, group: 'Keamanan' },
-  { label: 'Live', page: 'admin-live', icon: Radio, group: 'Konten' },
-  { label: 'System', page: 'admin-system', icon: Settings2, group: 'Sistem' },
+const adminNavItems: { label: string; page: Page; icon: React.ElementType; groupKey?: string }[] = [
+  { label: 'Dashboard', page: 'admin-dashboard', icon: LayoutDashboard, groupKey: 'admin.mainGroup' },
+  { label: 'Users', page: 'admin-users', icon: Users, groupKey: 'admin.managementGroup' },
+  { label: 'Products', page: 'admin-products', icon: ShoppingBag, groupKey: 'admin.managementGroup' },
+  { label: 'Deposits', page: 'admin-deposits', icon: ArrowDownCircle, groupKey: 'admin.transactionGroup' },
+  { label: 'Withdrawals', page: 'admin-withdrawals', icon: ArrowUpCircle, groupKey: 'admin.transactionGroup' },
+  { label: 'Asset', page: 'admin-asset', icon: Database, groupKey: 'admin.systemGroup' },
+  { label: 'Payment', page: 'admin-payment', icon: CreditCard, groupKey: 'admin.systemGroup' },
+  { label: 'App', page: 'admin-app', icon: Smartphone, groupKey: 'admin.systemGroup' },
+  { label: 'Tampilan', page: 'admin-appearance', icon: Palette, groupKey: 'admin.contentGroup' },
+  { label: 'Banners', page: 'admin-banners', icon: Image, groupKey: 'admin.contentGroup' },
+  { label: 'Settings', page: 'admin-settings', icon: Settings, groupKey: 'admin.contentGroup' },
+  { label: 'API Keys', page: 'admin-api-keys', icon: Key, groupKey: 'admin.securityGroup' },
+  { label: 'Live', page: 'admin-live', icon: Radio, groupKey: 'admin.contentGroup' },
+  { label: 'System', page: 'admin-system', icon: Settings2, groupKey: 'admin.systemGroup' },
 ];
 
 export default function AdminHeader() {
   const { currentPage, navigate, adminSidebarOpen, setAdminSidebarOpen } = useAppStore();
   const { admin, adminLogout } = useAuthStore();
   const { logoUrl } = useSiteStore();
+  const t = useT();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -54,7 +57,7 @@ export default function AdminHeader() {
 
   // Group nav items for sidebar
   const groupedItems = adminNavItems.reduce<Record<string, typeof adminNavItems>>((acc, item) => {
-    const group = item.group || 'Lainnya';
+    const group = item.groupKey ? t(item.groupKey) : t('admin.otherGroup');
     if (!acc[group]) acc[group] = [];
     acc[group].push(item);
     return acc;
@@ -129,7 +132,7 @@ export default function AdminHeader() {
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400/70 hover:text-red-400 hover:bg-red-500/5 transition-all"
             >
               <LogOut className="w-4 h-4" />
-              Keluar
+              {t('admin.logout')}
             </button>
           </div>
         </div>
@@ -149,12 +152,13 @@ export default function AdminHeader() {
             <h2 className="text-foreground font-semibold text-sm">
               {adminNavItems.find((i) => i.page === currentPage)?.label || 'Dashboard'}
             </h2>
-            <p className="text-muted-foreground text-xs">Panel Admin NEXVO</p>
+            <p className="text-muted-foreground text-xs">{t('admin.adminPanel')}</p>
           </div>
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <Badge variant="outline" className="text-[10px] border-[#D4AF37]/30 text-[#D4AF37]">
               <Radio className="w-3 h-3 mr-1" />
-              System Online
+              {t('admin.systemOnline')}
             </Badge>
             <Badge className={`text-[10px] border-0 ${admin?.role === 'super_admin' ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'bg-blue-400/10 text-blue-400'}`}>
               <Shield className="w-3 h-3 mr-1" />
@@ -282,7 +286,7 @@ export default function AdminHeader() {
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400/70 hover:text-red-400 hover:bg-red-500/5 transition-all"
                   >
                     <LogOut className="w-4 h-4" />
-                    Keluar
+                    {t('admin.logout')}
                   </button>
                 </div>
               </div>

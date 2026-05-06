@@ -41,6 +41,8 @@ model User {
   referralsTo   Referral[] @relation("Referred")
   investments   Investment[]
   bonusLogs     BonusLog[]
+  salaryBonuses  SalaryBonus[]
+  matchingBonuses MatchingBonus[]
 }
 
 model BankAccount {
@@ -295,11 +297,62 @@ model BonusLog {
   id          String   @id @default(cuid())
   userId      String   // Who receives the bonus
   fromUserId  String   // Who triggered the bonus
-  type        String   // sponsor, level, reward
-  level       Int      @default(0) // Level 1-5 for sponsor/level bonus
+  type        String   // sponsor, level, reward, salary, matching
+  level       Int      @default(0) // Level 1-5 for sponsor/level/matching bonus
   amount      Float
   description String   @default("")
   createdAt   DateTime @default(now())
 
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MatchingConfig {
+  id        String   @id @default(cuid())
+  level1    Float    @default(5)
+  level2    Float    @default(4)
+  level3    Float    @default(3)
+  level4    Float    @default(2)
+  level5    Float    @default(1)
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model MatchingBonus {
+  id           String   @id @default(cuid())
+  userId       String
+  leftOmzet    Float    @default(0)
+  rightOmzet   Float    @default(0)
+  matchedOmzet Float    @default(0)
+  level        Int      @default(1)
+  rate         Float    @default(0)
+  amount       Float
+  status       String   @default("paid")
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SalaryConfig {
+  id              String   @id @default(cuid())
+  minDirectRefs   Int      @default(10)
+  minGroupOmzet   Float    @default(1000000)
+  salaryAmount    Float    @default(25000)
+  isActive        Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+}
+
+model SalaryBonus {
+  id          String   @id @default(cuid())
+  userId      String
+  weekNumber  Int
+  year        Int
+  amount      Float
+  directRefs  Int
+  groupOmzet  Float
+  status      String   @default("paid")
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekNumber, year])
 }

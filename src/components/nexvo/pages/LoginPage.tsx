@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 function isEmail(input: string): boolean {
   return input.includes('@');
@@ -21,6 +22,7 @@ export default function LoginPage() {
   const { navigate } = useAppStore();
   const { setToken, setUser } = useAuthStore();
   const { logoUrl } = useSiteStore();
+  const t = useT();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,7 +33,7 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier || !password) {
-      toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.allFieldsRequired'), variant: 'destructive' });
       return;
     }
 
@@ -68,7 +70,7 @@ export default function LoginPage() {
           // Profile fetch failed, continue with login data
         }
 
-        toast({ title: 'Berhasil', description: 'Selamat datang kembali!' });
+        toast({ title: 'Berhasil', description: t('auth.loginSuccess') });
         navigate('dashboard');
       } else {
         toast({ title: 'Gagal', description: data.error || 'Login gagal', variant: 'destructive' });
@@ -131,7 +133,7 @@ export default function LoginPage() {
 
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-5">
-            {/* WhatsApp / Email */}
+            {/* {t('auth.whatsappOrEmail')} */}
             <div className="space-y-2">
               <Label className="text-foreground text-sm font-medium">
                 WhatsApp / Email
@@ -147,25 +149,25 @@ export default function LoginPage() {
                 )}
                 <Input
                   type="text"
-                  placeholder="Nomor WhatsApp atau Email"
+                  placeholder="{t('auth.enterWhatsappOrEmail')}"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className={`${inputIsEmail ? 'pl-10' : identifier ? 'pl-10' : 'pl-20'} h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20`}
                 />
               </div>
               <p className="text-muted-foreground/60 text-xs">
-                Masukkan nomor WhatsApp atau alamat email Anda
+                {t('auth.enterWhatsappOrEmail')}
               </p>
             </div>
 
             {/* Password */}
             <div className="space-y-2">
-              <Label className="text-foreground text-sm font-medium">Password</Label>
+              <Label className="text-foreground text-sm font-medium">{t('auth.password')}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Masukkan password"
+                  placeholder="t('auth.enterPassword')"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -189,11 +191,11 @@ export default function LoginPage() {
               {loading ? (
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                  Memproses...
+                  t('common.processing')
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  Masuk
+                  {t('auth.login')}
                   <ChevronRight className="w-4 h-4" />
                 </div>
               )}
@@ -203,12 +205,12 @@ export default function LoginPage() {
           {/* Links */}
           <div className="mt-6 text-center space-y-3">
             <p className="text-muted-foreground text-sm">
-              Belum punya akun?{' '}
+              {t('auth.noAccount')}{' '}
               <button
                 onClick={() => navigate('register')}
                 className="text-[#D4AF37] font-medium hover:underline"
               >
-                Daftar Sekarang
+                t('auth.registerNow')
               </button>
             </p>
             <button
@@ -216,7 +218,7 @@ export default function LoginPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#D4AF37]/5 transition-all text-xs font-medium"
             >
               <Shield className="w-3.5 h-3.5" />
-              Admin Panel
+              t('auth.adminPanel')
             </button>
           </div>
         </div>

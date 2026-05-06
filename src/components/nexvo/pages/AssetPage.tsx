@@ -12,6 +12,7 @@ import { formatRupiah } from '@/lib/auth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useT } from '@/lib/i18n';
 
 /* ───────── Types ───────── */
 interface AssetItem {
@@ -61,24 +62,24 @@ function getProgress(startDate: string, contractDays: number): number {
   return Math.min(100, Math.round((elapsed / contractDays) * 100));
 }
 
-function getStatusConfig(status: string) {
+function getStatusConfig(status: string, t: (key: string) => string) {
   switch (status) {
     case 'active':
-      return { label: 'Aktif', color: 'text-emerald-400', bg: 'bg-emerald-400/10', icon: CheckCircle2 };
+      return { label: t('assets.statusActive'), color: 'text-emerald-400', bg: 'bg-emerald-400/10', icon: CheckCircle2 };
     case 'completed':
-      return { label: 'Selesai', color: 'text-blue-400', bg: 'bg-blue-400/10', icon: CheckCircle2 };
+      return { label: t('assets.statusCompleted'), color: 'text-blue-400', bg: 'bg-blue-400/10', icon: CheckCircle2 };
     case 'stopped':
-      return { label: 'Dihentikan', color: 'text-orange-400', bg: 'bg-orange-400/10', icon: XCircle };
+      return { label: t('assets.statusStopped'), color: 'text-orange-400', bg: 'bg-orange-400/10', icon: XCircle };
     case 'cancelled':
-      return { label: 'Dibatalkan', color: 'text-red-400', bg: 'bg-red-400/10', icon: XCircle };
+      return { label: t('assets.statusCancelled'), color: 'text-red-400', bg: 'bg-red-400/10', icon: XCircle };
     default:
       return { label: status, color: 'text-muted-foreground', bg: 'bg-white/5', icon: Clock };
   }
 }
 
 /* ───────── Asset Card ───────── */
-function AssetCard({ asset }: { asset: AssetItem }) {
-  const statusCfg = getStatusConfig(asset.status);
+function AssetCard({ asset, t }: { asset: AssetItem; t: (key: string) => string }) {
+  const statusCfg = getStatusConfig(asset.status, t);
   const StatusIcon = statusCfg.icon;
   const progress = getProgress(asset.startDate, asset.contractDays);
   const daysRemaining = getDaysRemaining(asset.endDate);
@@ -103,7 +104,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
           <div>
             <h3 className="text-foreground font-semibold text-sm">{asset.name}</h3>
             <p className="text-muted-foreground text-xs">
-              {isInvestment ? 'Paket Investasi' : 'Produk'} • {asset.quantity && asset.quantity > 1 ? `${asset.quantity}x ` : ''}{formatDate(asset.startDate)}
+              {isInvestment ? t('assets.investmentPackage') : t('assets.product')} • {asset.quantity && asset.quantity > 1 ? `${asset.quantity}x ` : ''}{formatDate(asset.startDate)}
             </p>
           </div>
         </div>
@@ -116,11 +117,11 @@ function AssetCard({ asset }: { asset: AssetItem }) {
       {/* Amount & Profit */}
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div className="bg-white/[0.02] rounded-xl p-3">
-          <p className="text-muted-foreground text-[10px] mb-1">Modal</p>
+          <p className="text-muted-foreground text-[10px] mb-1">{t('assets.modal')}</p>
           <p className="text-foreground font-bold text-sm">{formatRupiah(asset.amount)}</p>
         </div>
         <div className="bg-white/[0.02] rounded-xl p-3">
-          <p className="text-muted-foreground text-[10px] mb-1">Profit Harian</p>
+          <p className="text-muted-foreground text-[10px] mb-1">{t('assets.profitPerDay')}</p>
           <p className="text-emerald-400 font-bold text-sm">+{formatRupiah(asset.dailyProfit)}</p>
         </div>
       </div>
@@ -130,7 +131,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Kontrak</span>
+            <span>{t('assets.contract')}</span>
           </div>
           <span className="text-foreground font-medium">{asset.contractDays} Hari</span>
         </div>
@@ -138,7 +139,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>Profit Rate</span>
+            <span>{t('assets.profitRate')}</span>
           </div>
           <span className="text-emerald-400 font-medium">{asset.profitRate}%/hari</span>
         </div>
@@ -146,7 +147,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <Coins className="w-3.5 h-3.5" />
-            <span>Total Profit</span>
+            <span>{t('assets.totalProfit')}</span>
           </div>
           <span className="text-[#D4AF37] font-bold">{formatRupiah(asset.totalProfitEarned)}</span>
         </div>
@@ -155,7 +156,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <Calendar className="w-3.5 h-3.5" />
-              <span>Selesai</span>
+              <span>{t('assets.endDate')}</span>
             </div>
             <span className="text-foreground font-medium">{formatDate(asset.endDate)}</span>
           </div>
@@ -166,7 +167,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
       {asset.status === 'active' && (
         <div className="mt-2">
           <div className="flex items-center justify-between text-[10px] mb-1.5">
-            <span className="text-muted-foreground">Progress Kontrak</span>
+            <span className="text-muted-foreground">{t('assets.contractProgress')}</span>
             <span className="text-foreground font-medium">
               {daysElapsed}/{asset.contractDays} hari • <span className="text-emerald-400">{daysRemaining} hari tersisa</span>
             </span>
@@ -185,7 +186,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
       {/* Total Return Preview */}
       {asset.status === 'active' && (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
-          <span className="text-muted-foreground text-[10px]">Estimasi Total Return</span>
+          <span className="text-muted-foreground text-[10px]">{t('assets.estimatedReturn')}</span>
           <span className="text-emerald-400 text-xs font-bold">
             {formatRupiah(asset.amount + (asset.dailyProfit * asset.contractDays))}
           </span>
@@ -196,7 +197,7 @@ function AssetCard({ asset }: { asset: AssetItem }) {
       {asset.lastProfitDate && (
         <div className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground/50">
           <Zap className="w-3 h-3" />
-          Profit terakhir: {formatDateTime(asset.lastProfitDate)}
+          {t('assets.lastProfit')}: {formatDateTime(asset.lastProfitDate)}
         </div>
       )}
     </motion.div>
@@ -228,6 +229,7 @@ function SummaryCard({ icon: Icon, label, value, color, bgColor }: {
 export default function AssetPage() {
   const { token } = useAuthStore();
   const { navigate } = useAppStore();
+  const t = useT();
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -244,10 +246,10 @@ export default function AssetPage() {
       if (data.success) {
         setAssets(data.data || []);
       } else {
-        setError('Gagal memuat data aset');
+        setError(t('common.error'));
       }
     } catch {
-      setError('Gagal memuat data aset. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -299,15 +301,14 @@ export default function AssetPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
-          </Button>
+            {t('dashboard.tryAgain')}</Button>
         </div>
       </div>
     );
@@ -320,17 +321,15 @@ export default function AssetPage() {
         <div>
           <h1 className="text-foreground text-xl font-bold flex items-center gap-2">
             <Package className="w-5 h-5 text-[#D4AF37]" />
-            Aset Saya
-          </h1>
-          <p className="text-muted-foreground text-sm">Kelola semua aset investasi dan produk Anda</p>
+            {t('assets.myAssets')}</h1>
+          <p className="text-muted-foreground text-sm">{t('assets.myAssets')}</p>
         </div>
         <Button
           onClick={() => navigate('paket')}
           className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold text-xs sm:text-sm"
         >
           <TrendingUp className="w-4 h-4 mr-1.5" />
-          Invest Baru
-        </Button>
+          {t('assets.investNew')}</Button>
       </div>
 
       {/* Summary */}
@@ -368,14 +367,14 @@ export default function AssetPage() {
           {filteredAssets.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredAssets.map((asset) => (
-                <AssetCard key={`${asset.type}-${asset.id}`} asset={asset} />
+                <AssetCard key={`${asset.type}-${asset.id}`} asset={asset} t={t} />
               ))}
             </div>
           ) : (
             <div className="glass rounded-2xl p-8 sm:p-12 text-center">
               <Package className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-              <h3 className="text-foreground font-semibold mb-1">Belum Ada Aset</h3>
-              <p className="text-muted-foreground text-sm mb-4">Mulai investasi untuk menambah aset Anda</p>
+              <h3 className="text-foreground font-semibold mb-1">{t('assets.noAssets')}</h3>
+              <p className="text-muted-foreground text-sm mb-4">{t('assets.startInvesting')}</p>
               <Button
                 onClick={() => navigate('paket')}
                 className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"

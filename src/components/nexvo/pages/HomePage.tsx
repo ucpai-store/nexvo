@@ -17,6 +17,7 @@ import { useSiteStore } from '@/stores/site-store';
 import { formatRupiah, formatNumber, timeAgo, maskWhatsApp } from '@/lib/auth';
 import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { Progress } from '@/components/ui/progress';
 
 /* ───────── Types ───────── */
@@ -120,10 +121,10 @@ function HeroBanner() {
           setBanners([
             {
               id: '1',
-              title: 'Selamat Datang di NEXVO',
-              subtitle: 'Platform Manajemen Aset Digital #1',
+              title: t('landing.welcome'),
+              subtitle: t('landing.subtitle'),
               description: 'Mulai investasi digital Anda bersama NEXVO dan dapatkan profit harian yang menarik.',
-              ctaText: 'Mulai Sekarang',
+              ctaText: t('landing.startNow'),
               ctaLink: '/products',
               image: '/banner-hero-main.jpeg',
               order: 1,
@@ -135,10 +136,10 @@ function HeroBanner() {
         setBanners([
           {
             id: '1',
-            title: 'Selamat Datang di NEXVO',
-            subtitle: 'Platform Manajemen Aset Digital #1',
+            title: t('landing.welcome'),
+            subtitle: t('landing.subtitle'),
             description: 'Mulai investasi digital Anda dan dapatkan profit harian menarik.',
-            ctaText: 'Mulai Sekarang',
+            ctaText: t('landing.startNow'),
             ctaLink: '/products',
             image: '/banner-hero-main.jpeg',
             order: 1,
@@ -261,7 +262,7 @@ function HeroBanner() {
                       }}
                       className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold-strong px-6 sm:px-8 h-12 sm:h-14 text-sm sm:text-base"
                     >
-                      {banners[current].ctaText || 'Mulai Sekarang'}
+                      {banners[current].ctaText || t('landing.startNow')}
                       <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 ml-1" />
                     </Button>
                     <Button
@@ -272,7 +273,7 @@ function HeroBanner() {
                       className="rounded-2xl border-[#D4AF37]/30 text-foreground hover:bg-white/5 px-6 sm:px-8 h-12 sm:h-14 text-sm sm:text-base"
                     >
                       <Play className="w-4 h-4 mr-2" />
-                      Lihat Produk
+                      t('landing.viewProducts')
                     </Button>
                   </motion.div>
                 </div>
@@ -315,32 +316,32 @@ function AboutNexvo() {
   const features = [
     {
       icon: ShieldCheck,
-      title: 'Keamanan Tingkat Tinggi',
+      title: t('landing.security'),
       desc: 'Sistem keamanan berlapis dengan enkripsi SSL/TLS, autentikasi dua faktor, dan pemantauan 24/7 untuk melindungi aset digital Anda dari ancaman siber.',
     },
     {
       icon: BarChart3,
-      title: 'Profit Harian Terukur',
+      title: t('landing.dailyProfit'),
       desc: 'Sistem investasi berbasis komoditas dengan tingkat profit yang transparan dan terukur. Pantau perkembangan aset Anda secara real-time melalui dashboard yang intuitif.',
     },
     {
       icon: Wallet,
-      title: 'Transaksi Cepat & Mudah',
+      title: t('landing.fastTransaction'),
       desc: 'Proses deposit dan penarikan dana yang cepat melalui berbagai metode pembayaran. Verifikasi instan dan pencairan dana dalam hitungan menit.',
     },
     {
       icon: Globe,
-      title: 'Akses Global 24/7',
+      title: t('landing.globalAccess'),
       desc: 'Platform berbasis cloud yang dapat diakses dari mana saja dan kapan saja. Monitoring portofolio investasi Anda tidak pernah terhenti.',
     },
     {
       icon: BadgeCheck,
-      title: 'Terpercaya & Transparan',
+      title: t('landing.trusted'),
       desc: 'Beroperasi dengan lisensi resmi dan regulasi yang ketat. Setiap transaksi tercatat dan dapat diaudit, memastikan transparansi penuh kepada seluruh pengguna.',
     },
     {
       icon: Rocket,
-      title: 'Teknologi Terdepan',
+      title: t('landing.cuttingEdge'),
       desc: 'Dibangun dengan infrastruktur teknologi modern yang memastikan kecepatan, stabilitas, dan skalabilitas platform untuk mendukung pertumbuhan investasi Anda.',
     },
   ];
@@ -363,12 +364,11 @@ function AboutNexvo() {
         >
           <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
             <Shield className="w-3.5 h-3.5" />
-            Tentang NEXVO
-          </span>
+            {t('landing.aboutNexvo')}</span>
           <h2 className="text-2xl sm:text-4xl font-bold mb-4">
             <span className="text-gold-gradient">Platform Investasi Digital</span>
             <br />
-            <span className="text-foreground">Terpercaya di Indonesia</span>
+            <span className="text-foreground">t('landing.trustedInIndonesia')</span>
           </h2>
         </motion.div>
 
@@ -436,10 +436,10 @@ function AboutNexvo() {
               {/* Key highlights */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#D4AF37]/10">
                 {[
-                  { value: '99.9%', label: 'Uptime Server' },
-                  { value: '24/7', label: 'Support Online' },
-                  { value: '256-bit', label: 'Enkripsi SSL' },
-                  { value: '< 5min', label: 'Proses Verifikasi' },
+                  { value: '99.9%', label: t('landing.serverUptime') },
+                  { value: '24/7', label: t('landing.onlineSupport') },
+                  { value: '256-bit', label: t('landing.sslEncryption') },
+                  { value: '< 5min', label: t('landing.verificationProcess') },
                 ].map((item) => (
                   <div key={item.label} className="text-center">
                     <div className="text-lg sm:text-xl font-bold text-gold-gradient">{item.value}</div>
@@ -486,7 +486,7 @@ function AboutNexvo() {
             onClick={() => navigate('products')}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold px-8 h-12 sm:h-14 text-sm sm:text-base"
           >
-            Mulai Investasi Sekarang
+            t('landing.startInvestNow')
             <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
           </Button>
         </motion.div>
@@ -511,7 +511,7 @@ function StatisticsSection() {
   const stats = [
     {
       icon: Users,
-      label: 'Total Member',
+      label: t('landing.totalMembers'),
       value: settings ? parseInt(settings.total_members) || 1250 : 1250,
       suffix: '+',
       color: 'text-emerald-400',
@@ -519,7 +519,7 @@ function StatisticsSection() {
     },
     {
       icon: ArrowLeftRight,
-      label: 'Total Transaksi',
+      label: t('landing.totalTransactions'),
       value: settings ? parseInt(settings.total_transactions) || 8500 : 8500,
       suffix: '+',
       color: 'text-blue-400',
@@ -527,7 +527,7 @@ function StatisticsSection() {
     },
     {
       icon: Clock,
-      label: 'Uptime',
+      label: t('landing.uptime'),
       value: settings ? parseFloat(settings.uptime) || 99.9 : 99.9,
       suffix: '%',
       color: 'text-[#D4AF37]',
@@ -535,7 +535,7 @@ function StatisticsSection() {
     },
     {
       icon: ThumbsUp,
-      label: 'Kepuasan',
+      label: t('landing.satisfaction'),
       value: settings ? parseFloat(settings.satisfaction) || 98 : 98,
       suffix: '%',
       color: 'text-purple-400',
@@ -576,11 +576,11 @@ function StatisticsSection() {
    ═══════════════════════════════════════════ */
 function HowItWorks() {
   const steps = [
-    { icon: UserPlus, title: 'Daftar Akun', desc: 'Buat akun NEXVO dengan nomor WhatsApp dan email yang valid. Proses registrasi cepat dan gratis.' },
-    { icon: Smartphone, title: 'Verifikasi OTP', desc: 'Verifikasi identitas Anda melalui OTP WhatsApp dan email untuk keamanan akun maksimal.' },
-    { icon: CreditCard, title: 'Deposit Saldo', desc: 'Top up saldo melalui transfer bank atau e-wallet. Dana langsung masuk ke saldo akun Anda.' },
-    { icon: ShoppingBag, title: 'Pilih Produk', desc: 'Pilih paket investasi komoditas yang sesuai dengan kemampuan dan tujuan keuangan Anda.' },
-    { icon: TrendingUp, title: 'Pantau Profit', desc: 'Pantau perkembangan profit harian secara real-time melalui dashboard yang informatif.' },
+    { icon: UserPlus, title: t('landing.registerStep'), desc: 'Buat akun NEXVO dengan nomor WhatsApp dan email yang valid. Proses registrasi cepat dan gratis.' },
+    { icon: Smartphone, title: t('landing.verifyStep'), desc: 'Verifikasi identitas Anda melalui OTP WhatsApp dan email untuk keamanan akun maksimal.' },
+    { icon: CreditCard, title: t('landing.depositStep'), desc: 'Top up saldo melalui transfer bank atau e-wallet. Dana langsung masuk ke saldo akun Anda.' },
+    { icon: ShoppingBag, title: t('landing.selectProduct'), desc: 'Pilih paket investasi komoditas yang sesuai dengan kemampuan dan tujuan keuangan Anda.' },
+    { icon: TrendingUp, title: t('landing.monitorProfit'), desc: 'Pantau perkembangan profit harian secara real-time melalui dashboard yang informatif.' },
   ];
 
   return (
@@ -595,13 +595,12 @@ function HowItWorks() {
         >
           <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
             <Eye className="w-3.5 h-3.5" />
-            Cara Kerja
-          </span>
+            {t('landing.howItWorks')}</span>
           <h2 className="text-2xl sm:text-4xl font-bold mb-3">
-            <span className="text-gold-gradient">5 Langkah Mudah</span>
+            <span className="text-gold-gradient">{t('landing.easySteps')}</span>
           </h2>
           <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
-            Mulai perjalanan investasi digital Anda dalam hitungan menit
+            {t('landing.minutesToStart')}
           </p>
         </motion.div>
 
@@ -669,13 +668,12 @@ function ProductPreview() {
         >
           <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
             <Sparkles className="w-3.5 h-3.5" />
-            Produk Unggulan
-          </span>
+            {t('landing.featuredProducts')}</span>
           <h2 className="text-2xl sm:text-4xl font-bold mb-3">
-            <span className="text-gold-gradient">Pilih Paket Investasi</span>
+            <span className="text-gold-gradient">{t('landing.choosePackage')}</span>
           </h2>
           <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
-            Pilih paket yang sesuai dengan kemampuan dan tujuan investasi Anda
+            {t('landing.choosePackageDesc')}
           </p>
         </motion.div>
 
@@ -720,7 +718,7 @@ function ProductPreview() {
                 onClick={() => navigate('products')}
                 className="rounded-2xl border-[#D4AF37]/30 text-foreground hover:bg-white/5"
               >
-                Lihat Semua Produk
+                t('landing.viewAllProducts')
                 <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
@@ -728,7 +726,7 @@ function ProductPreview() {
         ) : (
           <div className="glass rounded-2xl p-8 sm:p-12 text-center">
             <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">Belum ada produk tersedia</p>
+            <p className="text-muted-foreground">{t('landing.noProductsAvailable')}</p>
           </div>
         )}
       </div>
@@ -763,14 +761,14 @@ function ProductCard({ product, navigate }: { product: Product; navigate: (page:
       <div className="p-5 sm:p-6 flex-1 flex flex-col">
         {/* Duration */}
         <div className="flex items-center justify-between text-sm mb-4">
-          <span className="text-muted-foreground">Durasi</span>
-          <span className="text-foreground font-medium">{product.duration} Hari</span>
+          <span className="text-muted-foreground">{t('landing.duration')}</span>
+          <span className="text-foreground font-medium">{product.duration} {t('landing.days')}</span>
         </div>
 
         {/* Quota bar */}
         <div className="mb-5">
           <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-muted-foreground">Kuota Terisi</span>
+            <span className="text-muted-foreground">{t('landing.quotaFilled')}</span>
             <span className="text-foreground font-medium">{quotaPercent}%</span>
           </div>
           <div className="h-2 rounded-full bg-white/5 overflow-hidden">
@@ -783,7 +781,7 @@ function ProductCard({ product, navigate }: { product: Product; navigate: (page:
             />
           </div>
           <div className="flex items-center justify-between text-xs mt-1.5">
-            <span className="text-muted-foreground">Tersisa: {remaining}</span>
+            <span className="text-muted-foreground">{t('landing.remaining')}: {remaining}</span>
             <span className="text-muted-foreground">{product.quotaUsed}/{product.quota}</span>
           </div>
         </div>
@@ -793,7 +791,7 @@ function ProductCard({ product, navigate }: { product: Product; navigate: (page:
           onClick={() => navigate('product-detail', { productId: product.id })}
           className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all mt-auto"
         >
-          Lihat Detail
+          t('landing.viewDetail')
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
@@ -845,13 +843,12 @@ function LiveActivity() {
         >
           <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Aktivitas Live
-          </span>
+            {t('landing.liveActivity')}</span>
           <h2 className="text-2xl sm:text-4xl font-bold mb-3">
-            <span className="text-gold-gradient">Transaksi Terkini</span>
+            <span className="text-gold-gradient">{t('landing.recentTransactions')}</span>
           </h2>
           <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
-            Pantau aktivitas terbaru dari seluruh pengguna NEXVO secara real-time
+            {t('landing.monitorRealTime')}
           </p>
         </motion.div>
 
@@ -898,7 +895,7 @@ function LiveActivity() {
         ) : (
           <div className="glass rounded-2xl p-8 text-center max-w-md mx-auto">
             <Clock className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground text-sm">Belum ada aktivitas terbaru</p>
+            <p className="text-muted-foreground text-sm">{t('landing.noRecentActivity')}</p>
           </div>
         )}
       </div>
@@ -948,13 +945,12 @@ function Testimonials() {
         >
           <span className="inline-flex items-center gap-2 glass-gold rounded-full px-4 py-1.5 text-xs font-medium text-[#D4AF37] mb-4">
             <Star className="w-3.5 h-3.5" />
-            Testimoni
-          </span>
+            {t('landing.testimonials')}</span>
           <h2 className="text-2xl sm:text-4xl font-bold mb-3">
-            <span className="text-gold-gradient">Apa Kata Mereka</span>
+            <span className="text-gold-gradient">{t('landing.whatTheySay')}</span>
           </h2>
           <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
-            Testimoni nyata dari pengguna NEXVO yang telah merasakan manfaatnya
+            {t('landing.realTestimonials')}
           </p>
         </motion.div>
 

@@ -12,6 +12,7 @@ import { formatRupiah } from '@/lib/auth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
 
 /* ───────── Types ───────── */
 interface Transaction {
@@ -34,42 +35,42 @@ interface TransactionSummary {
 }
 
 /* ───────── Helpers ───────── */
-function getStatusConfig(status: string) {
+function getStatusConfig(status: string, t: (key: string) => string) {
   switch (status) {
     case 'success':
     case 'approved':
     case 'active':
-      return { label: 'Berhasil', color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
+      return { label: t('history.success'), color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
     case 'pending':
-      return { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
+      return { label: t('history.pending'), color: 'text-yellow-400', bg: 'bg-yellow-400/10' };
     case 'failed':
     case 'rejected':
-      return { label: 'Gagal', color: 'text-red-400', bg: 'bg-red-400/10' };
+      return { label: t('history.failed'), color: 'text-red-400', bg: 'bg-red-400/10' };
     case 'completed':
-      return { label: 'Selesai', color: 'text-blue-400', bg: 'bg-blue-400/10' };
+      return { label: t('history.completed'), color: 'text-blue-400', bg: 'bg-blue-400/10' };
     case 'cancelled':
-      return { label: 'Dibatalkan', color: 'text-red-400', bg: 'bg-red-400/10' };
+      return { label: t('history.cancelled'), color: 'text-red-400', bg: 'bg-red-400/10' };
     case 'stopped':
-      return { label: 'Dihentikan', color: 'text-orange-400', bg: 'bg-orange-400/10' };
+      return { label: t('history.stopped'), color: 'text-orange-400', bg: 'bg-orange-400/10' };
     default:
       return { label: status, color: 'text-muted-foreground', bg: 'bg-white/5' };
   }
 }
 
-function getTypeConfig(type: string) {
+function getTypeConfig(type: string, t: (key: string) => string) {
   switch (type) {
     case 'deposit':
-      return { label: 'Deposit', icon: ArrowDownCircle, color: 'text-emerald-400', bgColor: 'bg-emerald-400/10', prefix: '+' };
+      return { label: t('history.deposit'), icon: ArrowDownCircle, color: 'text-emerald-400', bgColor: 'bg-emerald-400/10', prefix: '+' };
     case 'withdraw':
-      return { label: 'Withdraw', icon: ArrowUpCircle, color: 'text-blue-400', bgColor: 'bg-blue-400/10', prefix: '-' };
+      return { label: t('history.withdrawal'), icon: ArrowUpCircle, color: 'text-blue-400', bgColor: 'bg-blue-400/10', prefix: '-' };
     case 'purchase':
-      return { label: 'Beli Produk', icon: ShoppingBag, color: 'text-[#D4AF37]', bgColor: 'bg-[#D4AF37]/10', prefix: '-' };
+      return { label: t('history.buyProduct'), icon: ShoppingBag, color: 'text-[#D4AF37]', bgColor: 'bg-[#D4AF37]/10', prefix: '-' };
     case 'investment':
-      return { label: 'Investasi', icon: Package, color: 'text-purple-400', bgColor: 'bg-purple-400/10', prefix: '-' };
+      return { label: t('history.investment'), icon: Package, color: 'text-purple-400', bgColor: 'bg-purple-400/10', prefix: '-' };
     case 'bonus':
-      return { label: 'Bonus', icon: Gift, color: 'text-[#D4AF37]', bgColor: 'bg-[#D4AF37]/10', prefix: '+' };
+      return { label: t('history.bonus'), icon: Gift, color: 'text-[#D4AF37]', bgColor: 'bg-[#D4AF37]/10', prefix: '+' };
     case 'profit':
-      return { label: 'Profit', icon: Coins, color: 'text-emerald-400', bgColor: 'bg-emerald-400/10', prefix: '+' };
+      return { label: t('history.profit'), icon: Coins, color: 'text-emerald-400', bgColor: 'bg-emerald-400/10', prefix: '+' };
     default:
       return { label: type, icon: History, color: 'text-muted-foreground', bgColor: 'bg-white/5', prefix: '' };
   }
@@ -81,9 +82,9 @@ function formatDate(dateStr: string) {
 }
 
 /* ───────── Transaction Item ───────── */
-function TransactionItem({ tx }: { tx: Transaction }) {
-  const typeCfg = getTypeConfig(tx.type);
-  const statusCfg = getStatusConfig(tx.status);
+function TransactionItem({ tx, t }: { tx: Transaction; t: (key: string) => string }) {
+  const typeCfg = getTypeConfig(tx.type, t);
+  const statusCfg = getStatusConfig(tx.status, t);
   const Icon = typeCfg.icon;
 
   // Get additional details from meta
@@ -170,6 +171,7 @@ function SummaryCard({ icon: Icon, label, value, color, bgColor }: {
 /* ───────── Main HistoryPage ───────── */
 export default function HistoryPage() {
   const { token } = useAuthStore();
+  const t = useT();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [summary, setSummary] = useState<TransactionSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -188,10 +190,10 @@ export default function HistoryPage() {
         setTransactions(data.data || []);
         setSummary(data.summary || null);
       } else {
-        setError('Gagal memuat riwayat transaksi');
+        setError(t('common.error'));
       }
     } catch {
-      setError('Gagal memuat riwayat transaksi. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -238,46 +240,45 @@ export default function HistoryPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
-          </Button>
+            {t('dashboard.tryAgain')}</Button>
         </div>
       </div>
     );
   }
 
   const tabs = [
-    { value: 'all', label: 'Semua' },
-    { value: 'deposit', label: 'Deposit' },
-    { value: 'withdraw', label: 'WD' },
-    { value: 'purchase', label: 'Produk' },
-    { value: 'investment', label: 'Investasi' },
-    { value: 'bonus', label: 'Bonus' },
-    { value: 'profit', label: 'Profit' },
+    { value: 'all', label: t('history.all') },
+    { value: 'deposit', label: t('history.deposit') },
+    { value: 'withdraw', label: t('history.wd') },
+    { value: 'purchase', label: t('history.purchase') },
+    { value: 'investment', label: t('history.investment') },
+    { value: 'bonus', label: t('history.bonus') },
+    { value: 'profit', label: t('history.profit') },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-foreground text-xl font-bold">Riwayat Transaksi</h1>
-        <p className="text-muted-foreground text-sm">Semua riwayat aktivitas keuangan Anda</p>
+        <h1 className="text-foreground text-xl font-bold">{t('history.transactionHistory')}</h1>
+        <p className="text-muted-foreground text-sm">{t('history.allActivity')}</p>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <SummaryCard icon={ArrowDownCircle} label="Deposit" value={summary?.totalDeposit || 0} color="text-emerald-400" bgColor="bg-emerald-400/10" />
-        <SummaryCard icon={ArrowUpCircle} label="Withdraw" value={summary?.totalWithdraw || 0} color="text-blue-400" bgColor="bg-blue-400/10" />
-        <SummaryCard icon={ShoppingBag} label="Produk" value={summary?.totalPurchase || 0} color="text-[#D4AF37]" bgColor="bg-[#D4AF37]/10" />
-        <SummaryCard icon={Package} label="Investasi" value={summary?.totalInvestment || 0} color="text-purple-400" bgColor="bg-purple-400/10" />
-        <SummaryCard icon={Gift} label="Bonus" value={summary?.totalBonus || 0} color="text-[#D4AF37]" bgColor="bg-[#D4AF37]/10" />
-        <SummaryCard icon={Coins} label="Profit" value={summary?.totalProfit || 0} color="text-emerald-400" bgColor="bg-emerald-400/10" />
+        <SummaryCard icon={ArrowDownCircle} label={t('history.deposit')} value={summary?.totalDeposit || 0} color="text-emerald-400" bgColor="bg-emerald-400/10" />
+        <SummaryCard icon={ArrowUpCircle} label={t('history.withdrawal')} value={summary?.totalWithdraw || 0} color="text-blue-400" bgColor="bg-blue-400/10" />
+        <SummaryCard icon={ShoppingBag} label={t('history.purchase')} value={summary?.totalPurchase || 0} color="text-[#D4AF37]" bgColor="bg-[#D4AF37]/10" />
+        <SummaryCard icon={Package} label={t('history.investment')} value={summary?.totalInvestment || 0} color="text-purple-400" bgColor="bg-purple-400/10" />
+        <SummaryCard icon={Gift} label={t('history.bonus')} value={summary?.totalBonus || 0} color="text-[#D4AF37]" bgColor="bg-[#D4AF37]/10" />
+        <SummaryCard icon={Coins} label={t('history.profit')} value={summary?.totalProfit || 0} color="text-emerald-400" bgColor="bg-emerald-400/10" />
       </div>
 
       {/* Tabs */}
@@ -303,13 +304,13 @@ export default function HistoryPage() {
           {filteredTransactions.length > 0 ? (
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
               {filteredTransactions.map((tx) => (
-                <TransactionItem key={`${tx.type}-${tx.id}`} tx={tx} />
+                <TransactionItem key={`${tx.type}-${tx.id}`} tx={tx} t={t} />
               ))}
             </div>
           ) : (
             <div className="glass rounded-2xl p-8 text-center">
               <History className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
-              <p className="text-muted-foreground text-sm">Belum ada transaksi</p>
+              <p className="text-muted-foreground text-sm">{t('history.noTransactions')}</p>
             </div>
           )}
         </TabsContent>

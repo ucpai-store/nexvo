@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 interface PaymentMethod {
   id: string;
@@ -52,22 +53,22 @@ const presetAmounts = [
   { label: '5M', value: 5000000 },
 ];
 
-const categoryTabs = [
-  { key: 'bank', label: 'Bank Transfer', icon: Building2 },
-  { key: 'ewallet', label: 'E-Wallet', icon: Smartphone },
-  { key: 'qris', label: 'QRIS', icon: QrCode },
+const categoryTabKeys = [
+  { key: 'bank', labelKey: 'deposit.bankTransfer', icon: Building2 },
+  { key: 'ewallet', labelKey: 'deposit.eWallet', icon: Smartphone },
+  { key: 'qris', labelKey: 'deposit.qris', icon: QrCode },
 ];
 
 function getStatusBadge(status: string) {
   switch (status) {
     case 'success':
     case 'approved':
-      return <Badge className="bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 text-[10px]"><CheckCircle2 className="w-3 h-3 mr-0.5" />Berhasil</Badge>;
+      return <Badge className="bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 text-[10px]"><CheckCircle2 className="w-3 h-3 mr-0.5" />{t('dashboard.success')}</Badge>;
     case 'pending':
-      return <Badge className="bg-yellow-400/10 text-yellow-400 border border-yellow-400/20 text-[10px]"><Clock className="w-3 h-3 mr-0.5" />Pending</Badge>;
+      return <Badge className="bg-yellow-400/10 text-yellow-400 border border-yellow-400/20 text-[10px]"><Clock className="w-3 h-3 mr-0.5" />{t('dashboard.pending')}</Badge>;
     case 'failed':
     case 'rejected':
-      return <Badge className="bg-red-400/10 text-red-400 border border-red-400/20 text-[10px]"><XCircle className="w-3 h-3 mr-0.5" />Gagal</Badge>;
+      return <Badge className="bg-red-400/10 text-red-400 border border-red-400/20 text-[10px]"><XCircle className="w-3 h-3 mr-0.5" />{t('dashboard.failed')}</Badge>;
     default:
       return <Badge className="bg-white/5 text-muted-foreground text-[10px]">{status}</Badge>;
   }
@@ -85,10 +86,10 @@ function CopyButton({ text }: { text: string }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toast({ title: 'Disalin!', description: `${text} telah disalin ke clipboard` });
+      toast({ title: t('common.copied'), description: `${text} telah disalin ke clipboard` });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({ title: 'Gagal', description: 'Gagal menyalin ke clipboard', variant: 'destructive' });
+      toast({ title: 'Gagal', description: t('common.error'), variant: 'destructive' });
     }
   };
 
@@ -107,6 +108,7 @@ function CopyButton({ text }: { text: string }) {
 export default function DepositPage() {
   const { token, user, hydrateUser } = useAuthStore();
   const { pageData, navigate } = useAppStore();
+  const t = useT();
   const [amount, setAmount] = useState('');
   const [proofImage, setProofImage] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string>('');
@@ -194,7 +196,7 @@ export default function DepositPage() {
       if (depositData.success) setDeposits(depositData.data || []);
       if (paymentData.success) setPaymentMethods(paymentData.data || []);
     } catch {
-      setError('Gagal memuat data deposit. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -227,7 +229,7 @@ export default function DepositPage() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        toast({ title: 'Error', description: 'Ukuran file maksimal 5MB', variant: 'destructive' });
+        toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
         return;
       }
       setProofImage(file);
@@ -241,12 +243,12 @@ export default function DepositPage() {
     e.preventDefault();
     const numAmount = parseInt(amount.replace(/[^0-9]/g, ''));
     if (!numAmount || numAmount < 10000) {
-      toast({ title: 'Error', description: 'Minimal deposit Rp10.000', variant: 'destructive' });
+      toast({ title: 'Error', description: t('deposit.minDepositAmount'), variant: 'destructive' });
       return;
     }
 
     if (!selectedPayment && activeTab !== 'qris') {
-      toast({ title: 'Error', description: 'Pilih metode pembayaran terlebih dahulu', variant: 'destructive' });
+      toast({ title: 'Error', description: t('deposit.selectPayment'), variant: 'destructive' });
       return;
     }
 
@@ -266,7 +268,7 @@ export default function DepositPage() {
         if (uploadData.success) {
           filePath = uploadData.data.url || uploadData.data.filePath || '';
         } else {
-          toast({ title: 'Gagal Upload', description: 'Gagal mengupload bukti transfer', variant: 'destructive' });
+          toast({ title: 'Gagal Upload', description: t('deposit.uploadFailed'), variant: 'destructive' });
           setSubmitting(false);
           return;
         }
@@ -344,7 +346,7 @@ export default function DepositPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
@@ -369,18 +371,18 @@ export default function DepositPage() {
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-3"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm font-medium">Kembali</span>
+            <span className="text-sm font-medium">{t('common.back')}</span>
           </button>
         )}
         <h1 className="text-foreground text-xl font-bold">
-          {isProductPurchase ? 'Pembayaran Produk' : isInvestmentPurchase ? 'Pembayaran Investasi' : 'Deposit'}
+          {isProductPurchase ? t('deposit.productPayment') : isInvestmentPurchase ? t('deposit.investmentPayment') : t('deposit.title')}
         </h1>
         <p className="text-muted-foreground text-sm">
           {isProductPurchase
-            ? `Pembayaran untuk ${productName || 'produk'}`
+            ? `${t('deposit.productPayment')} - ${productName || ''}`
             : isInvestmentPurchase
-            ? `Pembayaran untuk ${packageName || 'paket investasi'}`
-            : 'Top up saldo akun Anda'}
+            ? `${t('deposit.investmentPayment')} - ${packageName || ''}`
+            : t('deposit.topUpBalance')}
         </p>
       </div>
 
@@ -411,7 +413,7 @@ export default function DepositPage() {
             </div>
           </div>
           <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03]">
-            <span className="text-muted-foreground text-sm">Total Pembayaran</span>
+            <span className="text-muted-foreground text-sm">{t('deposit.totalPayment')}</span>
             <span className="text-gold-gradient text-xl font-bold">
               {formatRupiah(prefillAmount || 0)}
             </span>
@@ -422,7 +424,7 @@ export default function DepositPage() {
             <div className="mt-4 p-4 rounded-xl bg-emerald-400/5 border border-emerald-400/20">
               <div className="flex items-center gap-2 mb-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400 text-sm font-medium">Saldo Mencukupi!</span>
+                <span className="text-emerald-400 text-sm font-medium">t('deposit.balanceSufficient')</span>
               </div>
               <p className="text-muted-foreground text-xs mb-3">
                 Saldo utama Anda {formatRupiah(user?.mainBalance || 0)} cukup untuk {isProductPurchase ? 'membeli produk' : 'berinvestasi'} ini.
@@ -435,12 +437,12 @@ export default function DepositPage() {
                 {submitting ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Memproses...
+                    t('common.processing')
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4" />
-                    Bayar Langsung dari Saldo
+                    t('deposit.payFromBalance')
                   </div>
                 )}
               </Button>
@@ -459,9 +461,9 @@ export default function DepositPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Payment Method Category Tabs */}
           <div className="space-y-3">
-            <Label className="text-foreground text-sm font-medium">Metode Pembayaran</Label>
+            <Label className="text-foreground text-sm font-medium">{t('deposit.paymentMethod')}</Label>
             <div className="flex gap-2 overflow-x-auto pb-1">
-              {categoryTabs.map((tab) => {
+              {categoryTabKeys.map((tab) => {
                 const Icon = tab.icon;
                 const count = paymentMethods.filter((pm) => pm.type === tab.key).length;
                 const isActive = activeTab === tab.key;
@@ -477,7 +479,7 @@ export default function DepositPage() {
                     }`}
                   >
                     <Icon className="w-4 h-4" />
-                    {tab.label}
+                    {t(tab.labelKey)}
                     {count > 0 && (
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#070B14]/20 text-[#070B14]' : 'bg-white/10 text-muted-foreground'}`}>
                         {count}
@@ -548,7 +550,7 @@ export default function DepositPage() {
               ) : (
                 <div className="text-center py-6 glass rounded-xl">
                   <Clock className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
-                  <p className="text-muted-foreground text-sm">Metode pembayaran belum tersedia</p>
+                  <p className="text-muted-foreground text-sm">{t('deposit.noPaymentMethods')}</p>
                 </div>
               )}
             </motion.div>
@@ -596,7 +598,7 @@ export default function DepositPage() {
                         </div>
                       )}
                       <p className="text-muted-foreground text-xs text-center">
-                        Scan kode QR di atas menggunakan aplikasi e-wallet atau mobile banking Anda
+                        {t('deposit.scanQRDesc')}
                       </p>
                     </div>
                   ) : (
@@ -616,7 +618,7 @@ export default function DepositPage() {
                       )}
                       {selectedPayment.holderName && (
                         <div>
-                          <p className="text-muted-foreground text-[10px] uppercase tracking-wider">Atas Nama</p>
+                          <p className="text-muted-foreground text-[10px] uppercase tracking-wider">{t('deposit.holderName')}</p>
                           <p className="text-foreground text-sm font-medium">{selectedPayment.holderName}</p>
                         </div>
                       )}
@@ -629,7 +631,7 @@ export default function DepositPage() {
 
           {/* Amount */}
           <div className="space-y-2">
-            <Label className="text-foreground text-sm font-medium">Jumlah Pembayaran</Label>
+            <Label className="text-foreground text-sm font-medium">{t('deposit.amount')}</Label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">Rp</span>
               <Input
@@ -666,7 +668,7 @@ export default function DepositPage() {
 
           {/* Upload Proof */}
           <div className="space-y-2">
-            <Label className="text-foreground text-sm font-medium">Bukti Transfer (Opsional)</Label>
+            <Label className="text-foreground text-sm font-medium">{t('deposit.uploadProofLabel')}</Label>
             <input
               ref={fileInputRef}
               type="file"
@@ -703,8 +705,8 @@ export default function DepositPage() {
                   <Camera className="w-6 h-6 text-[#D4AF37]" />
                 </div>
                 <div className="text-center">
-                  <p className="text-foreground text-sm font-medium">Upload Bukti Transfer</p>
-                  <p className="text-muted-foreground text-xs">PNG, JPG maks. 5MB</p>
+                  <p className="text-foreground text-sm font-medium">{t('deposit.uploadTransfer')}</p>
+                  <p className="text-muted-foreground text-xs">{t('deposit.maxFileSize')}</p>
                 </div>
               </button>
             )}
@@ -719,7 +721,7 @@ export default function DepositPage() {
             {submitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Memproses...
+                t('common.processing')
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -752,7 +754,7 @@ export default function DepositPage() {
         transition={{ delay: 0.1 }}
         className="glass rounded-2xl p-5 sm:p-6"
       >
-        <h3 className="text-foreground font-semibold text-sm sm:text-base mb-4">Riwayat Deposit</h3>
+        <h3 className="text-foreground font-semibold text-sm sm:text-base mb-4">{t('deposit.depositHistory')}</h3>
 
         {deposits.length > 0 ? (
           <div className="space-y-3 max-h-96 overflow-y-auto">
@@ -763,7 +765,7 @@ export default function DepositPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-foreground text-sm font-medium">Deposit</p>
+                    <p className="text-foreground text-sm font-medium">{t('deposit.title')}</p>
                     {deposit.paymentName && (
                       <Badge className="bg-white/5 text-muted-foreground text-[9px] border-0 px-1.5 py-0">
                         {deposit.paymentName}
@@ -787,7 +789,7 @@ export default function DepositPage() {
         ) : (
           <div className="text-center py-8">
             <Clock className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">Belum ada riwayat deposit</p>
+            <p className="text-muted-foreground text-sm">{t('deposit.noDepositHistory')}</p>
           </div>
         )}
       </motion.div>

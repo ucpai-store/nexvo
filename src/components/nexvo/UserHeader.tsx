@@ -6,40 +6,46 @@ import {
   Shield, LayoutDashboard, ShoppingBag, Wallet,
   ArrowDownCircle, ArrowUpCircle, History, Users,
   Settings, LogOut, X, Menu, ChevronRight, Crown,
-  Home, Receipt, User, TrendingUp, Sun, Package
+  Home, Receipt, User, TrendingUp, Sun, Package,
+  Banknote, GitCompare
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSiteStore } from '@/stores/site-store';
 import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
+import LanguageSwitcher from '@/components/nexvo/shared/LanguageSwitcher';
 import type { Page } from '@/stores/app-store';
 
 /* ───────── Nav items ───────── */
-const desktopNavItems: { label: string; page: Page; icon: React.ElementType }[] = [
-  { label: 'Dashboard', page: 'home', icon: LayoutDashboard },
-  { label: 'Produk', page: 'products', icon: ShoppingBag },
-  { label: 'Paket', page: 'paket', icon: TrendingUp },
-  { label: 'Aset', page: 'assets', icon: Package },
-  { label: 'Deposit', page: 'deposit', icon: ArrowDownCircle },
-  { label: 'Withdraw', page: 'withdraw', icon: ArrowUpCircle },
-  { label: 'Riwayat', page: 'history', icon: History },
-  { label: 'Referral', page: 'referral', icon: Users },
-  { label: 'Jaringan', page: 'network', icon: Sun },
+const desktopNavKeys: { key: string; page: Page; icon: React.ElementType }[] = [
+  { key: 'nav.home', page: 'home', icon: LayoutDashboard },
+  { key: 'nav.products', page: 'products', icon: ShoppingBag },
+  { key: 'nav.paket', page: 'paket', icon: TrendingUp },
+  { key: 'nav.assets', page: 'assets', icon: Package },
+  { key: 'nav.salaryBonus', page: 'salary-bonus', icon: Banknote },
+  { key: 'nav.matchingBonus', page: 'matching-bonus', icon: GitCompare },
+  { key: 'nav.deposit', page: 'deposit', icon: ArrowDownCircle },
+  { key: 'nav.withdraw', page: 'withdraw', icon: ArrowUpCircle },
+  { key: 'nav.history', page: 'history', icon: History },
+  { key: 'nav.referral', page: 'referral', icon: Users },
+  { key: 'nav.network', page: 'network', icon: Sun },
 ];
 
-const mobileBottomItems: { label: string; page: Page; icon: React.ElementType }[] = [
-  { label: 'Home', page: 'home', icon: LayoutDashboard },
-  { label: 'Aset', page: 'assets', icon: Package },
-  { label: 'Wallet', page: 'deposit', icon: Wallet },
-  { label: 'Jaringan', page: 'network', icon: Sun },
-  { label: 'Profil', page: 'settings', icon: User },
+const mobileBottomKeys: { key: string; page: Page; icon: React.ElementType }[] = [
+  { key: 'nav.home', page: 'home', icon: LayoutDashboard },
+  { key: 'nav.assets', page: 'assets', icon: Package },
+  { key: 'nav.wallet', page: 'deposit', icon: Wallet },
+  { key: 'nav.network', page: 'network', icon: Sun },
+  { key: 'nav.profile', page: 'settings', icon: User },
 ];
 
 export default function UserHeader() {
   const { currentPage, navigate, sidebarOpen, setSidebarOpen } = useAppStore();
   const { user, logout } = useAuthStore();
   const { logoUrl } = useSiteStore();
+  const t = useT();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -78,7 +84,7 @@ export default function UserHeader() {
 
             {/* Desktop Nav */}
             <nav className="flex items-center gap-1">
-              {desktopNavItems.map((item) => (
+              {desktopNavKeys.map((item) => (
                 <button
                   key={item.page}
                   onClick={() => navigate(item.page)}
@@ -89,13 +95,16 @@ export default function UserHeader() {
                   }`}
                 >
                   <item.icon className="w-4 h-4" />
-                  {item.label}
+                  {t(item.key)}
                 </button>
               ))}
             </nav>
 
             {/* User Actions */}
             <div className="flex items-center gap-3">
+              {/* Language Switcher */}
+              <LanguageSwitcher />
+
               {/* User Info */}
               <div className="flex items-center gap-3 glass rounded-xl px-3 py-2">
                 <div className="w-8 h-8 rounded-lg overflow-hidden bg-gold-gradient flex items-center justify-center text-xs font-bold text-[#070B14]">
@@ -211,7 +220,7 @@ export default function UserHeader() {
 
                 {/* Sidebar Navigation */}
                 <div className="flex-1 p-3 space-y-1 overflow-y-auto">
-                  {desktopNavItems.map((item, i) => (
+                  {desktopNavKeys.map((item, i) => (
                     <motion.button
                       key={item.page}
                       initial={{ opacity: 0, x: 20 }}
@@ -228,7 +237,7 @@ export default function UserHeader() {
                       }`}
                     >
                       <item.icon className="w-5 h-5" />
-                      <span className="flex-1 text-left">{item.label}</span>
+                      <span className="flex-1 text-left">{t(item.key)}</span>
                       {isActive(item.page) && (
                         <ChevronRight className="w-4 h-4 text-[#D4AF37]" />
                       )}
@@ -246,7 +255,7 @@ export default function UserHeader() {
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-foreground/70 hover:text-foreground hover:bg-white/5 transition-all"
                   >
                     <Settings className="w-5 h-5" />
-                    Pengaturan
+                    {t('nav.settings')}
                   </button>
                   <button
                     onClick={() => {
@@ -256,7 +265,7 @@ export default function UserHeader() {
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-400/70 hover:text-red-400 hover:bg-red-500/5 transition-all"
                   >
                     <LogOut className="w-5 h-5" />
-                    Keluar
+                    {t('nav.logout')}
                   </button>
                 </div>
               </div>
@@ -269,7 +278,7 @@ export default function UserHeader() {
       <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden">
         <div className="glass-strong border-t border-border">
           <div className="flex items-center justify-around h-16 px-2">
-            {mobileBottomItems.map((item) => {
+            {mobileBottomKeys.map((item) => {
               const active = isActive(item.page);
               return (
                 <button
@@ -286,7 +295,7 @@ export default function UserHeader() {
                     <item.icon className="w-5 h-5 relative" />
                   </div>
                   <span className={`text-[10px] font-medium ${active ? 'text-[#D4AF37]' : ''}`}>
-                    {item.label}
+                    {t(item.key)}
                   </span>
                 </button>
               );

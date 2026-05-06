@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Bot, User, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
+import { useT } from '@/lib/i18n';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -11,9 +12,10 @@ interface Message {
 }
 
 export default function AIChatBubble() {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: 'Halo! 👋 Saya asisten AI NEXVO. Ada yang bisa saya bantu tentang platform kami?' },
+    { role: 'assistant', content: t('ai.greeting') },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -53,10 +55,10 @@ export default function AIChatBubble() {
       if (data.success) {
         setMessages((prev) => [...prev, { role: 'assistant', content: data.data.message }]);
       } else {
-        setMessages((prev) => [...prev, { role: 'assistant', content: 'Maaf, saya sedang mengalami gangguan. Silakan coba lagi nanti.' }]);
+        setMessages((prev) => [...prev, { role: 'assistant', content: t('ai.error') }]);
       }
     } catch {
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'Maaf, terjadi kesalahan koneksi. Silakan coba lagi.' }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: t('ai.connectionError') }]);
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +74,7 @@ export default function AIChatBubble() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-[6.5rem] right-3 sm:bottom-6 sm:right-6 md:bottom-6 md:right-6 z-[60] w-[calc(100vw-1.5rem)] sm:w-[22rem] max-h-[45vh] sm:max-h-[60vh] flex flex-col glass-strong rounded-2xl overflow-hidden shadow-2xl glow-gold"
+            className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-[60] w-[calc(100vw-1.5rem)] sm:w-[22rem] max-h-[40vh] sm:max-h-[55vh] flex flex-col glass-strong rounded-2xl overflow-hidden shadow-2xl glow-gold"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-[#D4AF37] to-[#F0D060] p-4 flex items-center justify-between">
@@ -81,8 +83,8 @@ export default function AIChatBubble() {
                   <Bot className="w-5 h-5 text-[#070B14]" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-[#070B14] text-sm">NEXVO AI Assistant</h3>
-                  <p className="text-[#070B14]/70 text-xs">Online • Siap membantu</p>
+                  <h3 className="font-semibold text-[#070B14] text-sm">{t('ai.assistant')}</h3>
+                  <p className="text-[#070B14]/70 text-xs">{t('ai.online')}</p>
                 </div>
               </div>
               <button
@@ -142,7 +144,7 @@ export default function AIChatBubble() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-                  placeholder="Ketik pesan..."
+                  placeholder={t("ai.typeMessage")}
                   className="flex-1 bg-[#0F172A]/60 border border-[#D4AF37]/20 rounded-2xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#D4AF37]/50 transition-colors"
                 />
                 <button
@@ -161,7 +163,7 @@ export default function AIChatBubble() {
       {/* Floating Button */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-[5.5rem] right-3 sm:bottom-6 sm:right-6 md:bottom-6 md:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold hover:scale-105 transition-transform"
+        className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold hover:scale-105 transition-transform"
         whileTap={{ scale: 0.95 }}
         animate={{ rotate: isOpen ? 180 : 0 }}
       >

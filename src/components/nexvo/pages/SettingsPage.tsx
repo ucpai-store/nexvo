@@ -16,10 +16,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 export default function SettingsPage() {
   const { navigate } = useAppStore();
   const { user, token, setUser, logout } = useAuthStore();
+  const t = useT();
 
   // Name form
   const [name, setName] = useState(user?.name || '');
@@ -52,7 +54,7 @@ export default function SettingsPage() {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: 'Error', description: 'Ukuran file maksimal 5MB', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
       return;
     }
 
@@ -89,15 +91,15 @@ export default function SettingsPage() {
         if (data.success) {
           setUser(data.data);
           setAvatarPreview(null);
-          toast({ title: 'Berhasil', description: 'Avatar berhasil diperbarui' });
+          toast({ title: 'Berhasil', description: t('settings.avatarUpdated') });
         } else {
-          toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui avatar', variant: 'destructive' });
+          toast({ title: 'Gagal', description: data.error || t('settings.avatarUploadFailed'), variant: 'destructive' });
         }
       } else {
-        toast({ title: 'Gagal Upload', description: 'Gagal mengupload avatar', variant: 'destructive' });
+        toast({ title: 'Gagal Upload', description: t('settings.avatarUploadFailed'), variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
     } finally {
       setAvatarLoading(false);
     }
@@ -106,7 +108,7 @@ export default function SettingsPage() {
   const handleUpdateName = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast({ title: 'Error', description: 'Nama tidak boleh kosong', variant: 'destructive' });
+      toast({ title: 'Error', description: t('settings.nameRequired'), variant: 'destructive' });
       return;
     }
 
@@ -124,12 +126,12 @@ export default function SettingsPage() {
 
       if (data.success) {
         setUser(data.data);
-        toast({ title: 'Berhasil', description: 'Nama berhasil diperbarui' });
+        toast({ title: 'Berhasil', description: t('settings.nameUpdated') });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui nama', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || t('common.error'), variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
     } finally {
       setNameLoading(false);
     }
@@ -138,7 +140,7 @@ export default function SettingsPage() {
   const handleUpdateWhatsapp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!whatsapp.trim()) {
-      toast({ title: 'Error', description: 'Nomor WhatsApp tidak boleh kosong', variant: 'destructive' });
+      toast({ title: 'Error', description: t('settings.whatsappRequired'), variant: 'destructive' });
       return;
     }
 
@@ -157,12 +159,12 @@ export default function SettingsPage() {
       if (data.success) {
         setUser(data.data);
         setEditingWhatsapp(false);
-        toast({ title: 'Berhasil', description: 'Nomor WhatsApp berhasil diperbarui' });
+        toast({ title: 'Berhasil', description: t('settings.whatsappUpdated') });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui WhatsApp', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || t('common.error'), variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
     } finally {
       setWhatsappLoading(false);
     }
@@ -171,15 +173,15 @@ export default function SettingsPage() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!oldPassword || !newPassword || !confirmPassword) {
-      toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.allFieldsRequired'), variant: 'destructive' });
       return;
     }
     if (newPassword.length < 6) {
-      toast({ title: 'Error', description: 'Password baru minimal 6 karakter', variant: 'destructive' });
+      toast({ title: 'Error', description: t('settings.passwordMin6'), variant: 'destructive' });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ title: 'Error', description: 'Konfirmasi password tidak cocok', variant: 'destructive' });
+      toast({ title: 'Error', description: t('settings.passwordMismatch'), variant: 'destructive' });
       return;
     }
 
@@ -200,12 +202,12 @@ export default function SettingsPage() {
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
-        toast({ title: 'Berhasil', description: 'Password berhasil diperbarui' });
+        toast({ title: 'Berhasil', description: t('settings.passwordUpdated') });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal memperbarui password', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || t('common.error'), variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
     } finally {
       setPasswordLoading(false);
     }
@@ -214,7 +216,7 @@ export default function SettingsPage() {
   const handleLogout = () => {
     logout();
     navigate('home');
-    toast({ title: 'Berhasil', description: 'Anda telah keluar' });
+    toast({ title: 'Berhasil', description: t('auth.logout') });
   };
 
   const levelConfig: Record<string, { color: string; bg: string }> = {
@@ -234,8 +236,8 @@ export default function SettingsPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-foreground text-xl font-bold">Pengaturan</h1>
-        <p className="text-muted-foreground text-sm">Kelola akun dan profil Anda</p>
+        <h1 className="text-foreground text-xl font-bold">{t('settings.title')}</h1>
+        <p className="text-muted-foreground text-sm">{t('settings.profileInfo')}</p>
       </div>
 
       {/* Profile Info Card */}
@@ -298,19 +300,19 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div>
-            <p className="text-muted-foreground text-xs mb-0.5">WhatsApp</p>
+            <p className="text-muted-foreground text-xs mb-0.5">{t('settings.whatsapp')}</p>
             <p className="text-foreground font-medium">{user?.whatsapp ? maskWhatsApp(user.whatsapp) : '-'}</p>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs mb-0.5">Saldo Utama</p>
+            <p className="text-muted-foreground text-xs mb-0.5">{t('settings.mainBalance')}</p>
             <p className="text-gold-gradient font-bold">{formatRupiah(user?.mainBalance || 0)}</p>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs mb-0.5">Total Deposit</p>
+            <p className="text-muted-foreground text-xs mb-0.5">{t('settings.totalDeposit')}</p>
             <p className="text-emerald-400 font-medium">{formatRupiah(user?.totalDeposit || 0)}</p>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs mb-0.5">Total Profit</p>
+            <p className="text-muted-foreground text-xs mb-0.5">{t('settings.totalProfit')}</p>
             <p className="text-[#D4AF37] font-medium">{formatRupiah(user?.totalProfit || 0)}</p>
           </div>
         </div>
@@ -325,7 +327,7 @@ export default function SettingsPage() {
       >
         <div className="flex items-center gap-2 mb-4">
           <User className="w-5 h-5 text-[#D4AF37]" />
-          <h3 className="text-foreground font-semibold text-sm">Ubah Nama</h3>
+          <h3 className="text-foreground font-semibold text-sm">{t('settings.changeName')}</h3>
         </div>
         <form onSubmit={handleUpdateName} className="space-y-3">
           <div className="relative">
@@ -346,8 +348,7 @@ export default function SettingsPage() {
             ) : (
               <CheckCircle2 className="w-4 h-4 mr-2" />
             )}
-            Simpan Nama
-          </Button>
+            {t('settings.saveName')}</Button>
         </form>
       </motion.div>
 
@@ -360,14 +361,14 @@ export default function SettingsPage() {
       >
         <div className="flex items-center gap-2 mb-4">
           <Phone className="w-5 h-5 text-[#D4AF37]" />
-          <h3 className="text-foreground font-semibold text-sm">Ubah WhatsApp</h3>
+          <h3 className="text-foreground font-semibold text-sm">{t('settings.changeWhatsapp')}</h3>
         </div>
 
         {!editingWhatsapp ? (
           <div className="flex items-center justify-between">
             <div>
               <p className="text-foreground font-medium text-sm">
-                {user?.whatsapp ? maskWhatsApp(user.whatsapp) : 'Belum diatur'}
+                {user?.whatsapp ? maskWhatsApp(user.whatsapp) : t('settings.notSet')}
               </p>
               <p className="text-muted-foreground text-xs mt-0.5">
                 {user?.whatsapp || '-'}
@@ -408,8 +409,7 @@ export default function SettingsPage() {
                 ) : (
                   <CheckCircle2 className="w-4 h-4 mr-2" />
                 )}
-                Simpan
-              </Button>
+                {t('settings.saveWhatsapp')}</Button>
               <Button
                 type="button"
                 onClick={() => {
@@ -435,18 +435,18 @@ export default function SettingsPage() {
       >
         <div className="flex items-center gap-2 mb-4">
           <Lock className="w-5 h-5 text-[#D4AF37]" />
-          <h3 className="text-foreground font-semibold text-sm">Ubah Password</h3>
+          <h3 className="text-foreground font-semibold text-sm">{t('settings.changePassword')}</h3>
         </div>
         <form onSubmit={handleUpdatePassword} className="space-y-3">
           <div className="space-y-2">
-            <Label className="text-foreground text-xs">Password Lama</Label>
+            <Label className="text-foreground text-xs">{t('settings.oldPassword')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type={showOldPassword ? 'text' : 'password'}
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
-                placeholder="Masukkan password lama"
+                placeholder="{t('auth.enterPassword')}"
                 className="pl-10 pr-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
               <button
@@ -459,14 +459,14 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label className="text-foreground text-xs">Password Baru</Label>
+            <Label className="text-foreground text-xs">{t('settings.newPassword')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type={showNewPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Minimal 6 karakter"
+                placeholder="{t('auth.minChars')}"
                 className="pl-10 pr-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
               <button
@@ -479,19 +479,19 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label className="text-foreground text-xs">Konfirmasi Password Baru</Label>
+            <Label className="text-foreground text-xs">Konfirmasi {t('settings.newPassword')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi password baru"
+                placeholder="{t('auth.minChars')}"
                 className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
             {confirmPassword && newPassword !== confirmPassword && (
-              <p className="text-red-400 text-xs">Password tidak cocok</p>
+              <p className="text-red-400 text-xs">{t('settings.passwordMismatch')}</p>
             )}
           </div>
           <Button
@@ -504,8 +504,7 @@ export default function SettingsPage() {
             ) : (
               <CheckCircle2 className="w-4 h-4 mr-2" />
             )}
-            Ubah Password
-          </Button>
+            {t('settings.changePasswordBtn')}</Button>
         </form>
       </motion.div>
 
@@ -517,8 +516,8 @@ export default function SettingsPage() {
         className="glass rounded-2xl overflow-hidden"
       >
         {[
-          { icon: Shield, label: 'Rekening Bank', page: 'bank' as const },
-          { icon: Phone, label: 'Referral', page: 'referral' as const },
+          { icon: Shield, label: t('nav.bank'), page: 'bank' as const },
+          { icon: Phone, label: t('nav.referral'), page: 'referral' as const },
         ].map((item, i) => (
           <button
             key={item.page}
@@ -546,7 +545,7 @@ export default function SettingsPage() {
           className="w-full h-12 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-2xl font-medium"
         >
           <LogOut className="w-4 h-4 mr-2" />
-          Keluar dari Akun
+          {t('settings.logoutAccount')}
         </Button>
       </motion.div>
 

@@ -26,6 +26,8 @@ const ProductDetailPage = dynamic(() => import('@/components/nexvo/pages/Product
 const PaketPage = dynamic(() => import('@/components/nexvo/pages/PaketPage'), { ssr: false });
 const NetworkPage = dynamic(() => import('@/components/nexvo/pages/NetworkPage'), { ssr: false });
 const AssetPage = dynamic(() => import('@/components/nexvo/pages/AssetPage'), { ssr: false });
+const SalaryBonusPage = dynamic(() => import('@/components/nexvo/pages/SalaryBonusPage'), { ssr: false });
+const MatchingBonusPage = dynamic(() => import('@/components/nexvo/pages/MatchingBonusPage'), { ssr: false });
 const AdminDashboardPage = dynamic(() => import('@/components/nexvo/pages/AdminDashboardPage'), { ssr: false });
 const AdminUsersPage = dynamic(() => import('@/components/nexvo/pages/AdminUsersPage'), { ssr: false });
 const AdminProductsPage = dynamic(() => import('@/components/nexvo/pages/AdminProductsPage'), { ssr: false });
@@ -139,6 +141,8 @@ export default function AppShell() {
     settings: <SettingsPage />,
     referral: <ReferralPage />,
     assets: <AssetPage />,
+    'salary-bonus': <SalaryBonusPage />,
+    'matching-bonus': <MatchingBonusPage />,
     download: <DownloadPage />,
   };
 

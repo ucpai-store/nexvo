@@ -15,6 +15,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
 } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 interface Bank {
   id: string;
@@ -26,6 +27,7 @@ interface Bank {
 
 export default function BankPage() {
   const { token } = useAuthStore();
+  const t = useT();
   const [banks, setBanks] = useState<Bank[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function BankPage() {
       const data = await res.json();
       if (data.success) setBanks(data.data || []);
     } catch {
-      setError('Gagal memuat data rekening. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,7 @@ export default function BankPage() {
 
   const handleSubmit = async () => {
     if (!bankName || !accountNo || !holderName) {
-      toast({ title: 'Error', description: 'Semua field harus diisi', variant: 'destructive' });
+      toast({ title: 'Error', description: t('bank.allFieldsRequired'), variant: 'destructive' });
       return;
     }
 
@@ -100,14 +102,14 @@ export default function BankPage() {
       const data = await res.json();
 
       if (data.success) {
-        toast({ title: 'Berhasil', description: editingBank ? 'Rekening diperbarui' : 'Rekening ditambahkan' });
+        toast({ title: 'Berhasil', description: editingBank ? t('bank.updated') : t('bank.added') });
         setDialogOpen(false);
         fetchBanks();
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Operasi gagal', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || t('common.operationFailed'), variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -128,15 +130,15 @@ export default function BankPage() {
       const data = await res.json();
 
       if (data.success) {
-        toast({ title: 'Berhasil', description: 'Rekening dihapus' });
+        toast({ title: 'Berhasil', description: t('bank.deleted') });
         setDeleteDialogOpen(false);
         setDeletingBank(null);
         fetchBanks();
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal menghapus', variant: 'destructive' });
+        toast({ title: 'Gagal', description: data.error || t('common.operationFailed'), variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan', variant: 'destructive' });
+      toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -167,15 +169,14 @@ export default function BankPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
-          </Button>
+            {t('dashboard.tryAgain')}</Button>
         </div>
       </div>
     );
@@ -186,16 +187,15 @@ export default function BankPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-foreground text-xl font-bold">Rekening Bank</h1>
-          <p className="text-muted-foreground text-sm">Kelola rekening bank Anda</p>
+          <h1 className="text-foreground text-xl font-bold">{t('bank.title')}</h1>
+          <p className="text-muted-foreground text-sm">{t('bank.title')}</p>
         </div>
         <Button
           onClick={openAddDialog}
           className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
         >
           <Plus className="w-4 h-4 mr-2" />
-          Tambah
-        </Button>
+          {t('bank.addBtn')}</Button>
       </div>
 
       {/* Bank List */}
@@ -222,8 +222,7 @@ export default function BankPage() {
                         {bank.isPrimary && (
                           <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 text-[10px]">
                             <Star className="w-3 h-3 mr-0.5 fill-[#D4AF37]" />
-                            Utama
-                          </Badge>
+                            {t('bank.primary')}</Badge>
                         )}
                       </div>
                       <p className="text-muted-foreground text-sm font-mono">{bank.accountNo}</p>
@@ -260,17 +259,16 @@ export default function BankPage() {
           className="glass rounded-2xl p-8 sm:p-12 text-center"
         >
           <Landmark className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-          <h3 className="text-foreground font-semibold mb-1">Belum Ada Rekening</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('bank.noBanks')}</h3>
           <p className="text-muted-foreground text-sm mb-4">
-            Tambahkan rekening bank untuk melakukan withdrawal
+            {t('bank.noBanks')}
           </p>
           <Button
             onClick={openAddDialog}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <Plus className="w-4 h-4 mr-2" />
-            Tambah Rekening
-          </Button>
+            {t('bank.addBank')}</Button>
         </motion.div>
       )}
 
@@ -282,17 +280,17 @@ export default function BankPage() {
               {editingBank ? 'Edit Rekening' : 'Tambah Rekening'}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground text-sm">
-              {editingBank ? 'Perbarui informasi rekening bank' : 'Masukkan informasi rekening bank baru'}
+              {editingBank ? t('bank.editBank') : t('bank.addBank')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label className="text-foreground text-sm">Nama Bank</Label>
+              <Label className="text-foreground text-sm">{t('bank.bankName')}</Label>
               <div className="relative">
                 <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Contoh: BCA, Mandiri, BNI"
+                  placeholder="{t('bank.bankExample')}"
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
                   className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
@@ -300,11 +298,11 @@ export default function BankPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-foreground text-sm">Nomor Rekening</Label>
+              <Label className="text-foreground text-sm">{t('bank.accountNo')}</Label>
               <div className="relative">
                 <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Masukkan nomor rekening"
+                  placeholder="{t('bank.enterAccountNo')}"
                   value={accountNo}
                   onChange={(e) => setAccountNo(e.target.value.replace(/[^0-9]/g, ''))}
                   className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
@@ -312,11 +310,11 @@ export default function BankPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-foreground text-sm">Nama Pemilik</Label>
+              <Label className="text-foreground text-sm">{t('bank.holderName')}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Nama sesuai buku rekening"
+                  placeholder="{t('bank.namePerBook')}"
                   value={holderName}
                   onChange={(e) => setHolderName(e.target.value)}
                   className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
@@ -353,9 +351,9 @@ export default function BankPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="glass-strong border-border/30 max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Hapus Rekening?</DialogTitle>
+            <DialogTitle className="text-foreground">{t('bank.deleteBank')}</DialogTitle>
             <DialogDescription className="text-muted-foreground text-sm">
-              Rekening <span className="text-foreground font-medium">{deletingBank?.bankName}</span> akan dihapus secara permanen.
+              Rekening <span className="text-foreground font-medium">{deletingBank?.bankName}</span> {t('bank.deleteConfirm')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

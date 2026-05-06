@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 /* ───────── Types ───────── */
 interface PackageItem {
@@ -169,10 +170,12 @@ function PackageCard({
   pkg,
   index,
   onInvest,
+  t,
 }: {
   pkg: PackageItem;
   index: number;
   onInvest: (pkg: PackageItem) => void;
+  t: (key: string) => string;
 }) {
 
   return (
@@ -215,20 +218,20 @@ function PackageCard({
             </div>
             <div>
               <p className="text-muted-foreground text-[10px] uppercase tracking-wider">Kontrak</p>
-              <p className="text-foreground text-sm font-medium">{pkg.contractDays} Hari</p>
+              <p className="text-foreground text-sm font-medium">{pkg.contractDays} {t('paket.contractDays')}</p>
             </div>
           </div>
         </div>
 
-        {/* Modal Kembali badge */}
+        {/* t('paket.capitalReturn') badge */}
         <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 text-[10px] font-medium mb-4">
           <ShieldCheck className="w-3 h-3 mr-1" />
-          Modal Kembali
+          t('paket.capitalReturn')
         </Badge>
 
         {/* Total profit preview */}
         <p className="text-muted-foreground text-[10px] mb-4">
-          Total profit {pkg.contractDays} hari: <span className="text-emerald-400 font-semibold">{formatRupiah(pkg.totalProfit)}</span>
+          t('paket.totalProfitDays').replace('{days}', String(pkg.contractDays)) + ':' <span className="text-emerald-400 font-semibold">{formatRupiah(pkg.totalProfit)}</span>
         </p>
 
         {/* Invest button */}
@@ -238,7 +241,7 @@ function PackageCard({
         >
           <div className="flex items-center gap-2">
             <Wallet className="w-4 h-4" />
-            Invest Sekarang
+            {t('paket.investNow')}
           </div>
         </Button>
       </div>
@@ -298,6 +301,7 @@ function BonusCard({
 export default function PaketPage() {
   const { token, user, hydrateUser } = useAuthStore();
   const { navigate } = useAppStore();
+  const t = useT();
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -312,10 +316,10 @@ export default function PaketPage() {
       if (data.success) {
         setPackages(data.data || []);
       } else {
-        setError('Gagal memuat paket investasi');
+        setError(t('common.error'));
       }
     } catch {
-      setError('Gagal memuat paket investasi. Silakan coba lagi.');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -356,13 +360,13 @@ export default function PaketPage() {
           await hydrateUser();
           setConfirmPkg(null);
           setSuccessPkg(pkg);
-          toast({ title: 'Berhasil!', description: data.message || `Investasi ${pkg.name} berhasil!` });
+          toast({ title: t('common.success'), description: data.message || t('paket.investSuccess') });
         } else {
-          toast({ title: 'Gagal', description: data.error || 'Investasi gagal', variant: 'destructive' });
+          toast({ title: 'Gagal', description: data.error || t('common.operationFailed'), variant: 'destructive' });
           setConfirmPkg(null);
         }
       } catch {
-        toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+        toast({ title: 'Error', description: t('common.networkError'), variant: 'destructive' });
         setConfirmPkg(null);
       } finally {
         setInvesting(null);
@@ -409,15 +413,14 @@ export default function PaketPage() {
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-400" />
           </div>
-          <h3 className="text-foreground font-semibold mb-1">Gagal Memuat Data</h3>
+          <h3 className="text-foreground font-semibold mb-1">{t('dashboard.loadFailed')}</h3>
           <p className="text-muted-foreground text-sm mb-6">{error}</p>
           <Button
             onClick={retry}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
-          </Button>
+            {t('dashboard.tryAgain')}</Button>
         </div>
       </div>
     );
@@ -432,10 +435,10 @@ export default function PaketPage() {
         className="text-center"
       >
         <h1 className="text-gold-gradient text-3xl sm:text-4xl font-bold mb-2">
-          Paket Investasi
+          {t('paket.investmentPackages')}
         </h1>
         <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto">
-          Pilih paket investasi yang sesuai dengan kebutuhan Anda
+          {t('paket.selectPackage')}
         </p>
       </motion.div>
 
@@ -448,13 +451,14 @@ export default function PaketPage() {
               pkg={pkg}
               index={index}
               onInvest={handleInvest}
+              t={t}
             />
           ))}
         </div>
       ) : (
         <div className="glass rounded-2xl p-12 text-center">
           <Wallet className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-muted-foreground text-sm">Belum ada paket investasi tersedia</p>
+          <p className="text-muted-foreground text-sm">{t('paket.noPackages')}</p>
         </div>
       )}
 
@@ -468,9 +472,9 @@ export default function PaketPage() {
         <div className="text-center mb-4">
           <div className="flex items-center justify-center gap-2 mb-1">
             <Sun className="w-5 h-5 text-[#D4AF37]" />
-            <h2 className="text-foreground font-semibold text-base sm:text-lg">Jaringan Matahari</h2>
+            <h2 className="text-foreground font-semibold text-base sm:text-lg">{t('paket.solarNetwork')}</h2>
           </div>
-          <p className="text-muted-foreground text-xs sm:text-sm">Sistem bonus 5 level dari jaringan referral Anda</p>
+          <p className="text-muted-foreground text-xs sm:text-sm">{t('paket.networkBonus')}</p>
         </div>
         <SolarNetworkSVG />
       </motion.div>
@@ -482,29 +486,29 @@ export default function PaketPage() {
         transition={{ delay: 0.4 }}
       >
         <div className="text-center mb-5">
-          <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold mb-1">Struktur Bonus</h2>
-          <p className="text-muted-foreground text-xs sm:text-sm">Dapatkan bonus dari berbagai sumber penghasilan</p>
+          <h2 className="text-gold-gradient text-xl sm:text-2xl font-bold mb-1">{t('paket.bonusStructure')}</h2>
+          <p className="text-muted-foreground text-xs sm:text-sm">{t('paket.bonusStructure')}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           <BonusCard
-            title="Bonus Sponsor"
+            title={t("paket.sponsorBonus")}
             icon={Users}
-            subtitle="Dari deposit referral"
+            subtitle={t("paket.fromReferral")}
             items={sponsorBonusLevels}
             delay={0.5}
           />
           <BonusCard
-            title="Bonus Level"
+            title={t("paket.levelBonus")}
             icon={Award}
-            subtitle="Berdasarkan omzet grup"
+            subtitle={t("paket.basedOnGroupOmzet")}
             items={levelBonusData}
             delay={0.6}
           />
           <BonusCard
-            title="Bonus Reward"
+            title={t("paket.rewardBonus")}
             icon={Gift}
-            subtitle="Berdasarkan omzet grup"
+            subtitle={t("paket.basedOnGroupOmzet")}
             items={rewardBonusData}
             delay={0.7}
           />
@@ -517,43 +521,43 @@ export default function PaketPage() {
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center gap-2">
               <Wallet className="w-5 h-5 text-[#D4AF37]" />
-              Konfirmasi Investasi
+              {t('paket.confirmInvestTitle')}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
               {confirmPkg && (user?.mainBalance || 0) >= confirmPkg.amount
-                ? 'Saldo akan dipotong dari saldo utama Anda'
-                : 'Saldo tidak mencukupi, Anda akan diarahkan ke deposit'}
+                ? t('paket.balanceDeduct')
+                : t('paket.insufficientBalance')}
             </DialogDescription>
           </DialogHeader>
 
           {confirmPkg && (
             <div className="space-y-3 py-3">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Paket</span>
+                <span className="text-muted-foreground">{t('paket.packageLabel')}</span>
                 <span className="text-foreground font-medium">{confirmPkg.name}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Modal</span>
+                <span className="text-muted-foreground">{t('paket.modal')}</span>
                 <span className="text-gold-gradient font-bold text-lg">{formatRupiah(confirmPkg.amount)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Profit Harian</span>
+                <span className="text-muted-foreground">{t('paket.dailyProfit')}</span>
                 <span className="text-emerald-400 font-semibold">{formatRupiah(confirmPkg.dailyProfit)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Kontrak</span>
+                <span className="text-muted-foreground">{t('paket.contractLabel')}</span>
                 <span className="text-foreground font-medium">{confirmPkg.contractDays} Hari</span>
               </div>
               <Separator className="bg-[#D4AF37]/10" />
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Saldo Anda</span>
+                <span className="text-muted-foreground">{t('paket.yourBalance')}</span>
                 <span className={`font-medium ${(user?.mainBalance || 0) >= confirmPkg.amount ? 'text-emerald-400' : 'text-red-400'}`}>
                   {formatRupiah(user?.mainBalance || 0)}
                 </span>
               </div>
               {(user?.mainBalance || 0) >= confirmPkg.amount && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Sisa Saldo</span>
+                  <span className="text-muted-foreground">{t('paket.remainingBalance')}</span>
                   <span className="text-foreground font-medium">
                     {formatRupiah((user?.mainBalance || 0) - confirmPkg.amount)}
                   </span>
@@ -578,18 +582,15 @@ export default function PaketPage() {
               {investing ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Memproses...
-                </div>
+                  {t('common.processing')}</div>
               ) : confirmPkg && (user?.mainBalance || 0) >= confirmPkg.amount ? (
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4" />
-                  Invest Sekarang
-                </div>
+                  {t('paket.confirmInvest')}</div>
               ) : (
                 <div className="flex items-center gap-2">
                   <Wallet className="w-4 h-4" />
-                  Deposit & Invest
-                </div>
+                  {t('paket.depositInvest')}</div>
               )}
             </Button>
           </DialogFooter>
@@ -603,23 +604,23 @@ export default function PaketPage() {
             <div className="w-16 h-16 rounded-2xl bg-emerald-400/10 flex items-center justify-center mx-auto mb-2">
               <CheckCircle2 className="w-8 h-8 text-emerald-400" />
             </div>
-            <DialogTitle className="text-foreground text-center">Investasi Berhasil!</DialogTitle>
+            <DialogTitle className="text-foreground text-center">{t('paket.investSuccessTitle')}</DialogTitle>
             <DialogDescription className="text-muted-foreground text-center">
-              {successPkg && `Paket ${successPkg.name} berhasil diaktifkan`}
+              {successPkg && `t('paket.investSuccessDesc').replace('{name}', successPkg?.name || '')`}
             </DialogDescription>
           </DialogHeader>
           {successPkg && (
             <div className="space-y-2 py-3">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Modal</span>
+                <span className="text-muted-foreground">{t('paket.modal')}</span>
                 <span className="text-foreground font-semibold">{formatRupiah(successPkg.amount)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Profit Harian</span>
+                <span className="text-muted-foreground">{t('paket.dailyProfit')}</span>
                 <span className="text-emerald-400 font-semibold">{formatRupiah(successPkg.dailyProfit)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Total Profit ({successPkg.contractDays} hari)</span>
+                <span className="text-muted-foreground">t('paket.totalProfitDays').replace('{days}', String(successPkg?.contractDays || 0))</span>
                 <span className="text-emerald-400 font-semibold">{formatRupiah(successPkg.totalProfit)}</span>
               </div>
             </div>
@@ -629,7 +630,7 @@ export default function PaketPage() {
               onClick={() => { setSuccessPkg(null); navigate('assets'); }}
               className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
             >
-              Lihat Aset Saya
+              {t('paket.viewMyAssets')}
             </Button>
           </DialogFooter>
         </DialogContent>
