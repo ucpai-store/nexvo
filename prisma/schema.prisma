@@ -124,6 +124,7 @@ model Purchase {
 
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   product     Product  @relation(fields: [productId], references: [id])
+  profitLogs  ProfitLog[]
 }
 
 model Banner {
@@ -226,6 +227,8 @@ model ProfitLog {
   userId      String
   amount      Float
   createdAt   DateTime @default(now())
+
+  purchase    Purchase @relation(fields: [purchaseId], references: [id])
 }
 
 model ApiKey {
