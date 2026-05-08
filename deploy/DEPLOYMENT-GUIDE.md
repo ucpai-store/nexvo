@@ -1,313 +1,287 @@
-# NEXVO - Deployment Guide for Hostinger VPS
+# NEXVO - Deployment Guide: Hostinger Node.js Hosting
 ## Domain: nexvo.id
 
 ---
 
-## PERSIAPAN HOSTINGER VPS
+## PERSYARATAN
 
-### 1. Beli VPS Hostinger
-- Login ke Hostinger → VPS Hosting
-- Pilih plan minimal **KVM 1** (1 vCPU, 4GB RAM, 50GB NVMe)
-- OS: **Ubuntu 22.04 LTS**
-- Setelah VPS aktif, catat IP address-nya
-
-### 2. Setup DNS Domain
-- Di Hostinger hPanel → Domain → nexvo.id → DNS Records
-- Tambahkan A Record:
-  - Type: A
-  - Name: @
-  - Points to: [IP VPS Anda]
-  - TTL: 3600
-- Tambahkan A Record kedua:
-  - Type: A
-  - Name: www
-  - Points to: [IP VPS Anda]
-  - TTL: 3600
+- ✅ Hostinger plan: **Business Web Hosting** atau **Cloud Hosting**
+- ✅ Domain nexvo.id sudah di-setup di Hostinger
+- ✅ Akses ke hPanel (hostinger.com/hpanel)
 
 ---
 
-## LANGKAH DEPLOYMENT
+## CARA 1: DEPLOY VIA GITHUB (RECOMMENDED)
 
-### Step 1: Akses VPS via SSH
+### Step 1: Push Project ke GitHub
 
-```bash
-ssh root@IP_VPS_ANDA
-```
-
-### Step 2: Update System & Install Dependencies
+1. Buat repository baru di GitHub (bisa private)
+2. Di komputer lokal:
 
 ```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl wget git build-essential nginx certbot python3-certbot-nginx
+cd /home/z/my-project
+
+# Init git (jika belum)
+git init
+git add .
+git commit -m "NEXVO production ready"
+
+# Push ke GitHub
+git remote add origin https://github.com/USERNAME/nexvo.git
+git branch -M main
+git push -u origin main
 ```
 
-### Step 3: Install Node.js 20
+### Step 2: Setup di Hostinger hPanel
 
-```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-node -v   # harus v20.x
-npm -v
+1. Login ke **hPanel** → **Websites**
+2. Klik **nexvo.id** → **Dashboard**
+3. Klik **Import Git Repository**
+4. Authorize GitHub dan pilih repository NEXVO
+5. Hostinger akan auto-detect **Next.js**
+
+### Step 3: Konfigurasi Build Settings
+
+Di halaman deployment settings:
+
+| Setting | Value |
+|---------|-------|
+| **Framework** | Next.js (auto-detected) |
+| **Node.js version** | 20.x atau 22.x |
+| **Build command** | `npm run build` |
+| **Start command** | `npm run start` |
+
+> **PENTING**: Jangan pakai `-p $PORT` karena standalone server.js sudah otomatis baca `process.env.PORT`
+
+### Step 4: Set Environment Variables
+
+Klik **Environment variables** → **Import from .env file**
+
+Paste ini:
+
 ```
-
-### Step 4: Install Bun
-
-```bash
-curl -fsSL https://bun.sh/install | bash
-source ~/.bashrc
-bun -v
-```
-
-### Step 5: Install PM2
-
-```bash
-sudo npm install -g pm2
-```
-
-### Step 6: Buat User & Directory untuk NEXVO
-
-```bash
-sudo useradd -m -s /bin/bash nexvo
-sudo mkdir -p /home/nexvo/nexvo
-sudo mkdir -p /home/nexvo/nexvo/logs
-sudo mkdir -p /home/nexvo/nexvo/db
-sudo chown -R nexvo:nexvo /home/nexvo
-```
-
-### Step 7: Upload Project ke VPS
-
-**Dari komputer lokal:**
-
-```bash
-# Build dulu di lokal
-bun install
-npx prisma generate
-bun run build
-
-# Upload ke VPS (ganti IP_VPS_ANDA)
-rsync -avz --exclude 'node_modules' --exclude '.next' --exclude 'agent-ctx' --exclude 'download' ./ root@IP_VPS_ANDA:/home/nexvo/nexvo/
-```
-
-**Atau clone dari Git repository:**
-
-```bash
-su - nexvo
-cd /home/nexvo/nexvo
-git clone YOUR_REPO_URL .
-```
-
-### Step 8: Setup di Server
-
-```bash
-su - nexvo
-cd /home/nexvo/nexvo
-
-# Install dependencies
-bun install
-
-# Generate Prisma client
-npx prisma generate
-
-# Setup database
-npx prisma db push
-
-# Copy dan edit environment variables
-cp deploy/.env.production .env
-nano .env
-```
-
-**Edit .env dengan nilai yang benar:**
-
-```env
-DATABASE_URL=file:/home/nexvo/nexvo/db/production.db
-JWT_SECRET=[GENERATE_DENGAN: openssl rand -base64 48]
+DATABASE_URL=file:./db/production.db
+JWT_SECRET=N3xV0_S3cur3_JWT_T0k3n_K3y_2024_Pr0d
 SMTP_HOST=smtp.hostinger.com
 SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=adminnexvo@nexvo.id
-SMTP_PASS=[PASSWORD_EMAIL_ANDA]
+SMTP_PASS=3R#~tv=7D
 SMTP_FROM_EMAIL=adminnexvo@nexvo.id
 SMTP_FROM_NAME=NEXVO
-AI_API_KEY=
-AI_API_BASE_URL=https://api.openai.com/v1
-AI_MODEL=gpt-3.5-turbo
-PORT=3000
 HOSTNAME=0.0.0.0
 NODE_ENV=production
 ```
 
-### Step 9: Build di Server
+### Step 5: Deploy!
+
+Klik **Deploy** dan tunggu build selesai (biasanya 2-5 menit).
+
+### Step 6: Setup Database
+
+Setelah deploy berhasil, akses via SSH:
 
 ```bash
-cd /home/nexvo/nexvo
-bun run build
+# Akses SSH dari hPanel > Websites > nexvo.id > Dashboard > SSH Access
+cd ~/domains/nexvo.id/nodejs
+
+# Buat folder database
+mkdir -p db
+
+# Push schema ke database
+npx prisma db push
+
+# Seed data awal (admin, payment methods, dll)
+npm run db:seed 2>/dev/null || node prisma/seed.js 2>/dev/null
 ```
 
-### Step 10: Copy Prisma ke Standalone Output
-
-```bash
-# Prisma engine perlu di-copy ke standalone output
-mkdir -p .next/standalone/node_modules/.prisma
-cp -r node_modules/.prisma .next/standalone/node_modules/
-cp -r node_modules/@prisma .next/standalone/node_modules/
+Jika tidak bisa SSH, buka browser:
 ```
-
-### Step 11: Setup PM2
-
-```bash
-cd /home/nexvo/nexvo
-pm2 start ecosystem.config.js
-pm2 save
-pm2 startup
-# PM2 akan menampilkan command, COPY dan JALANKAN command tersebut
+https://nexvo.id/api/seed
 ```
+Ini akan membuat admin default dan data awal.
 
-### Step 12: Configure Nginx
+### Step 7: Verifikasi
 
-```bash
-sudo cp deploy/nginx-nexvo.conf /etc/nginx/sites-available/nexvo
-sudo ln -sf /etc/nginx/sites-available/nexvo /etc/nginx/sites-enabled/nexvo
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
-sudo systemctl restart nginx
-```
-
-### Step 13: Setup SSL Certificate
-
-```bash
-# PASTIKAN DNS sudah pointing ke VPS sebelum ini!
-sudo certbot --nginx -d nexvo.id -d www.nexvo.id
-# Pilih: 2 (Redirect)
-```
-
-### Step 14: Verifikasi
-
-- Buka https://nexvo.id di browser
-- Harus menampilkan halaman login NEXVO
+Buka **https://nexvo.id** — harus tampil halaman login NEXVO!
 
 ---
 
-## PERINTAH SEHARI-HARI
+## CARA 2: DEPLOY VIA ZIP UPLOAD
 
-### Lihat status aplikasi
+### Step 1: Build di Lokal
+
 ```bash
-pm2 status
-pm2 logs nexvo
+cd /home/z/my-project
+
+# Install dependencies
+npm install
+
+# Build project
+npm run build
 ```
 
-### Restart aplikasi
-```bash
-pm2 restart nexvo
-```
+### Step 2: Buat ZIP Package
 
-### Update aplikasi (setelah ada perubahan)
-```bash
-cd /home/nexvo/nexvo
-git pull                          # Jika pakai git
-bun install                       # Jika ada dependency baru
-npx prisma generate               # Jika schema berubah
-npx prisma db push                # Jika schema berubah
-bun run build                     # Build ulang
+Upload semua file project KECUALI:
+- `node_modules/` (akan di-install oleh Hostinger)
+- `.next/` (akan di-build oleh Hostinger)
+- `.git/`
+- `skills/`
+- `agent-ctx/`
 
-# Copy Prisma ke standalone
-cp -r node_modules/.prisma .next/standalone/node_modules/
-cp -r node_modules/@prisma .next/standalone/node_modules/
+Yang HARUS di-include:
+- `src/`
+- `prisma/`
+- `public/`
+- `db/` (folder kosong untuk SQLite)
+- `package.json`
+- `next.config.ts`
+- `tsconfig.json`
+- `postcss.config.mjs`
+- `.env` (untuk reference)
+- `tailwind.config.ts` (jika ada)
 
-pm2 restart nexvo                 # Restart app
-```
+### Step 3: Upload via hPanel
 
-### Backup database
-```bash
-cp /home/nexvo/nexvo/db/production.db /home/nexvo/nexvo/db/backup-$(date +%Y%m%d).db
-```
+1. hPanel → **Websites** → **nexvo.id** → **Dashboard**
+2. Klik **Add Website** → **Node.js**
+3. Pilih **Upload ZIP file**
+4. Upload ZIP yang sudah dibuat
+5. Set build/start commands dan environment variables (sama seperti Cara 1)
 
 ---
 
-## FIREWALL (Opsional tapi disarankan)
+## CARA 3: DEPLOY VIA FILE MANAGER (MANUAL)
+
+### Step 1: Akses File Manager
+
+1. hPanel → **File Manager**
+2. Navigate ke `/home/{username}/domains/nexvo.id/nodejs/`
+
+### Step 2: Upload Files
+
+Upload semua project files ke folder `nodejs/` kecuali `node_modules/` dan `.next/`
+
+### Step 3: SSH & Build
 
 ```bash
-sudo ufw allow 22/tcp      # SSH
-sudo ufw allow 80/tcp      # HTTP
-sudo ufw allow 443/tcp     # HTTPS
-sudo ufw enable
-sudo ufw status
+ssh username@nexvo.id
+cd ~/domains/nexvo.id/nodejs
+
+# Install dependencies
+npm install
+
+# Build
+npm run build
+
+# Setup database
+mkdir -p db
+npx prisma db push
 ```
+
+### Step 4: Set Environment Variables
+
+Via hPanel Dashboard → Environment Variables (sama seperti Cara 1)
+
+---
+
+## SETELAH DEPLOY: VERIFIKASI SEMUA FITUR
+
+### 1. Website Berjalan
+- ✅ https://nexvo.id menampilkan halaman login
+- ✅ Bisa register akun baru
+- ✅ OTP WhatsApp berfungsi
+- ✅ Login berhasil masuk dashboard
+
+### 2. Deposit
+- ✅ Pilih nominal → QRIS muncul
+- ✅ Upload bukti pembayaran
+- ✅ Admin approve → saldo masuk
+- ✅ Fee admin 500 terpotong otomatis
+
+### 3. Withdraw
+- ✅ Tambah rekening bank
+- ✅ Request withdraw
+- ✅ Fee 10% terpotong
+
+### 4. Paket Investasi
+- ✅ Beli paket dari saldo
+- ✅ Profit harian masuk ke profit balance
+
+### 5. Referral & Matching Profit
+- ✅ Kode referral berfungsi
+- ✅ Bonus referral masuk 5 level
+- ✅ Matching profit dihitung dengan benar
+
+### 6. AI Chat
+- ✅ FAQ instant response
+- ✅ AI fallback via z-ai-web-dev-sdk
+
+### 7. Admin Panel
+- ✅ Login admin
+- ✅ Approve/reject deposit
+- ✅ Kelola payment methods (QRIS & USDT)
+- ✅ Kelola paket investasi
+- ✅ Kelola banner, testimonial, dll
+
+---
+
+## UPDATE APLIKASI
+
+### Via GitHub (jika pakai Cara 1)
+
+1. Push perubahan ke GitHub:
+```bash
+git add .
+git commit -m "Update: deskripsi perubahan"
+git push
+```
+
+2. Di hPanel → **Websites** → **nexvo.id** → **Dashboard**
+3. Klik **Deployments** → **Redeploy**
+
+### Via ZIP (jika pakai Cara 2)
+
+1. Re-upload ZIP baru
+2. Klik **Redeploy**
 
 ---
 
 ## TROUBLESHOOTING
 
-### App tidak jalan?
-```bash
-pm2 logs nexvo --lines 50
-```
+### Build Gagal
+- Cek deployment logs di hPanel
+- Pastikan semua dependencies di `dependencies` (bukan `devDependencies`)
+- Pastikan Node.js version 20.x atau 22.x
 
-### Database error?
-```bash
-ls -la /home/nexvo/nexvo/db/
-npx prisma db push   # dari /home/nexvo/nexvo
-```
+### 502 Bad Gateway
+- App crash. Cek logs di Dashboard
+- Mungkin environment variable belum di-set
+- Mungkin database belum di-setup → jalankan `npx prisma db push`
 
-### Nginx error?
-```bash
-sudo nginx -t
-sudo tail -50 /var/log/nginx/nexvo_error.log
-```
+### 403 Forbidden
+- Redeploy untuk regenerate `.htaccess`
+- Jangan edit `.htaccess` manual
 
-### Port 3000 sudah dipakai?
-```bash
-sudo lsof -i :3000
-sudo kill -9 [PID]
-pm2 restart nexvo
-```
+### Database Error
+- Pastikan `DATABASE_URL` benar
+- Pastikan folder `db/` ada dan writable
+- Cek dengan `npx prisma db push` via SSH
 
-### SSL expired?
-```bash
-sudo certbot renew
-sudo systemctl restart nginx
-```
+### Gambar/File Tidak Muncul
+- Pastikan `public/` folder ter-copy
+- Cek file permissions
+
+### AI Chat Tidak Berfungsi
+- FAQ harusnya tetap jalan (tanpa API key)
+- AI fallback butuh z-ai-web-dev-sdk (sudah di dependencies)
+- Jika AI error, FAQ tetap memberikan response
 
 ---
 
-## UPLOAD LANGSUNG TANPA GIT (Alternatif)
+## RESTART APLIKASI
 
-Jika tidak pakai Git, upload langsung dari komputer lokal:
-
-```bash
-# Di komputer lokal
-cd /path/to/nexvo-project
-
-# Build dulu
-bun install
-npx prisma generate  
-bun run build
-
-# Upload semua kecuali yang tidak perlu
-rsync -avz --progress \
-  --exclude 'node_modules' \
-  --exclude '.next' \
-  --exclude 'agent-ctx' \
-  --exclude 'download' \
-  --exclude '.git' \
-  ./ root@IP_VPS:/home/nexvo/nexvo/
-
-# Di server
-ssh root@IP_VPS
-cd /home/nexvo/nexvo
-bun install
-npx prisma generate
-npx prisma db push
-
-# Copy Prisma ke standalone setelah build
-bun run build
-mkdir -p .next/standalone/node_modules/.prisma
-cp -r node_modules/.prisma .next/standalone/node_modules/
-cp -r node_modules/@prisma .next/standalone/node_modules/
-
-# Setup .env
-cp deploy/.env.production .env
-nano .env  # Edit sesuai server
-
-pm2 start ecosystem.config.js
-pm2 save
-```
+Di hPanel → **Websites** → **nexvo.id** → **Dashboard**:
+- Klik status **Running** → **Restart**
+- Atau: **Deployments** → **Settings and redeploy**

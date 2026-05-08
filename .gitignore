@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 node_modules
 /.pnp
@@ -30,23 +28,37 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
 .env*
+!.env.example
 
 # vercel
 .vercel
 
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-local-*
+
+# logs
 *.log
-dev.log
-dev.out.log
-test
-prompt
 server.log
+
+# development artifacts
 agent-ctx/
 download/
 worklog.md
+local-*
+test
+prompt
+
+# skills (not needed in production)
+/skills/
+
+# hostinger deployment artifacts
+Caddyfile
+daemon.sh
+run-server.sh
+start.sh
+server.sh
+ecosystem.config.js
+bun.lock
