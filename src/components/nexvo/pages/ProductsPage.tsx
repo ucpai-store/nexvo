@@ -45,7 +45,7 @@ function getCategoryFromPrice(price: number): FilterTab {
 }
 
 /* ───────── Product Card ───────── */
-function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () => void; index: number }) {
+function ProductCard({ product, onBuy, index, t }: { product: Product; onBuy: () => void; index: number; t: (key: string) => string }) {
   const quotaPercent = product.quota > 0 ? Math.round((product.quotaUsed / product.quota) * 100) : 0;
   const remaining = Math.max(product.quota - product.quotaUsed, 0);
   const category = getCategoryFromPrice(product.price);
@@ -97,20 +97,20 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
         <div className="grid grid-cols-2 gap-2 mb-4">
           <div className="glass rounded-xl p-2.5 text-center">
             <Clock className="w-3.5 h-3.5 text-[#D4AF37] mx-auto mb-1" />
-            <p className="text-foreground text-xs font-medium">{product.duration} {t("products.days")}</p>
-            <p className="text-muted-foreground text-[10px]">{t("products.duration")}</p>
+            <p className="text-foreground text-xs font-medium">{product.duration} {t('products.days')}</p>
+            <p className="text-muted-foreground text-[10px]">{t('products.duration')}</p>
           </div>
           <div className="glass rounded-xl p-2.5 text-center">
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400 mx-auto mb-1" />
             <p className="text-emerald-400 text-xs font-medium">{formatRupiah(product.estimatedProfit)}</p>
-            <p className="text-muted-foreground text-[10px]">{t("products.estProfit")}</p>
+            <p className="text-muted-foreground text-[10px]">{t('products.estProfit')}</p>
           </div>
         </div>
 
         {/* Quota Bar */}
         <div className="mb-4">
           <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-muted-foreground">{t("products.quotaFilled")}</span>
+            <span className="text-muted-foreground">{t('products.quotaFilled')}</span>
             <span className="text-foreground font-medium">{quotaPercent}%</span>
           </div>
           <div className="h-2 rounded-full bg-white/5 overflow-hidden">
@@ -122,7 +122,7 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
             />
           </div>
           <div className="flex items-center justify-between text-[10px] mt-1">
-            <span className="text-muted-foreground">{t("products.remaining")}: {remaining}</span>
+            <span className="text-muted-foreground">{t('products.remaining')}: {remaining}</span>
             <span className="text-muted-foreground">{product.quotaUsed}/{product.quota}</span>
           </div>
         </div>
@@ -132,7 +132,7 @@ function ProductCard({ product, onBuy, index }: { product: Product; onBuy: () =>
           onClick={onBuy}
           className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all mt-auto h-11"
         >
-          {t("products.buyNow")}
+          {t('products.buyNow')}
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
@@ -249,6 +249,7 @@ export default function ProductsPage() {
                 product={product}
                 onBuy={() => handleBuy(product)}
                 index={i}
+                t={t}
               />
             ))}
           </div>
@@ -262,8 +263,8 @@ export default function ProductsPage() {
             <h3 className="text-foreground font-semibold text-lg mb-2">{t("products.noProducts")}</h3>
             <p className="text-muted-foreground text-sm">
               {activeFilter !== 'semua'
-                ? `{t("products.noCategory")} ${activeFilter}`
-                : '{t("products.noProducts")}'}
+                ? `${t('products.noCategory')} ${activeFilter}`
+                : t('products.noProducts')}
             </p>
           </motion.div>
         )}

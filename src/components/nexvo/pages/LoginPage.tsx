@@ -73,6 +73,13 @@ export default function LoginPage() {
         toast({ title: 'Berhasil', description: t('auth.loginSuccess') });
         navigate('dashboard');
       } else {
+        // Check if email not verified
+        if (data.code === 'EMAIL_NOT_VERIFIED') {
+          toast({ title: 'Belum Verifikasi', description: data.error, variant: 'destructive' });
+          // Navigate to OTP page with the user's email
+          navigate('otp', { email: data.email || '', fromLogin: true });
+          return;
+        }
         toast({ title: 'Gagal', description: data.error || 'Login gagal', variant: 'destructive' });
       }
     } catch {
@@ -149,7 +156,7 @@ export default function LoginPage() {
                 )}
                 <Input
                   type="text"
-                  placeholder="{t('auth.enterWhatsappOrEmail')}"
+                  placeholder={t('auth.enterWhatsappOrEmail')}
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className={`${inputIsEmail ? 'pl-10' : identifier ? 'pl-10' : 'pl-20'} h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20`}

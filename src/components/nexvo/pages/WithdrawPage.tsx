@@ -44,7 +44,7 @@ interface SystemSettings {
   [key: string]: string;
 }
 
-function getStatusBadge(status: string) {
+function getStatusBadge(status: string, t: (key: string) => string) {
   switch (status) {
     case 'success':
     case 'approved':
@@ -64,7 +64,7 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function isWorkingHours(): { isWorking: boolean; message: string } {
+function isWorkingHours(t: (key: string) => string): { isWorking: boolean; message: string } {
   const now = new Date();
   const day = now.getDay();
   const hours = now.getHours();
@@ -131,7 +131,7 @@ export default function WithdrawPage() {
   const fee = Math.round(numAmount * feeRate);
   const netAmount = numAmount - fee;
 
-  const workingHours = isWorkingHours();
+  const workingHours = isWorkingHours(t);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -407,7 +407,7 @@ export default function WithdrawPage() {
                   <p className="text-muted-foreground text-[10px]">
                     Net: {formatRupiah(wd.netAmount)}
                   </p>
-                  {getStatusBadge(wd.status)}
+                  {getStatusBadge(wd.status, t)}
                 </div>
               </div>
             ))}

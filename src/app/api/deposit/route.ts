@@ -21,6 +21,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Jumlah deposit tidak valid' }, { status: 400 });
     }
 
+    if (amount < 100000) {
+      return NextResponse.json({ success: false, error: 'Minimal deposit Rp100.000' }, { status: 400 });
+    }
+
     const deposit = await db.deposit.create({
       data: {
         userId: user.id,

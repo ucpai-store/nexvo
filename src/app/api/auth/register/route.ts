@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { signToken, generateUserId, generateReferralCode } from '@/lib/auth';
+import { generateOtp, sendOtpEmail } from '@/lib/email';
 import { notifyBot } from '@/lib/bot-notification';
 
 function isValidEmail(email: string): boolean {
@@ -81,7 +82,11 @@ export async function POST(request: NextRequest) {
       referredBy = referrer.userId;
     }
 
-    // Create user with isVerified: true (no OTP verification required)
+    // Generate email OTP for verification
+    const emailOtp = generateOtp();
+    const emailOtpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+    // Create user with isVerified: false - requires email verification
     const user = await db.user.create({
       data: {
         userId,
@@ -92,11 +97,11 @@ export async function POST(request: NextRequest) {
         referredBy,
         name: '',
         avatar: '',
-        isVerified: true,
+        isVerified: false,
         otpCode: null,
         otpExpiry: null,
-        emailOtpCode: null,
-        emailOtpExpiry: null,
+        emailOtpCode: emailOtp,
+        emailOtpExpiry,
       },
     });
 
@@ -149,6 +154,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Send email OTP for verification
+    const emailSent = await sendOtpEmail(email, emailOtp);
+
     // Notify bot about new registration
     try {
       await notifyBot('register', {
@@ -165,14 +173,15 @@ export async function POST(request: NextRequest) {
       });
     } catch { /* ignore notification errors */ }
 
-    // Generate token for the user
+    // Generate token for the user (for OTP page access)
     const token = signToken({ userId: user.id, type: 'user' });
 
     return NextResponse.json({
       success: true,
       data: {
         token,
-        requiresVerification: false,
+        requiresVerification: true,
+        emailSent,
         user: {
           id: user.id,
           userId: user.userId,
@@ -185,7 +194,9 @@ export async function POST(request: NextRequest) {
           profitBalance: user.profitBalance,
           isVerified: user.isVerified,
         },
-        message: 'Registrasi berhasil! Akun Anda telah aktif.',
+        message: emailSent
+          ? 'Registrasi berhasil! Kode verifikasi telah dikirim ke email Anda.'
+          : 'Registrasi berhasil! Namun gagal mengirim email verifikasi. Silakan kirim ulang.',
       },
     });
   } catch (error) {

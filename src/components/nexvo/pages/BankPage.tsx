@@ -290,7 +290,7 @@ export default function BankPage() {
               <div className="relative">
                 <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="{t('bank.bankExample')}"
+                  placeholder={t('bank.bankExample')}
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
                   className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
@@ -302,7 +302,7 @@ export default function BankPage() {
               <div className="relative">
                 <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="{t('bank.enterAccountNo')}"
+                  placeholder={t('bank.enterAccountNo')}
                   value={accountNo}
                   onChange={(e) => setAccountNo(e.target.value.replace(/[^0-9]/g, ''))}
                   className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
@@ -314,7 +314,7 @@ export default function BankPage() {
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="{t('bank.namePerBook')}"
+                  placeholder={t('bank.namePerBook')}
                   value={holderName}
                   onChange={(e) => setHolderName(e.target.value)}
                   className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"

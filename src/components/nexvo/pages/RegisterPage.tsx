@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n';
 
-function getPasswordStrength(password: string): { level: number; label: string; color: string } {
+function getPasswordStrength(password: string, t: (key: string) => string): { level: number; label: string; color: string } {
   if (!password) return { level: 0, label: '', color: '' };
   let score = 0;
   if (password.length >= 6) score++;
@@ -66,7 +66,7 @@ export default function RegisterPage() {
     }
   }, [pageData]);
 
-  const strength = getPasswordStrength(password);
+  const strength = getPasswordStrength(password, t);
   const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');
   const canRegister = cleanWhatsapp.length >= 10 && isValidEmail(email) && password.length >= 6 && password === confirmPassword;
 
@@ -112,11 +112,19 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (data.success) {
-        setToken(data.data.token);
-        setUser(data.data.user);
-
-        toast({ title: 'Berhasil!', description: t('auth.registerSuccess') });
-        navigate('dashboard');
+        if (data.data.requiresVerification) {
+          // Navigate to OTP page for email verification
+          setToken(data.data.token);
+          setUser(data.data.user);
+          toast({ title: 'Berhasil!', description: data.data.message || 'Kode verifikasi telah dikirim ke email Anda.' });
+          navigate('otp', { email: data.data.user.email, whatsapp: data.data.user.whatsapp, fromRegister: true });
+        } else {
+          // No verification required (legacy)
+          setToken(data.data.token);
+          setUser(data.data.user);
+          toast({ title: 'Berhasil!', description: t('auth.registerSuccess') });
+          navigate('dashboard');
+        }
       } else {
         toast({ title: 'Gagal', description: data.error || 'Registrasi gagal', variant: 'destructive' });
       }

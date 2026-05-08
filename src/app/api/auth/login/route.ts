@@ -38,6 +38,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!user.isVerified) {
+      return NextResponse.json(
+        { success: false, error: 'Email belum diverifikasi. Silakan cek email Anda untuk kode verifikasi.', code: 'EMAIL_NOT_VERIFIED', email: user.email },
+        { status: 403 }
+      );
+    }
+
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
       return NextResponse.json(

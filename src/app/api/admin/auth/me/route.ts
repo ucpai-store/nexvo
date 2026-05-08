@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get full admin data including list of admins (if super_admin)
-    let admins = [];
+    let admins: { id: string; username: string; email: string; name: string; role: string; lastLogin: Date | null; loginAttempts: number; lockedUntil: Date | null; createdAt: Date }[] = [];
     if (admin.role === 'super_admin') {
       admins = await db.admin.findMany({
         select: {

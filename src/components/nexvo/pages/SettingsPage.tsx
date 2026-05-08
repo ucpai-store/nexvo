@@ -446,7 +446,7 @@ export default function SettingsPage() {
                 type={showOldPassword ? 'text' : 'password'}
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
-                placeholder="{t('auth.enterPassword')}"
+                placeholder={t('auth.enterPassword')}
                 className="pl-10 pr-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
               <button
@@ -466,7 +466,7 @@ export default function SettingsPage() {
                 type={showNewPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="{t('auth.minChars')}"
+                placeholder={t('auth.minChars')}
                 className="pl-10 pr-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
               <button
@@ -486,7 +486,7 @@ export default function SettingsPage() {
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="{t('auth.minChars')}"
+                placeholder={t('auth.minChars')}
                 className="pl-10 h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
               />
             </div>

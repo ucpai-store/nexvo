@@ -58,7 +58,7 @@ const categoryTabKeys = [
   { key: 'qris', labelKey: 'deposit.qris', icon: QrCode },
 ];
 
-function getStatusBadge(status: string) {
+function getStatusBadge(status: string, t: (key: string) => string) {
   switch (status) {
     case 'success':
     case 'approved':
@@ -78,7 +78,7 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, t }: { text: string; t: (key: string) => string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -612,7 +612,7 @@ export default function DepositPage() {
                               {selectedPayment.accountNo}
                             </p>
                           </div>
-                          <CopyButton text={selectedPayment.accountNo} />
+                          <CopyButton text={selectedPayment.accountNo} t={t} />
                         </div>
                       )}
                       {selectedPayment.holderName && (
@@ -780,7 +780,7 @@ export default function DepositPage() {
                   <p className="text-emerald-400 text-sm font-semibold">
                     +{formatRupiah(deposit.amount)}
                   </p>
-                  {getStatusBadge(deposit.status)}
+                  {getStatusBadge(deposit.status, t)}
                 </div>
               </div>
             ))}
