@@ -7,18 +7,19 @@ import type { Language } from '@/stores/lang-store';
 export default function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage } = useLangStore();
 
-  const langs: { key: Language; label: string }[] = [
-    { key: 'id', label: 'ID' },
-    { key: 'en', label: 'EN' },
+  const langs: { key: Language; label: string; flag: string }[] = [
+    { key: 'en', label: 'EN', flag: '🇺🇸' },
+    { key: 'id', label: 'ID', flag: '🇮🇩' },
+    { key: 'zh', label: '中文', flag: '🇨🇳' },
   ];
 
   return (
-    <div className={`flex items-center gap-0.5 glass rounded-lg p-0.5 ${compact ? '' : ''}`}>
+    <div className="flex items-center gap-0.5 glass rounded-lg p-0.5">
       {langs.map((lang) => (
         <motion.button
           key={lang.key}
           onClick={() => setLanguage(lang.key)}
-          className={`relative px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
+          className={`relative px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
             language === lang.key
               ? 'text-[#070B14]'
               : 'text-muted-foreground hover:text-foreground'
@@ -32,7 +33,10 @@ export default function LanguageSwitcher({ compact = false }: { compact?: boolea
               transition={{ type: 'spring', stiffness: 500, damping: 30 }}
             />
           )}
-          <span className="relative z-10">{lang.label}</span>
+          <span className="relative z-10 flex items-center gap-1">
+            <span className="hidden sm:inline">{lang.flag}</span>
+            {lang.label}
+          </span>
         </motion.button>
       ))}
     </div>

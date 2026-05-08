@@ -125,7 +125,7 @@ function HeroBanner() {
               id: '1',
               title: t('landing.welcome'),
               subtitle: t('landing.subtitle'),
-              description: 'Mulai investasi digital Anda bersama NEXVO dan dapatkan profit harian yang menarik.',
+              description: 'Start your digital investment journey with NEXVO and earn attractive daily profits.',
               ctaText: t('landing.startNow'),
               ctaLink: '/products',
               image: '/banner-hero-main.jpeg',
@@ -140,7 +140,7 @@ function HeroBanner() {
             id: '1',
             title: t('landing.welcome'),
             subtitle: t('landing.subtitle'),
-            description: 'Mulai investasi digital Anda dan dapatkan profit harian menarik.',
+            description: 'Start your digital investment journey and earn attractive daily profits.',
             ctaText: t('landing.startNow'),
             ctaLink: '/products',
             image: '/banner-hero-main.jpeg',
@@ -320,32 +320,32 @@ function AboutNexvo() {
     {
       icon: ShieldCheck,
       title: t('landing.security'),
-      desc: 'Sistem keamanan berlapis dengan enkripsi SSL/TLS, autentikasi dua faktor, dan pemantauan 24/7 untuk melindungi aset digital Anda dari ancaman siber.',
+      desc: 'Multi-layer security with SSL/TLS encryption, two-factor authentication, and 24/7 monitoring to protect your digital assets from cyber threats.',
     },
     {
       icon: BarChart3,
       title: t('landing.dailyProfit'),
-      desc: 'Sistem investasi berbasis komoditas dengan tingkat profit yang transparan dan terukur. Pantau perkembangan aset Anda secara real-time melalui dashboard yang intuitif.',
+      desc: 'Commodity-based investment system with transparent and measurable profit rates. Track your asset growth in real-time through an intuitive dashboard.',
     },
     {
       icon: Wallet,
       title: t('landing.fastTransaction'),
-      desc: 'Proses deposit dan penarikan dana yang cepat melalui berbagai metode pembayaran. Verifikasi instan dan pencairan dana dalam hitungan menit.',
+      desc: 'Fast deposit and withdrawal process through various payment methods. Instant verification and fund disbursement within minutes.',
     },
     {
       icon: Globe,
       title: t('landing.globalAccess'),
-      desc: 'Platform berbasis cloud yang dapat diakses dari mana saja dan kapan saja. Monitoring portofolio investasi Anda tidak pernah terhenti.',
+      desc: 'Cloud-based platform accessible from anywhere at any time. Your investment portfolio monitoring never stops.',
     },
     {
       icon: BadgeCheck,
       title: t('landing.trusted'),
-      desc: 'Beroperasi dengan lisensi resmi dan regulasi yang ketat. Setiap transaksi tercatat dan dapat diaudit, memastikan transparansi penuh kepada seluruh pengguna.',
+      desc: 'Operating with official licensing and strict regulations. Every transaction is recorded and auditable, ensuring full transparency for all users.',
     },
     {
       icon: Rocket,
       title: t('landing.cuttingEdge'),
-      desc: 'Dibangun dengan infrastruktur teknologi modern yang memastikan kecepatan, stabilitas, dan skalabilitas platform untuk mendukung pertumbuhan investasi Anda.',
+      desc: 'Built with modern technology infrastructure ensuring speed, stability, and platform scalability to support your investment growth.',
     },
   ];
 
@@ -369,9 +369,9 @@ function AboutNexvo() {
             <Shield className="w-3.5 h-3.5" />
             {t('landing.aboutNexvo')}</span>
           <h2 className="text-2xl sm:text-4xl font-bold mb-4">
-            <span className="text-gold-gradient">Platform Investasi Digital</span>
+            <span className="text-gold-gradient">{t('landing.digitalPlatform')}</span>
             <br />
-            <span className="text-foreground">{t('landing.trustedInIndonesia')}</span>
+            <span className="text-foreground">{t('landing.trustedWorldwide')}</span>
           </h2>
         </motion.div>
 
@@ -423,16 +423,16 @@ function AboutNexvo() {
               {/* Narrative text */}
               <div className="space-y-4 text-foreground/80 text-sm sm:text-base leading-relaxed">
                 <p>
-                  <strong className="text-gold-gradient">NEXVO</strong> adalah platform manajemen aset digital berbasis komoditas yang dirancang khusus untuk memberikan solusi investasi modern, aman, dan transparan bagi masyarakat Indonesia. Dengan teknologi terdepan dan sistem keamanan berlapis, NEXVO menghadirkan pengalaman investasi yang mudah diakses oleh siapa saja, di mana saja.
+                  <strong className="text-gold-gradient">NEXVO</strong> is a commodity-based digital asset management platform designed to provide modern, secure, and transparent investment solutions for people worldwide. With cutting-edge technology and multi-layered security, NEXVO delivers an investment experience accessible to anyone, anywhere.
                 </p>
                 <p>
-                  Didirikan dengan visi untuk <strong className="text-foreground">mengdemokrasikan akses investasi berkualitas</strong>, NEXVO memungkinkan setiap individu memulai perjalanan investasi digital mereka dengan modal yang terjangkau. Melalui diversifikasi portofolio berbasis komoditas, kami membantu pengguna membangun aset digital yang berkelanjutan dengan profit harian yang terukur dan transparan.
+                  Founded with a vision to <strong className="text-foreground">democratize access to quality investments</strong>, NEXVO enables every individual to begin their digital investment journey with affordable capital. Through commodity-based portfolio diversification, we help users build sustainable digital assets with measurable and transparent daily profits.
                 </p>
                 <p>
-                  Setiap transaksi di NEXVO dilindungi oleh enkripsi <strong className="text-foreground">SSL/TLS 256-bit</strong> dan sistem autentikasi berlapis, termasuk verifikasi OTP via WhatsApp dan email. Platform kami beroperasi 24/7 dengan uptime 99.9%, memastikan Anda dapat memantau dan mengelola investasi kapan saja tanpa gangguan.
+                  Every transaction on NEXVO is protected by <strong className="text-foreground">SSL/TLS 256-bit</strong> encryption and multi-layer authentication, including OTP verification via WhatsApp and email. Our platform operates 24/7 with 99.9% uptime, ensuring you can monitor and manage your investments anytime without interruption.
                 </p>
                 <p>
-                  Dengan tim profesional berpengalaman di bidang fintech dan manajemen aset, NEXVO berkomitmen untuk terus berinovasi menghadirkan layanan terbaik. Kami percaya bahwa <strong className="text-[#D4AF37]">setiap orang berhak memiliki akses terhadap investasi yang aman, menguntungkan, dan transparan</strong>.
+                  With a team of experienced professionals in fintech and asset management, NEXVO is committed to continuous innovation and delivering the best services. We believe that <strong className="text-[#D4AF37]">everyone deserves access to safe, profitable, and transparent investments</strong>.
                 </p>
               </div>
 
@@ -581,11 +581,11 @@ function StatisticsSection() {
 function HowItWorks() {
   const t = useT();
   const steps = [
-    { icon: UserPlus, title: t('landing.registerStep'), desc: 'Buat akun NEXVO dengan nomor WhatsApp dan email yang valid. Proses registrasi cepat dan gratis.' },
-    { icon: Smartphone, title: t('landing.verifyStep'), desc: 'Verifikasi identitas Anda melalui OTP WhatsApp dan email untuk keamanan akun maksimal.' },
-    { icon: CreditCard, title: t('landing.depositStep'), desc: 'Top up saldo melalui transfer bank atau e-wallet. Dana langsung masuk ke saldo akun Anda.' },
-    { icon: ShoppingBag, title: t('landing.selectProduct'), desc: 'Pilih paket investasi komoditas yang sesuai dengan kemampuan dan tujuan keuangan Anda.' },
-    { icon: TrendingUp, title: t('landing.monitorProfit'), desc: 'Pantau perkembangan profit harian secara real-time melalui dashboard yang informatif.' },
+    { icon: UserPlus, title: t('landing.registerStep'), desc: 'Create a NEXVO account with your WhatsApp number and valid email. Quick and free registration process.' },
+    { icon: Smartphone, title: t('landing.verifyStep'), desc: 'Verify your identity via WhatsApp and email OTP for maximum account security.' },
+    { icon: CreditCard, title: t('landing.depositStep'), desc: 'Top up your balance via QRIS or USDT. Funds are credited to your account balance instantly.' },
+    { icon: ShoppingBag, title: t('landing.selectProduct'), desc: 'Choose a commodity investment package that suits your financial capacity and goals.' },
+    { icon: TrendingUp, title: t('landing.monitorProfit'), desc: 'Monitor your daily profit growth in real-time through an informative dashboard.' },
   ];
 
   return (
@@ -926,18 +926,18 @@ function Testimonials() {
           setTestimonials(res.data);
         } else {
           setTestimonials([
-            { id: '1', name: 'Ahmad Rizki', rating: 5, comment: 'Platform yang sangat transparan dan profesional. Profit selalu tepat waktu!', avatar: '' },
-            { id: '2', name: 'Siti Nurhaliza', rating: 5, comment: 'Sudah 6 bulan bergabung dan sangat puas dengan hasilnya. Recommended!', avatar: '' },
-            { id: '3', name: 'Budi Santoso', rating: 4, comment: 'Customer service sangat responsif. Proses deposit dan withdraw cepat.', avatar: '' },
-            { id: '4', name: 'Dewi Lestari', rating: 5, comment: 'Investasi digital terbaik yang pernah saya coba. Aman dan terpercaya.', avatar: '' },
+            { id: '1', name: 'James Wilson', rating: 5, comment: 'Very transparent and professional platform. Profits are always on time!', avatar: '' },
+            { id: '2', name: 'Sarah Chen', rating: 5, comment: 'Been a member for 6 months and very satisfied with the results. Highly recommended!', avatar: '' },
+            { id: '3', name: 'Michael Brown', rating: 4, comment: 'Customer service is very responsive. Fast deposit and withdrawal process.', avatar: '' },
+            { id: '4', name: 'Lisa Wang', rating: 5, comment: 'Best digital investment platform I\'ve ever tried. Safe and trustworthy.', avatar: '' },
           ]);
         }
       })
       .catch(() => {
         setTestimonials([
-          { id: '1', name: 'Ahmad Rizki', rating: 5, comment: 'Platform yang sangat transparan dan profesional!', avatar: '' },
-          { id: '2', name: 'Siti Nurhaliza', rating: 5, comment: 'Sudah 6 bulan bergabung dan sangat puas. Recommended!', avatar: '' },
-          { id: '3', name: 'Budi Santoso', rating: 4, comment: 'Customer service responsif. Proses cepat.', avatar: '' },
+          { id: '1', name: 'James Wilson', rating: 5, comment: 'Very transparent and professional platform!', avatar: '' },
+          { id: '2', name: 'Sarah Chen', rating: 5, comment: 'Been a member for 6 months and very satisfied. Highly recommended!', avatar: '' },
+          { id: '3', name: 'Michael Brown', rating: 4, comment: 'Customer service is responsive. Fast process.', avatar: '' },
         ]);
       });
   }, []);
@@ -1057,7 +1057,7 @@ function CtaSection() {
                   onClick={() => navigate('login')}
                   className="border-[#070B14]/30 text-[#070B14] hover:bg-[#070B14]/10 rounded-2xl px-8 h-12 sm:h-14 text-sm sm:text-base w-full sm:w-auto"
                 >
-                  Sudah Punya Akun
+                  Already Have an Account
                 </Button>
               </div>
             </motion.div>
