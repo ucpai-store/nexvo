@@ -392,7 +392,7 @@ function AboutNexvo() {
           <div className="relative rounded-3xl overflow-hidden glow-gold group">
             <img
               src="/nexvo-about-banner.jpeg"
-              alt="NEXVO - Platform Investasi Digital Terpercaya"
+              alt="NEXVO Headquarters - Platform Manajemen Aset Digital Modern"
               className="w-full h-auto object-cover rounded-3xl transition-transform duration-700 group-hover:scale-[1.02]"
             />
             {/* Subtle overlay */}
@@ -400,7 +400,7 @@ function AboutNexvo() {
             {/* Bottom tagline */}
             <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 flex items-center gap-2">
               <span className="glass-gold rounded-full px-3 py-1 text-xs font-medium text-[#D4AF37]">
-                Build Value, Grow Future
+                Platform Manajemen Aset Digital Modern
               </span>
             </div>
           </div>
