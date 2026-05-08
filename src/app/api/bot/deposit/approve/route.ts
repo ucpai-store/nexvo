@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { validateApiKey } from '@/lib/api-key';
-import { creditReferralBonuses } from '@/lib/referral-bonus';
 
 // PUT - Approve a pending deposit via bot
 export async function PUT(request: NextRequest) {
@@ -62,17 +61,19 @@ export async function PUT(request: NextRequest) {
         },
       });
 
-      // Increment user's mainBalance and totalDeposit
+      // Increment user's mainBalance and totalDeposit (use netAmount to account for fees)
+      const netAmount = deposit.netAmount || (deposit.amount - (deposit.fee || 0));
       const updatedUser = await tx.user.update({
         where: { id: deposit.userId },
         data: {
-          mainBalance: { increment: deposit.amount },
-          totalDeposit: { increment: deposit.amount },
+          mainBalance: { increment: netAmount },
+          totalDeposit: { increment: netAmount },
         },
       });
 
-      // Credit referral bonuses to upline users
-      await creditReferralBonuses(tx, deposit.userId, deposit.amount, 'deposit');
+      // Referral bonuses are NOT credited on deposit approval to avoid double-crediting.
+      // They are credited when the user invests or purchases a product.
+      // See: /api/investments and /api/products
 
       return { deposit: updatedDeposit, userNewBalance: updatedUser.mainBalance };
     });

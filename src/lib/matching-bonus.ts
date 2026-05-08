@@ -49,15 +49,15 @@ export async function getMatchingConfig() {
  * - Purchase profitEarned
  */
 async function getUserTotalProfit(userId: string): Promise<number> {
-  // Total profit from investments
+  // Total profit from investments (both active and completed)
   const investResult = await db.investment.aggregate({
-    where: { userId, status: 'active' },
+    where: { userId, status: { in: ['active', 'completed'] } },
     _sum: { totalProfitEarned: true },
   });
 
-  // Total profit from product purchases
+  // Total profit from product purchases (both active and completed)
   const purchaseResult = await db.purchase.aggregate({
-    where: { userId, status: 'active' },
+    where: { userId, status: { in: ['active', 'completed'] } },
     _sum: { profitEarned: true },
   });
 

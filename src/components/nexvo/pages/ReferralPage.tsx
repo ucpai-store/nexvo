@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Users, Copy, Share2, Gift, Crown, ChevronRight,
-  CheckCircle2, UserPlus, TrendingUp, Award, AlertTriangle, RefreshCw, MessageCircle
+  CheckCircle2, UserPlus, TrendingUp, Award, AlertTriangle, RefreshCw, MessageCircle, Lock, Unlock
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah, maskWhatsApp } from '@/lib/auth';
@@ -102,6 +102,10 @@ export default function ReferralPage() {
     { level: 5, label: 'Level 5', desc: t('referral.level4Invite'), bonus: '2%', color: 'text-rose-400', bg: 'bg-rose-400/10' },
   ];
 
+  // Check if user has used their direct referral slot
+  const directReferrals = referralData?.referrals?.filter(r => r.level === 1) || [];
+  const hasUsedReferralSlot = directReferrals.length >= 1;
+
   const retry = () => {
     setError(null);
     setLoading(true);
@@ -148,6 +152,34 @@ export default function ReferralPage() {
         <h1 className="text-foreground text-xl font-bold">{t('referral.title')}</h1>
         <p className="text-muted-foreground text-sm">{t('referral.inviteFriends')}</p>
       </div>
+
+      {/* Referral Limit Notice */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={`rounded-2xl p-4 flex items-center gap-3 ${
+          hasUsedReferralSlot
+            ? 'bg-amber-500/10 border border-amber-500/20'
+            : 'bg-emerald-500/10 border border-emerald-500/20'
+        }`}
+      >
+        {hasUsedReferralSlot ? (
+          <Lock className="w-5 h-5 text-amber-400 shrink-0" />
+        ) : (
+          <Unlock className="w-5 h-5 text-emerald-400 shrink-0" />
+        )}
+        <div className="flex-1">
+          <p className={`text-sm font-medium ${hasUsedReferralSlot ? 'text-amber-400' : 'text-emerald-400'}`}>
+            {hasUsedReferralSlot ? t('referral.referralSlotUsed') : t('referral.referralSlotAvailable')}
+          </p>
+          <p className="text-muted-foreground text-xs mt-0.5">
+            {t('referral.oneReferralLimit')} • Bonus tetap berlaku hingga Level 5
+          </p>
+        </div>
+        <Badge className={`${hasUsedReferralSlot ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400'} border-0 text-xs font-bold`}>
+          {directReferrals.length}/1
+        </Badge>
+      </motion.div>
 
       {/* Referral Code Card */}
       <motion.div

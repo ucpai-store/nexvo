@@ -6,9 +6,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type'); // qris, usdt
 
-    // Only allow qris and usdt types
+    // Allow qris, usdt, and crypto types
     const where: { isActive: boolean; type?: string } = { isActive: true };
-    if (type && ['qris', 'usdt'].includes(type)) {
+    if (type && ['qris', 'usdt', 'crypto'].includes(type)) {
       where.type = type;
     }
 

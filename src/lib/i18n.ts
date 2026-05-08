@@ -325,6 +325,9 @@ type TranslationKeys = {
     shareViaWhatsApp: string;
     loadFailed: string;
     tryAgain: string;
+    oneReferralLimit: string;
+    referralSlotUsed: string;
+    referralSlotAvailable: string;
   };
   network: {
     title: string;
@@ -719,7 +722,7 @@ const translations: Record<Language, TranslationKeys> = {
       sponsorBonus: 'Bonus Sponsor',
       levelBonus: 'Bonus Level',
       rewardBonus: 'Bonus Reward',
-      solarNetwork: 'Jaringan Matahari',
+      solarNetwork: 'Matching Profit',
       selectPackage: 'Pilih paket investasi yang sesuai dengan kebutuhan Anda',
       confirmInvestTitle: 'Konfirmasi Investasi',
       balanceDeduct: 'Saldo akan dipotong dari saldo utama Anda',
@@ -739,7 +742,7 @@ const translations: Record<Language, TranslationKeys> = {
       fromReferral: 'Dari deposit referral',
       basedOnGroupOmzet: 'Berdasarkan omzet grup',
       basedOnGroupOmzet2: 'Berdasarkan omzet grup',
-      networkBonus: 'Sistem bonus 5 level dari jaringan referral Anda',
+      networkBonus: 'Sistem bonus Matching Profit 5 level dari profit downline Anda',
     },
     assets: {
       title: 'Aset',
@@ -905,10 +908,13 @@ const translations: Record<Language, TranslationKeys> = {
       shareViaWhatsApp: 'WhatsApp',
       loadFailed: 'Gagal Memuat Data',
       tryAgain: 'Coba Lagi',
+      oneReferralLimit: 'Maksimal 1 referral langsung',
+      referralSlotUsed: 'Slot referral sudah terpakai',
+      referralSlotAvailable: 'Slot referral tersedia',
     },
     network: {
       title: 'Jaringan',
-      solarNetwork: 'Jaringan Matahari',
+      solarNetwork: 'Matching Profit',
       groupOmzet: 'Total Group Omzet',
       directReferrals: 'Referral Langsung',
       totalNetwork: 'Total Network',
@@ -920,7 +926,7 @@ const translations: Record<Language, TranslationKeys> = {
       milestone: 'Reward Milestone',
       referralList: 'Daftar Referral',
       networkVisualization: 'Visualisasi Jaringan',
-      atCenter: 'Anda berada di pusat matahari',
+      atCenter: 'Anda berada di pusat jaringan',
       totalMembers: 'total anggota jaringan',
       detailPerLevel: 'Detail Per Level',
       infoOmzetBonus: 'Informasi omzet dan bonus di setiap level jaringan',
@@ -1297,7 +1303,7 @@ const translations: Record<Language, TranslationKeys> = {
       sponsorBonus: 'Sponsor Bonus',
       levelBonus: 'Level Bonus',
       rewardBonus: 'Reward Bonus',
-      solarNetwork: 'Solar Network',
+      solarNetwork: 'Matching Profit',
       selectPackage: 'Choose an investment package that suits your needs',
       confirmInvestTitle: 'Confirm Investment',
       balanceDeduct: 'Balance will be deducted from your main balance',
@@ -1317,7 +1323,7 @@ const translations: Record<Language, TranslationKeys> = {
       fromReferral: 'From referral deposits',
       basedOnGroupOmzet: 'Based on group omzet',
       basedOnGroupOmzet2: 'Based on group omzet',
-      networkBonus: '5-level bonus system from your referral network',
+      networkBonus: '5-level Matching Profit bonus system from your downline profit',
     },
     assets: {
       title: 'Assets',
@@ -1483,10 +1489,13 @@ const translations: Record<Language, TranslationKeys> = {
       shareViaWhatsApp: 'WhatsApp',
       loadFailed: 'Failed to Load Data',
       tryAgain: 'Try Again',
+      oneReferralLimit: 'Maximum 1 direct referral',
+      referralSlotUsed: 'Referral slot used',
+      referralSlotAvailable: 'Referral slot available',
     },
     network: {
       title: 'Network',
-      solarNetwork: 'Solar Network',
+      solarNetwork: 'Matching Profit',
       groupOmzet: 'Total Group Omzet',
       directReferrals: 'Direct Referrals',
       totalNetwork: 'Total Network',
@@ -1498,7 +1507,7 @@ const translations: Record<Language, TranslationKeys> = {
       milestone: 'Reward Milestone',
       referralList: 'Referral List',
       networkVisualization: 'Network Visualization',
-      atCenter: 'You are at the center of the sun',
+      atCenter: 'You are at the center of your network',
       totalMembers: 'total network members',
       detailPerLevel: 'Detail Per Level',
       infoOmzetBonus: 'Omzet and bonus info at each network level',
@@ -1875,7 +1884,7 @@ const translations: Record<Language, TranslationKeys> = {
       sponsorBonus: '推荐奖金',
       levelBonus: '级差奖金',
       rewardBonus: '奖励奖金',
-      solarNetwork: '太阳网络',
+      solarNetwork: '匹配利润',
       selectPackage: '选择适合您需求的投资套餐',
       confirmInvestTitle: '确认投资',
       balanceDeduct: '将从您的主余额中扣除',
@@ -1895,7 +1904,7 @@ const translations: Record<Language, TranslationKeys> = {
       fromReferral: '来自推荐充值',
       basedOnGroupOmzet: '基于团队业绩',
       basedOnGroupOmzet2: '基于团队业绩',
-      networkBonus: '来自推荐网络的5级奖金体系',
+      networkBonus: '来自下线利润的5级匹配利润奖金体系',
     },
     assets: {
       title: '资产',
@@ -2061,10 +2070,13 @@ const translations: Record<Language, TranslationKeys> = {
       shareViaWhatsApp: 'WhatsApp',
       loadFailed: '加载数据失败',
       tryAgain: '重试',
+      oneReferralLimit: '最多1个直接推荐',
+      referralSlotUsed: '推荐名额已使用',
+      referralSlotAvailable: '推荐名额可用',
     },
     network: {
       title: '网络',
-      solarNetwork: '太阳网络',
+      solarNetwork: '匹配利润',
       groupOmzet: '团队总业绩',
       directReferrals: '直接推荐',
       totalNetwork: '网络总数',

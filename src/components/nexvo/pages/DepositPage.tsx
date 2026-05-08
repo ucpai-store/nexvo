@@ -144,6 +144,9 @@ export default function DepositPage() {
   // Admin fee (fetched from settings)
   const [adminFee, setAdminFee] = useState<number>(500);
 
+  // QR image error tracking
+  const [qrImageError, setQrImageError] = useState<Record<string, boolean>>({});
+
   // Payment context
   const purpose = pageData?.purpose as string | undefined;
   const productId = pageData?.productId as string | undefined;
@@ -240,12 +243,13 @@ export default function DepositPage() {
   // Reset on tab/payment change
   useEffect(() => {
     const filtered = paymentMethods.filter((pm) => pm.type === activeTab || (activeTab === 'usdt' && pm.type === 'crypto'));
-    if (filtered.length > 0 && (!selectedPayment || selectedPayment.type !== activeTab)) {
+    if (filtered.length > 0 && (!selectedPayment || !filtered.find(f => f.id === selectedPayment.id))) {
       setSelectedPayment(filtered[0]);
     } else if (filtered.length === 0) {
       setSelectedPayment(null);
     }
     setHasConfirmedPayment(false);
+    setQrImageError({});
   }, [activeTab, paymentMethods]);
 
   const filteredMethods = paymentMethods.filter((pm) => pm.type === activeTab || (activeTab === 'usdt' && pm.type === 'crypto'));
@@ -681,16 +685,22 @@ export default function DepositPage() {
 
                   {activeTab === 'qris' ? (
                     <div className="space-y-3">
-                      {selectedPayment.qrImage ? (
+                      {selectedPayment.qrImage && !qrImageError[selectedPayment.id] ? (
                         <div className="flex justify-center">
                           <div className="w-52 h-52 rounded-xl bg-white p-3">
-                            <img src={getFileUrl(selectedPayment.qrImage)} alt="QRIS Payment" className="w-full h-full object-contain" />
+                            <img
+                              src={getFileUrl(selectedPayment.qrImage)}
+                              alt="QRIS Payment"
+                              className="w-full h-full object-contain"
+                              onError={() => setQrImageError(prev => ({ ...prev, [selectedPayment.id]: true }))}
+                            />
                           </div>
                         </div>
                       ) : (
                         <div className="flex justify-center">
-                          <div className="w-52 h-52 rounded-xl bg-white/10 flex items-center justify-center">
-                            <QrCode className="w-16 h-16 text-muted-foreground/30" />
+                          <div className="w-52 h-52 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2">
+                            <QrCode className="w-12 h-12 text-muted-foreground/30" />
+                            <p className="text-muted-foreground/50 text-[10px]">{selectedPayment.qrImage ? 'QR image failed to load' : 'No QR image configured'}</p>
                           </div>
                         </div>
                       )}

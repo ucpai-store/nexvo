@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
     const userReferralCode = generateReferralCode();
 
     let referredBy: string | null = null;
+    let referrerId: string | null = null;
     if (referralCode) {
       const referrer = await db.user.findUnique({ where: { referralCode } });
       if (!referrer) {
@@ -79,7 +80,20 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
+
+      // Check if referrer already has a direct (level-1) referral (max 1)
+      const existingDirectReferrals = await db.referral.count({
+        where: { referrerId: referrer.id, level: 1 },
+      });
+      if (existingDirectReferrals >= 1) {
+        return NextResponse.json(
+          { success: false, error: 'Kode referral sudah mencapai batas maksimal referensi langsung (1 orang)' },
+          { status: 400 }
+        );
+      }
+
       referredBy = referrer.userId;
+      referrerId = referrer.id;
     }
 
     // Generate email OTP for verification
@@ -106,51 +120,48 @@ export async function POST(request: NextRequest) {
     });
 
     // Create referral entries for the entire upline chain (up to 5 levels)
-    if (referralCode && referredBy) {
-      const directReferrer = await db.user.findUnique({ where: { referralCode } });
-      if (directReferrer) {
-        // Level 1: direct referrer
-        await db.referral.create({
-          data: {
-            referrerId: directReferrer.id,
-            referredId: user.id,
-            level: 1,
-            bonus: 0,
-          },
+    if (referrerId) {
+      // Level 1: direct referrer
+      await db.referral.create({
+        data: {
+          referrerId: referrerId,
+          referredId: user.id,
+          level: 1,
+          bonus: 0,
+        },
+      });
+
+      // Walk up the upline chain for levels 2-5
+      let currentUplineId: string | null = referrerId;
+      let currentLevel = 2;
+
+      while (currentUplineId && currentLevel <= 5) {
+        // Find who referred this upline
+        const uplineReferral = await db.referral.findFirst({
+          where: { referredId: currentUplineId, level: 1 },
+          select: { referrerId: true },
         });
 
-        // Walk up the upline chain for levels 2-5
-        let currentUplineId: string | null = directReferrer.id;
-        let currentLevel = 2;
+        if (!uplineReferral) break;
 
-        while (currentUplineId && currentLevel <= 5) {
-          // Find who referred this upline
-          const uplineReferral = await db.referral.findFirst({
-            where: { referredId: currentUplineId, level: 1 },
-            select: { referrerId: true },
+        // Check if this referrer already has a referral entry for this new user
+        const existingRef = await db.referral.findFirst({
+          where: { referrerId: uplineReferral.referrerId, referredId: user.id },
+        });
+
+        if (!existingRef) {
+          await db.referral.create({
+            data: {
+              referrerId: uplineReferral.referrerId,
+              referredId: user.id,
+              level: currentLevel,
+              bonus: 0,
+            },
           });
-
-          if (!uplineReferral) break;
-
-          // Check if this referrer already has a referral entry for this new user
-          const existingRef = await db.referral.findFirst({
-            where: { referrerId: uplineReferral.referrerId, referredId: user.id },
-          });
-
-          if (!existingRef) {
-            await db.referral.create({
-              data: {
-                referrerId: uplineReferral.referrerId,
-                referredId: user.id,
-                level: currentLevel,
-                bonus: 0,
-              },
-            });
-          }
-
-          currentUplineId = uplineReferral.referrerId;
-          currentLevel++;
         }
+
+        currentUplineId = uplineReferral.referrerId;
+        currentLevel++;
       }
     }
 

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminFromRequest } from '@/lib/auth';
-import { creditReferralBonuses } from '@/lib/referral-bonus';
 
 export async function GET(request: NextRequest) {
   try {
@@ -98,8 +97,9 @@ export async function PUT(request: NextRequest) {
           },
         });
 
-        // Credit referral bonuses to upline users
-        await creditReferralBonuses(tx, deposit.userId, netAmount, 'deposit');
+        // Referral bonuses are NOT credited on deposit approval to avoid double-crediting.
+        // They are credited when the user invests or purchases a product.
+        // See: /api/investments and /api/products
       }
 
       return updated;
