@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   Shield, Key, UserPlus, ScrollText, Lock, Eye, EyeOff,
   Loader2, AlertTriangle, CheckCircle2,
-  Trash2, Users, Clock, Unlock
+  Trash2, Users, Clock, Unlock, Phone, Plus, Pencil, MessageCircle
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
@@ -42,6 +43,16 @@ interface LogEntry {
   admin: { name: string; username: string };
 }
 
+interface WhatsAppAdmin {
+  id: string;
+  name: string;
+  phone: string;
+  isActive: boolean;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export default function AdminSettingsPage() {
   const { adminToken, admin } = useAuthStore();
   
@@ -64,6 +75,19 @@ export default function AdminSettingsPage() {
   // Delete admin state
   const [deleteTarget, setDeleteTarget] = useState<AdminInfo | null>(null);
   const [deletingAdmin, setDeletingAdmin] = useState(false);
+
+  // WhatsApp admin state
+  const [waAdmins, setWaAdmins] = useState<WhatsAppAdmin[]>([]);
+  const [waLoading, setWaLoading] = useState(false);
+  const [waDialogOpen, setWaDialogOpen] = useState(false);
+  const [waEditMode, setWaEditMode] = useState(false);
+  const [waEditId, setWaEditId] = useState<string>('');
+  const [waName, setWaName] = useState('');
+  const [waPhone, setWaPhone] = useState('');
+  const [waOrder, setWaOrder] = useState(0);
+  const [waSaving, setWaSaving] = useState(false);
+  const [waDeleteTarget, setWaDeleteTarget] = useState<WhatsAppAdmin | null>(null);
+  const [waDeleting, setWaDeleting] = useState(false);
 
   // Data state
   const [admins, setAdmins] = useState<AdminInfo[]>([]);
@@ -97,8 +121,27 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const fetchWhatsAppAdmins = async () => {
+    if (!adminToken) return;
+    setWaLoading(true);
+    try {
+      const res = await fetch('/api/admin/whatsapp', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setWaAdmins(data.data || []);
+      }
+    } catch (error) {
+      console.error('Fetch WhatsApp admins error:', error);
+    } finally {
+      setWaLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchData();
+    fetchWhatsAppAdmins();
   }, [adminToken]);
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -219,6 +262,101 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const handleWaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!waName || !waPhone) {
+      toast({ title: 'Error', description: 'Nama dan nomor telepon wajib diisi', variant: 'destructive' });
+      return;
+    }
+
+    setWaSaving(true);
+    try {
+      const url = '/api/admin/whatsapp';
+      const method = waEditMode ? 'PUT' : 'POST';
+      const body = waEditMode
+        ? { id: waEditId, name: waName, phone: waPhone, order: waOrder }
+        : { name: waName, phone: waPhone, order: waOrder };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Berhasil', description: waEditMode ? 'WhatsApp admin berhasil diperbarui' : 'WhatsApp admin berhasil ditambahkan' });
+        setWaDialogOpen(false);
+        resetWaForm();
+        fetchWhatsAppAdmins();
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setWaSaving(false);
+    }
+  };
+
+  const handleWaToggle = async (wa: WhatsAppAdmin) => {
+    try {
+      const res = await fetch('/api/admin/whatsapp', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ id: wa.id, isActive: !wa.isActive }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Berhasil', description: `WhatsApp admin ${wa.isActive ? 'dinonaktifkan' : 'diaktifkan'}` });
+        fetchWhatsAppAdmins();
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+    }
+  };
+
+  const handleWaEdit = (wa: WhatsAppAdmin) => {
+    setWaEditMode(true);
+    setWaEditId(wa.id);
+    setWaName(wa.name);
+    setWaPhone(wa.phone);
+    setWaOrder(wa.order);
+    setWaDialogOpen(true);
+  };
+
+  const handleWaDelete = async () => {
+    if (!waDeleteTarget) return;
+    setWaDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/whatsapp?id=${waDeleteTarget.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Berhasil', description: 'WhatsApp admin berhasil dihapus' });
+        setWaDeleteTarget(null);
+        fetchWhatsAppAdmins();
+      } else {
+        toast({ title: 'Gagal', description: data.error, variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+    } finally {
+      setWaDeleting(false);
+    }
+  };
+
+  const resetWaForm = () => {
+    setWaEditMode(false);
+    setWaEditId('');
+    setWaName('');
+    setWaPhone('');
+    setWaOrder(0);
+  };
+
   const isLocked = (a: AdminInfo) => a.lockedUntil && new Date(a.lockedUntil) > new Date();
 
   const getActionBadge = (action: string) => {
@@ -266,6 +404,10 @@ export default function AdminSettingsPage() {
           <TabsTrigger value="admins" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm" disabled={!isSuperAdmin}>
             <Users className="w-4 h-4 mr-2" />
             Daftar Admin
+          </TabsTrigger>
+          <TabsTrigger value="whatsapp" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
+            <MessageCircle className="w-4 h-4 mr-2" />
+            WhatsApp
           </TabsTrigger>
           <TabsTrigger value="logs" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
             <ScrollText className="w-4 h-4 mr-2" />
@@ -492,6 +634,153 @@ export default function AdminSettingsPage() {
                 </AlertDialog>
               </>
             )}
+          </motion.div>
+        </TabsContent>
+
+        {/* WhatsApp Admin Tab */}
+        <TabsContent value="whatsapp">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-foreground font-semibold">WhatsApp Admin ({waAdmins.length})</h3>
+              <Dialog open={waDialogOpen} onOpenChange={(open) => {
+                setWaDialogOpen(open);
+                if (!open) resetWaForm();
+              }}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Tambah WhatsApp
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="glass-strong border-[#D4AF37]/20 max-w-md">
+                  <DialogHeader>
+                    <DialogTitle className="text-gold-gradient">{waEditMode ? 'Edit WhatsApp Admin' : 'Tambah WhatsApp Admin'}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleWaSubmit} className="space-y-4 mt-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm">Nama</Label>
+                      <Input
+                        value={waName}
+                        onChange={(e) => setWaName(e.target.value)}
+                        placeholder="Contoh: CS John, Admin 1"
+                        className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm">Nomor Telepon</Label>
+                      <Input
+                        value={waPhone}
+                        onChange={(e) => setWaPhone(e.target.value)}
+                        placeholder="Contoh: 628123456789"
+                        className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl"
+                      />
+                      <p className="text-muted-foreground text-[11px]">Gunakan format internasional tanpa + (contoh: 628123456789)</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm">Urutan</Label>
+                      <Input
+                        type="number"
+                        value={waOrder}
+                        onChange={(e) => setWaOrder(parseInt(e.target.value) || 0)}
+                        placeholder="0"
+                        className="h-11 bg-[#0F172A]/60 border-[#D4AF37]/20 rounded-xl"
+                      />
+                      <p className="text-muted-foreground text-[11px]">Angka lebih kecil ditampilkan lebih dulu</p>
+                    </div>
+                    <Button type="submit" disabled={waSaving} className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl">
+                      {waSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : waEditMode ? <Pencil className="w-4 h-4 mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                      {waEditMode ? 'Simpan Perubahan' : 'Tambah WhatsApp'}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {waLoading ? (
+              <div className="glass rounded-2xl p-8 text-center">
+                <Loader2 className="w-8 h-8 text-[#D4AF37] mx-auto mb-3 animate-spin" />
+                <p className="text-muted-foreground text-sm">Memuat data WhatsApp admin...</p>
+              </div>
+            ) : waAdmins.length === 0 ? (
+              <div className="glass rounded-2xl p-8 text-center">
+                <MessageCircle className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground text-sm">Belum ada WhatsApp admin</p>
+                <p className="text-muted-foreground text-xs mt-1">Klik tombol "Tambah WhatsApp" untuk menambahkan nomor</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {waAdmins.map((wa, i) => (
+                  <motion.div
+                    key={wa.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className="glass rounded-2xl p-4 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${wa.isActive ? 'bg-emerald-400/10' : 'bg-white/5'}`}>
+                        <Phone className={`w-5 h-5 ${wa.isActive ? 'text-emerald-400' : 'text-muted-foreground'}`} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-foreground font-medium text-sm">{wa.name}</p>
+                          <Badge className={`${wa.isActive ? 'bg-emerald-400/10 text-emerald-400 border-emerald-400/20' : 'bg-red-400/10 text-red-400 border-red-400/20'} text-[9px]`}>
+                            {wa.isActive ? 'Aktif' : 'Nonaktif'}
+                          </Badge>
+                        </div>
+                        <p className="text-muted-foreground text-xs mt-0.5">+{wa.phone}</p>
+                        <p className="text-muted-foreground text-[10px] mt-0.5">Urutan: {wa.order}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        checked={wa.isActive}
+                        onCheckedChange={() => handleWaToggle(wa)}
+                      />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleWaEdit(wa)}
+                        className="h-8 rounded-lg border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/10 text-xs gap-1"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setWaDeleteTarget(wa)}
+                        className="h-8 rounded-lg border-red-400/30 text-red-400 hover:bg-red-400/10 text-xs gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+
+            {/* WhatsApp Delete Confirmation Dialog */}
+            <AlertDialog open={!!waDeleteTarget} onOpenChange={(open) => { if (!open) setWaDeleteTarget(null); }}>
+              <AlertDialogContent className="glass-strong border-red-400/20">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-foreground">Hapus WhatsApp Admin</AlertDialogTitle>
+                  <AlertDialogDescription className="text-muted-foreground">
+                    Apakah Anda yakin ingin menghapus WhatsApp admin <span className="text-foreground font-medium">{waDeleteTarget?.name}</span> (+{waDeleteTarget?.phone})? Tindakan ini tidak dapat dibatalkan.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="rounded-xl" disabled={waDeleting}>Batal</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleWaDelete}
+                    disabled={waDeleting}
+                    className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
+                  >
+                    {waDeleting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                    Hapus
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </motion.div>
         </TabsContent>
 

@@ -104,6 +104,7 @@ function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: str
    HERO BANNER SLIDER
    ═══════════════════════════════════════════ */
 function HeroBanner() {
+  const t = useT();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -273,7 +274,7 @@ function HeroBanner() {
                       className="rounded-2xl border-[#D4AF37]/30 text-foreground hover:bg-white/5 px-6 sm:px-8 h-12 sm:h-14 text-sm sm:text-base"
                     >
                       <Play className="w-4 h-4 mr-2" />
-                      t('landing.viewProducts')
+                      {t('landing.viewProducts')}
                     </Button>
                   </motion.div>
                 </div>
@@ -310,6 +311,7 @@ function HeroBanner() {
    ABOUT NEXVO - Detailed Narrative Section
    ═══════════════════════════════════════════ */
 function AboutNexvo() {
+  const t = useT();
   const { navigate } = useAppStore();
   const { logoUrl } = useSiteStore();
 
@@ -368,7 +370,7 @@ function AboutNexvo() {
           <h2 className="text-2xl sm:text-4xl font-bold mb-4">
             <span className="text-gold-gradient">Platform Investasi Digital</span>
             <br />
-            <span className="text-foreground">t('landing.trustedInIndonesia')</span>
+            <span className="text-foreground">{t('landing.trustedInIndonesia')}</span>
           </h2>
         </motion.div>
 
@@ -486,7 +488,7 @@ function AboutNexvo() {
             onClick={() => navigate('products')}
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-2xl hover:opacity-90 transition-all glow-gold px-8 h-12 sm:h-14 text-sm sm:text-base"
           >
-            t('landing.startInvestNow')
+            {t('landing.startInvestNow')}
             <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
           </Button>
         </motion.div>
@@ -499,6 +501,7 @@ function AboutNexvo() {
    STATISTICS SECTION
    ═══════════════════════════════════════════ */
 function StatisticsSection() {
+  const t = useT();
   const [settings, setSettings] = useState<SystemSettings | null>(null);
 
   useEffect(() => {
@@ -575,6 +578,7 @@ function StatisticsSection() {
    HOW IT WORKS (Cara Kerja)
    ═══════════════════════════════════════════ */
 function HowItWorks() {
+  const t = useT();
   const steps = [
     { icon: UserPlus, title: t('landing.registerStep'), desc: 'Buat akun NEXVO dengan nomor WhatsApp dan email yang valid. Proses registrasi cepat dan gratis.' },
     { icon: Smartphone, title: t('landing.verifyStep'), desc: 'Verifikasi identitas Anda melalui OTP WhatsApp dan email untuk keamanan akun maksimal.' },
@@ -644,6 +648,7 @@ function HowItWorks() {
    PRODUCT PREVIEW
    ═══════════════════════════════════════════ */
 function ProductPreview() {
+  const t = useT();
   const [products, setProducts] = useState<Product[]>([]);
   const { navigate } = useAppStore();
 
@@ -718,7 +723,7 @@ function ProductPreview() {
                 onClick={() => navigate('products')}
                 className="rounded-2xl border-[#D4AF37]/30 text-foreground hover:bg-white/5"
               >
-                t('landing.viewAllProducts')
+                {t('landing.viewAllProducts')}
                 <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
@@ -735,6 +740,7 @@ function ProductPreview() {
 }
 
 function ProductCard({ product, navigate }: { product: Product; navigate: (page: any, data?: any) => void }) {
+  const t = useT();
   const quotaPercent = product.quota > 0 ? Math.round((product.quotaUsed / product.quota) * 100) : 0;
   const remaining = product.quota - product.quotaUsed;
 
@@ -791,7 +797,7 @@ function ProductCard({ product, navigate }: { product: Product; navigate: (page:
           onClick={() => navigate('product-detail', { productId: product.id })}
           className="w-full bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all mt-auto"
         >
-          t('landing.viewDetail')
+          {t('landing.viewDetail')}
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
@@ -803,6 +809,7 @@ function ProductCard({ product, navigate }: { product: Product; navigate: (page:
    LIVE ACTIVITY
    ═══════════════════════════════════════════ */
 function LiveActivity() {
+  const t = useT();
   const [activities, setActivities] = useState<Activity[]>([]);
 
   const fetchActivities = useCallback(() => {
@@ -907,6 +914,7 @@ function LiveActivity() {
    TESTIMONIALS
    ═══════════════════════════════════════════ */
 function Testimonials() {
+  const t = useT();
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
 
   useEffect(() => {

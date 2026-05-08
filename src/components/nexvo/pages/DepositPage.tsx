@@ -44,13 +44,12 @@ interface Deposit {
 }
 
 const presetAmounts = [
-  { label: '50K', value: 50000 },
   { label: '100K', value: 100000 },
-  { label: '250K', value: 250000 },
   { label: '500K', value: 500000 },
   { label: '1M', value: 1000000 },
-  { label: '2M', value: 2000000 },
+  { label: '2.5M', value: 2500000 },
   { label: '5M', value: 5000000 },
+  { label: '10M', value: 10000000 },
 ];
 
 const categoryTabKeys = [
@@ -242,7 +241,7 @@ export default function DepositPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = parseInt(amount.replace(/[^0-9]/g, ''));
-    if (!numAmount || numAmount < 10000) {
+    if (!numAmount || numAmount < 100000) {
       toast({ title: 'Error', description: t('deposit.minDepositAmount'), variant: 'destructive' });
       return;
     }
@@ -424,7 +423,7 @@ export default function DepositPage() {
             <div className="mt-4 p-4 rounded-xl bg-emerald-400/5 border border-emerald-400/20">
               <div className="flex items-center gap-2 mb-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400 text-sm font-medium">t('deposit.balanceSufficient')</span>
+                <span className="text-emerald-400 text-sm font-medium">{t('deposit.balanceSufficient')}</span>
               </div>
               <p className="text-muted-foreground text-xs mb-3">
                 Saldo utama Anda {formatRupiah(user?.mainBalance || 0)} cukup untuk {isProductPurchase ? 'membeli produk' : 'berinvestasi'} ini.
@@ -437,12 +436,12 @@ export default function DepositPage() {
                 {submitting ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    t('common.processing')
+                    {t('common.processing')}
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4" />
-                    t('deposit.payFromBalance')
+                    {t('deposit.payFromBalance')}
                   </div>
                 )}
               </Button>
@@ -721,7 +720,7 @@ export default function DepositPage() {
             {submitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                t('common.processing')
+                {t('common.processing')}
               </div>
             ) : (
               <div className="flex items-center gap-2">

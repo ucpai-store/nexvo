@@ -784,24 +784,24 @@ export default function NetworkPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <BonusStatCard
-            title="t('network.totalSponsorBonus')"
+            title={t('network.totalSponsorBonus')}
             amount={bonusStats.sponsor.totalAmount}
             icon={TrendingUp}
-            subtitle="t('network.fromInvestmentReferral')"
+            subtitle={t('network.fromInvestmentReferral')}
             delay={0.5}
           />
           <BonusStatCard
-            title="t('network.totalLevelBonus')"
+            title={t('network.totalLevelBonus')}
             amount={bonusStats.level.totalAmount}
             icon={Users}
-            subtitle="t('network.basedOnOmzet')"
+            subtitle={t('network.basedOnOmzet')}
             delay={0.6}
           />
           <BonusStatCard
-            title="t('network.totalRewardBonus')"
+            title={t('network.totalRewardBonus')}
             amount={bonusStats.reward.totalAmount}
             icon={Gift}
-            subtitle="t('network.milestoneAchievement')"
+            subtitle={t('network.milestoneAchievement')}
             delay={0.7}
           />
         </div>

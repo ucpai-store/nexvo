@@ -364,7 +364,7 @@ export default function WithdrawPage() {
             {submitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                t('common.processing')
+                {t('common.processing')}
               </div>
             ) : (
               <div className="flex items-center gap-2">

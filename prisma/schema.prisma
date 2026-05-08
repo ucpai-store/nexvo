@@ -356,3 +356,13 @@ model SalaryBonus {
 
   @@unique([userId, weekNumber, year])
 }
+
+model WhatsAppAdmin {
+  id        String   @id @default(cuid())
+  name      String   // Label/name for this admin (e.g. "Admin 1", "CS John")
+  phone     String   // WhatsApp number (e.g. "628123456789")
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

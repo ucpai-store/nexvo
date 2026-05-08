@@ -44,7 +44,7 @@ const FAQ_KB: { keywords: string[]; answer: string }[] = [
   },
   {
     keywords: ['minimum', 'minimal', 'terendah', 'paling kecil'],
-    answer: 'Minimal deposit Rp50.000 dan minimal withdraw Rp50.000. Anda bisa mulai investasi dari paket Emas Starter Pack seharga Rp100.000.',
+    answer: 'Minimal deposit Rp100.000 dan minimal withdraw Rp50.000. Anda bisa mulai investasi dari paket Emas Starter Pack seharga Rp100.000.',
   },
   {
     keywords: ['suspend', 'blokir', 'diblokir', 'banned'],

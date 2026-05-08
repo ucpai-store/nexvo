@@ -226,12 +226,12 @@ function PackageCard({
         {/* t('paket.capitalReturn') badge */}
         <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 text-[10px] font-medium mb-4">
           <ShieldCheck className="w-3 h-3 mr-1" />
-          t('paket.capitalReturn')
+          {t('paket.capitalReturn')}
         </Badge>
 
         {/* Total profit preview */}
         <p className="text-muted-foreground text-[10px] mb-4">
-          t('paket.totalProfitDays').replace('{days}', String(pkg.contractDays)) + ':' <span className="text-emerald-400 font-semibold">{formatRupiah(pkg.totalProfit)}</span>
+          {t('paket.totalProfitDays').replace('{days}', String(pkg.contractDays))}: <span className="text-emerald-400 font-semibold">{formatRupiah(pkg.totalProfit)}</span>
         </p>
 
         {/* Invest button */}
@@ -606,7 +606,7 @@ export default function PaketPage() {
             </div>
             <DialogTitle className="text-foreground text-center">{t('paket.investSuccessTitle')}</DialogTitle>
             <DialogDescription className="text-muted-foreground text-center">
-              {successPkg && `t('paket.investSuccessDesc').replace('{name}', successPkg?.name || '')`}
+              {successPkg && t('paket.investSuccessDesc').replace('{name}', successPkg?.name || '')}
             </DialogDescription>
           </DialogHeader>
           {successPkg && (
@@ -620,7 +620,7 @@ export default function PaketPage() {
                 <span className="text-emerald-400 font-semibold">{formatRupiah(successPkg.dailyProfit)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">t('paket.totalProfitDays').replace('{days}', String(successPkg?.contractDays || 0))</span>
+                <span className="text-muted-foreground">{t('paket.totalProfitDays').replace('{days}', String(successPkg?.contractDays || 0))}</span>
                 <span className="text-emerald-400 font-semibold">{formatRupiah(successPkg.totalProfit)}</span>
               </div>
             </div>

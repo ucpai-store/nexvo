@@ -167,7 +167,7 @@ export default function LoginPage() {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="t('auth.enterPassword')"
+                  placeholder={t('auth.enterPassword')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -191,7 +191,7 @@ export default function LoginPage() {
               {loading ? (
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                  t('common.processing')
+                  {t('common.processing')}
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
@@ -210,7 +210,7 @@ export default function LoginPage() {
                 onClick={() => navigate('register')}
                 className="text-[#D4AF37] font-medium hover:underline"
               >
-                t('auth.registerNow')
+                {t('auth.registerNow')}
               </button>
             </p>
             <button
@@ -218,7 +218,7 @@ export default function LoginPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#D4AF37]/5 transition-all text-xs font-medium"
             >
               <Shield className="w-3.5 h-3.5" />
-              t('auth.adminPanel')
+              {t('auth.adminPanel')}
             </button>
           </div>
         </div>
