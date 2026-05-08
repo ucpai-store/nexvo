@@ -1,8 +1,11 @@
 /**
- * Email utility for NEXVO.
- * Sends OTP emails directly via the email micro-service (port 3031).
+ * NEXVO Email utility.
+ * Uses Node.js http module to communicate with email micro-service (port 3031).
+ * Avoids using fetch() which causes crashes in the standalone Node.js build.
  * Falls back to file-based queue if the service is unavailable.
  */
+
+import * as http from 'http';
 
 export function generateOtp(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -15,36 +18,52 @@ function buildOtpEmailHtml(otp: string, userName?: string, purpose?: 'registrati
 }
 
 /**
- * Send email directly via the email micro-service (port 3031)
- * Falls back to file-based queue if service is unavailable
+ * Make HTTP POST request using Node.js http module (avoids fetch() crashes)
  */
-async function sendViaEmailService(payload: {
-  host: string; port: number; secure: boolean;
-  user: string; pass: string;
-  fromEmail: string; fromName: string;
-  to: string; subject: string; html: string;
-}): Promise<boolean> {
-  try {
-    const res = await fetch('http://localhost:3031/', {
+function httpPost(port: number, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const postData = JSON.stringify(data);
+    const options = {
+      hostname: '127.0.0.1',
+      port,
+      path: '/',
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15000),
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(postData),
+      },
+      timeout: 15000,
+    };
+
+    const req = http.request(options, (res) => {
+      let body = '';
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(body));
+        } catch {
+          resolve({ success: false, error: `Invalid response: ${body.substring(0, 100)}` });
+        }
+      });
     });
-    const result = await res.json();
-    if (result.success) {
-      console.log(`[EMAIL] ✅ Sent via email service: ${payload.to}`);
-      return true;
-    } else {
-      console.error(`[EMAIL] ❌ Email service error: ${result.error}`);
-      return false;
-    }
-  } catch (error: any) {
-    console.error(`[EMAIL] ⚠️ Email service unavailable: ${error.message}`);
-    return false;
-  }
+
+    req.on('error', (err) => {
+      resolve({ success: false, error: `Email service unavailable: ${err.message}` });
+    });
+
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ success: false, error: 'Email service timeout' });
+    });
+
+    req.write(postData);
+    req.end();
+  });
 }
 
+/**
+ * Queue email as a fallback file
+ */
 function queueEmailFallback(toEmail: string, subject: string, htmlBody: string): boolean {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -75,6 +94,9 @@ function queueEmailFallback(toEmail: string, subject: string, htmlBody: string):
   }
 }
 
+/**
+ * Send OTP email via email micro-service or fallback queue
+ */
 export async function sendOtpEmail(toEmail: string, otp: string, userName?: string, purpose?: 'registration' | 'forgot-password'): Promise<boolean> {
   const host = process.env.SMTP_HOST || '';
   const user = process.env.SMTP_USER || '';
@@ -88,24 +110,34 @@ export async function sendOtpEmail(toEmail: string, otp: string, userName?: stri
   const subject = purpose === 'forgot-password' ? 'Password Reset Code - NEXVO' : 'Email Verification Code - NEXVO';
   const html = buildOtpEmailHtml(otp, userName, purpose);
 
-  const payload = {
-    host,
-    port: parseInt(process.env.SMTP_PORT || '465'),
-    secure: process.env.SMTP_SECURE === 'true',
-    user, pass,
-    fromEmail: process.env.SMTP_FROM_EMAIL || user,
-    fromName: process.env.SMTP_FROM_NAME || 'NEXVO',
-    to: toEmail, subject, html,
-  };
+  try {
+    const result = await httpPost(3031, {
+      host,
+      port: parseInt(process.env.SMTP_PORT || '465'),
+      secure: process.env.SMTP_SECURE === 'true',
+      user, pass,
+      fromEmail: process.env.SMTP_FROM_EMAIL || user,
+      fromName: process.env.SMTP_FROM_NAME || 'NEXVO',
+      to: toEmail, subject, html,
+    });
 
-  // Try email service first, fall back to queue
-  const sent = await sendViaEmailService(payload);
-  if (sent) return true;
+    if (result.success) {
+      console.log(`[EMAIL] ✅ Sent OTP to ${toEmail}`);
+      return true;
+    } else {
+      console.error(`[EMAIL] ❌ Service error: ${result.error}`);
+    }
+  } catch (error: any) {
+    console.error(`[EMAIL] ⚠️ Service call failed: ${error.message}`);
+  }
 
   // Fallback to queue
   return queueEmailFallback(toEmail, subject, html);
 }
 
+/**
+ * Send general email via email micro-service or fallback queue
+ */
 export async function sendEmail(toEmail: string, subject: string, htmlBody: string): Promise<boolean> {
   const host = process.env.SMTP_HOST || '';
   const user = process.env.SMTP_USER || '';
@@ -116,45 +148,53 @@ export async function sendEmail(toEmail: string, subject: string, htmlBody: stri
     return true;
   }
 
-  const payload = {
-    host,
-    port: parseInt(process.env.SMTP_PORT || '465'),
-    secure: process.env.SMTP_SECURE === 'true',
-    user, pass,
-    fromEmail: process.env.SMTP_FROM_EMAIL || user,
-    fromName: process.env.SMTP_FROM_NAME || 'NEXVO',
-    to: toEmail, subject, html: htmlBody,
-  };
+  try {
+    const result = await httpPost(3031, {
+      host,
+      port: parseInt(process.env.SMTP_PORT || '465'),
+      secure: process.env.SMTP_SECURE === 'true',
+      user, pass,
+      fromEmail: process.env.SMTP_FROM_EMAIL || user,
+      fromName: process.env.SMTP_FROM_NAME || 'NEXVO',
+      to: toEmail, subject, html: htmlBody,
+    });
 
-  const sent = await sendViaEmailService(payload);
-  if (sent) return true;
+    if (result.success) {
+      console.log(`[EMAIL] ✅ Sent email to ${toEmail}`);
+      return true;
+    } else {
+      console.error(`[EMAIL] ❌ Service error: ${result.error}`);
+    }
+  } catch (error: any) {
+    console.error(`[EMAIL] ⚠️ Service call failed: ${error.message}`);
+  }
 
   return queueEmailFallback(toEmail, subject, htmlBody);
 }
 
+/**
+ * Check if SMTP is configured
+ */
 export function isSmtpConfigured(): boolean {
   return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
+/**
+ * Verify SMTP connection via email micro-service
+ */
 export async function verifySmtpConnection(): Promise<{ success: boolean; error?: string }> {
   if (!isSmtpConfigured()) return { success: false, error: 'SMTP not configured' };
 
   try {
-    const res = await fetch('http://localhost:3031/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || '465'),
-        secure: process.env.SMTP_SECURE === 'true',
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-        mode: 'verify',
-      }),
-      signal: AbortSignal.timeout(10000),
+    const result = await httpPost(3031, {
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '465'),
+      secure: process.env.SMTP_SECURE === 'true',
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+      mode: 'verify',
     });
-    const result = await res.json();
-    return { success: result.success, error: result.error };
+    return { success: !!result.success, error: result.error as string | undefined };
   } catch (error: any) {
     return { success: false, error: `Email service unavailable: ${error.message}` };
   }

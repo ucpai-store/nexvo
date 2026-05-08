@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminFromRequest } from '@/lib/auth';
-import { isSmtpConfigured, verifySmtpConnection, sendOtpEmail, generateOtp } from '@/lib/email';
+import { isSmtpConfigured, sendOtpEmail, generateOtp } from '@/lib/email';
 
 /**
- * Admin API: Test SMTP connection and optionally send a test OTP email.
- *
- * GET /api/admin/test-smtp - Check SMTP config status and verify connection
- * POST /api/admin/test-smtp - Send a test OTP email (body: { email: "test@email.com" })
+ * Admin API: Test SMTP configuration.
+ * GET - Check SMTP config status (no network call, just checks env vars)
+ * POST - Send a test OTP email (body: { email: "test@email.com" })
  */
 export async function GET(request: NextRequest) {
   try {
@@ -20,36 +19,18 @@ export async function GET(request: NextRequest) {
 
     const configured = isSmtpConfigured();
 
-    if (!configured) {
-      return NextResponse.json({
-        success: true,
-        data: {
-          configured: false,
-          message: 'SMTP not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS in .env',
-          host: process.env.SMTP_HOST || '(not set)',
-          port: process.env.SMTP_PORT || '(not set)',
-          user: process.env.SMTP_USER || '(not set)',
-          fromEmail: process.env.SMTP_FROM_EMAIL || '(not set)',
-        },
-      });
-    }
-
-    // Try to verify connection
-    const verifyResult = await verifySmtpConnection();
-
     return NextResponse.json({
       success: true,
       data: {
-        configured: true,
-        connected: verifyResult.success,
-        message: verifyResult.success
-          ? 'SMTP connection verified successfully!'
-          : `SMTP connection failed: ${verifyResult.error}`,
-        host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT,
-        secure: process.env.SMTP_SECURE,
-        user: process.env.SMTP_USER,
-        fromEmail: process.env.SMTP_FROM_EMAIL,
+        configured,
+        message: configured
+          ? 'SMTP is configured. Use POST to send a test email.'
+          : 'SMTP not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS in .env',
+        host: process.env.SMTP_HOST || '(not set)',
+        port: process.env.SMTP_PORT || '(not set)',
+        secure: process.env.SMTP_SECURE || '(not set)',
+        user: process.env.SMTP_USER || '(not set)',
+        fromEmail: process.env.SMTP_FROM_EMAIL || '(not set)',
       },
     });
   } catch (error) {
@@ -100,7 +81,7 @@ export async function POST(request: NextRequest) {
         email,
         message: sent
           ? `Test OTP (${testOtp}) sent to ${email}`
-          : 'Failed to send test email. Check server logs.',
+          : 'Failed to send test email. Check if email service is running on port 3031.',
       },
     });
   } catch (error) {

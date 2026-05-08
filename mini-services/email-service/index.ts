@@ -33,13 +33,13 @@ interface VerifyPayload {
 async function sendEmail(payload: EmailPayload): Promise<{ success: boolean; messageId?: string; error?: string }> {
   const transporter = nodemailer.createTransport({
     host: payload.host,
-    port: payload.port || 465,
-    secure: payload.secure !== false,
+    port: payload.port || 587,
+    secure: payload.secure === true,
+    requireTLS: payload.secure !== true,
     auth: {
       user: payload.user,
       pass: payload.pass,
     },
-    authMethod: 'LOGIN',
     tls: {
       rejectUnauthorized: false,
       minVersion: 'TLSv1.2',
@@ -68,13 +68,13 @@ async function sendEmail(payload: EmailPayload): Promise<{ success: boolean; mes
 async function verifyConnection(payload: VerifyPayload): Promise<{ success: boolean; error?: string }> {
   const transporter = nodemailer.createTransport({
     host: payload.host,
-    port: payload.port || 465,
-    secure: payload.secure !== false,
+    port: payload.port || 587,
+    secure: payload.secure === true,
+    requireTLS: payload.secure !== true,
     auth: {
       user: payload.user,
       pass: payload.pass,
     },
-    authMethod: 'LOGIN',
     tls: {
       rejectUnauthorized: false,
       minVersion: 'TLSv1.2',
