@@ -82,10 +82,10 @@ export default function AIChatBubble() {
                 {/* Back / Minimize button */}
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="w-9 h-9 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
+                  className="w-9 h-9 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors shrink-0"
                   title="Back"
                 >
-                  <ArrowLeft className="w-4.5 h-4.5 text-[#070B14]" />
+                  <ArrowLeft className="w-5 h-5 text-[#070B14]" />
                 </button>
                 <div className="w-10 h-10 rounded-2xl bg-[#070B14]/20 flex items-center justify-center overflow-hidden">
                   <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-full h-full object-cover rounded-2xl" />
@@ -179,19 +179,18 @@ export default function AIChatBubble() {
         )}
       </AnimatePresence>
 
-      {/* Floating Button */}
-      <motion.button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-50 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold hover:scale-105 transition-transform overflow-hidden"
-        whileTap={{ scale: 0.95 }}
-        animate={{ rotate: isOpen ? 180 : 0 }}
-      >
-        {isOpen ? (
-          <X className="w-5 h-5 sm:w-6 sm:h-6 text-[#070B14]" />
-        ) : (
+      {/* Floating Button — hidden when chat is open */}
+      {!isOpen && (
+        <motion.button
+          onClick={() => setIsOpen(true)}
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-50 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold hover:scale-105 transition-transform overflow-hidden"
+          whileTap={{ scale: 0.95 }}
+        >
           <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl" />
-        )}
-      </motion.button>
+        </motion.button>
+      )}
     </>
   );
 }
