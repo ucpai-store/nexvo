@@ -194,9 +194,9 @@ export default function OTPPage() {
             <h2 className="text-foreground text-lg font-bold mb-1">Email Verification</h2>
             <p className="text-muted-foreground text-sm">
               {fromRegister
-                ? 'Enter the OTP code sent to your email'
+                ? 'A verification code has been sent to your email. Enter the 6-digit code below.'
                 : fromLogin
-                ? 'Your email is not yet verified. Please enter the OTP code.'
+                ? 'Your email is not yet verified. A new verification code has been sent to your email.'
                 : 'Verify your email to activate your account'}
             </p>
           </div>

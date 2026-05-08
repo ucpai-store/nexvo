@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { signToken } from '@/lib/auth';
+import { generateOtp, sendOtpEmail } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,18 +39,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!user.isVerified) {
-      return NextResponse.json(
-        { success: false, error: 'Email not verified. Please check your email for the verification code.', code: 'EMAIL_NOT_VERIFIED', email: user.email },
-        { status: 403 }
-      );
-    }
-
+    // Check password FIRST before any OTP-related actions (security)
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
       return NextResponse.json(
         { success: false, error: 'Incorrect password' },
         { status: 401 }
+      );
+    }
+
+    // After password is verified, check if email is verified
+    if (!user.isVerified) {
+      // Auto-send a new OTP so the user can verify their email
+      let otpSent = false;
+      try {
+        const emailOtp = generateOtp();
+        const emailOtpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+        await db.user.update({
+          where: { id: user.id },
+          data: { emailOtpCode: emailOtp, emailOtpExpiry },
+        });
+        otpSent = await sendOtpEmail(user.email, emailOtp, user.name || undefined, 'registration');
+      } catch (emailError) {
+        console.error('Failed to send OTP for unverified login:', emailError);
+      }
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: otpSent
+            ? 'Your email is not yet verified. A new verification code has been sent to your email.'
+            : 'Your email is not yet verified. Please use the "Resend Code" button on the verification page.',
+          code: 'EMAIL_NOT_VERIFIED',
+          email: user.email,
+        },
+        { status: 403 }
       );
     }
 

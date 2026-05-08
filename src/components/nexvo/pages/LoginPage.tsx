@@ -73,9 +73,9 @@ export default function LoginPage() {
         toast({ title: 'Success', description: t('auth.loginSuccess') });
         navigate('dashboard');
       } else {
-        // Check if email not verified
+        // Check if email not verified - auto-redirect to OTP page
         if (data.code === 'EMAIL_NOT_VERIFIED') {
-          toast({ title: 'Not Verified', description: 'Your email has not been verified yet. Please check your email for the verification code.', variant: 'destructive' });
+          toast({ title: 'Email Not Verified', description: 'A verification code has been sent to your email. Please verify to activate your account.' });
           // Navigate to OTP page with the user's email
           navigate('otp', { email: data.email || '', fromLogin: true });
           return;
