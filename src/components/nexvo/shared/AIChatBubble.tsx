@@ -77,41 +77,39 @@ export default function AIChatBubble() {
             className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-[60] w-[calc(100vw-1.5rem)] sm:w-[22rem] max-h-[40vh] sm:max-h-[55vh] flex flex-col glass-strong rounded-2xl overflow-hidden shadow-2xl glow-gold"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#D4AF37] to-[#F0D060] p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {/* Back / Minimize button */}
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="w-9 h-9 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors shrink-0"
-                  title="Back"
-                >
-                  <ArrowLeft className="w-5 h-5 text-[#070B14]" />
-                </button>
-                <div className="w-10 h-10 rounded-2xl bg-[#070B14]/20 flex items-center justify-center overflow-hidden">
-                  <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-full h-full object-cover rounded-2xl" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-[#070B14] text-sm">{t('ai.assistant')}</h3>
-                  <p className="text-[#070B14]/70 text-xs">{t('ai.online')}</p>
-                </div>
+            <div className="bg-gradient-to-r from-[#D4AF37] to-[#F0D060] px-3 py-3 flex items-center gap-2">
+              {/* Back button - prominent */}
+              <button
+                onClick={() => setIsOpen(false)}
+                className="w-10 h-10 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition-colors shrink-0"
+                title="Back"
+              >
+                <ArrowLeft className="w-5 h-5 text-[#070B14]" />
+              </button>
+              {/* AI Icon */}
+              <div className="w-10 h-10 rounded-2xl bg-[#070B14]/20 flex items-center justify-center overflow-hidden shrink-0">
+                <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-full h-full object-cover rounded-2xl" />
               </div>
-              <div className="flex items-center gap-2">
-                {/* Reset chat button */}
-                <button
-                  onClick={() => setMessages([{ role: 'assistant', content: t('ai.greeting') }])}
-                  className="w-8 h-8 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
-                  title="Reset Chat"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#070B14]" />
-                </button>
-                {/* Close button */}
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
-                >
-                  <X className="w-4 h-4 text-[#070B14]" />
-                </button>
+              {/* Title */}
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-[#070B14] text-sm leading-tight">{t('ai.assistant')}</h3>
+                <p className="text-[#070B14]/70 text-xs leading-tight">{t('ai.online')}</p>
               </div>
+              {/* Reset & Close buttons */}
+              <button
+                onClick={() => setMessages([{ role: 'assistant', content: t('ai.greeting') }])}
+                className="w-9 h-9 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition-colors shrink-0"
+                title="Reset Chat"
+              >
+                <RotateCcw className="w-4 h-4 text-[#070B14]" />
+              </button>
+              <button
+                onClick={() => setIsOpen(false)}
+                className="w-9 h-9 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition-colors shrink-0"
+                title="Close"
+              >
+                <X className="w-5 h-5 text-[#070B14]" />
+              </button>
             </div>
 
             {/* Messages */}
