@@ -827,59 +827,23 @@ export default function AdminSettingsPage() {
             </h3>
 
             <div className="glass rounded-xl p-5 space-y-5">
-              {/* Deposit Fee */}
+              {/* Deposit Fee — No fee */}
               <div className="space-y-2">
-                <Label className="text-foreground text-sm font-medium">Deposit Admin Fee (Rp)</Label>
-                <p className="text-muted-foreground text-xs">This fee will be deducted from every deposit amount. The remaining balance will be credited to the user.</p>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">Rp</span>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    value={depositFee}
-                    onChange={(e) => {
-                      const raw = e.target.value.replace(/[^0-9]/g, '');
-                      setDepositFee(raw);
-                    }}
-                    className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground font-semibold"
-                    placeholder="5000"
-                  />
+                <Label className="text-foreground text-sm font-medium">Deposit Admin Fee</Label>
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span className="text-emerald-400 text-sm font-medium">Tanpa potongan admin — full amount dikreditkan ke saldo user</span>
                 </div>
-                <p className="text-muted-foreground text-[10px]">
-                  Example: If deposit is Rp100,000 and fee is Rp5,000, user gets Rp95,000 credited to balance.
-                </p>
               </div>
 
-              <Button
-                onClick={async () => {
-                  setSavingFees(true);
-                  try {
-                    const res = await fetch('/api/admin/settings', {
-                      method: 'PUT',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${adminToken}`,
-                      },
-                      body: JSON.stringify({ key: 'deposit_fee', value: depositFee }),
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                      toast({ title: 'Success', description: 'Deposit fee updated successfully' });
-                    } else {
-                      toast({ title: 'Failed', description: data.error || 'Failed to update fee', variant: 'destructive' });
-                    }
-                  } catch {
-                    toast({ title: 'Error', description: 'Network error', variant: 'destructive' });
-                  } finally {
-                    setSavingFees(false);
-                  }
-                }}
-                disabled={savingFees}
-                className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90"
-              >
-                {savingFees ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                Save Fee Settings
-              </Button>
+              {/* Withdraw Fee */}
+              <div className="space-y-2">
+                <Label className="text-foreground text-sm font-medium">Withdraw Admin Fee (%)</Label>
+                <p className="text-muted-foreground text-xs">Persentase yang dipotong dari setiap penarikan. Sisa saldo setelah potongan dikirim ke rekening user.</p>
+                <p className="text-muted-foreground text-[10px]">
+                  Saat ini: 10% — Contoh: Withdraw Rp100,000 → potongan Rp10,000 → user terima Rp90,000
+                </p>
+              </div>
             </div>
           </motion.div>
         </TabsContent>

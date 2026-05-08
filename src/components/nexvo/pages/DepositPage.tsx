@@ -141,8 +141,8 @@ export default function DepositPage() {
   const [lastDepositPayment, setLastDepositPayment] = useState<string>('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  // Admin fee (fetched from settings)
-  const [adminFee, setAdminFee] = useState<number>(500);
+  // No admin fee for deposit — full amount credited
+  const adminFee = 0;
 
   // QR image error tracking
   const [qrImageError, setQrImageError] = useState<Record<string, boolean>>({});
@@ -164,7 +164,7 @@ export default function DepositPage() {
   const primaryAdminPhone = whatsappAdmins.length > 0 ? whatsappAdmins[0].phone : '';
 
   const numAmount = parseInt(amount.replace(/[^0-9]/g, '')) || 0;
-  const netAmount = Math.max(numAmount - adminFee, 0);
+  const netAmount = numAmount; // No admin fee — full amount credited
 
   const handleBuyWithBalance = async () => {
     if (!token) return;
@@ -209,24 +209,18 @@ export default function DepositPage() {
   const fetchData = useCallback(async () => {
     if (!token) return;
     try {
-      const [depositRes, paymentRes, waRes, settingsRes] = await Promise.all([
+      const [depositRes, paymentRes, waRes] = await Promise.all([
         fetch('/api/deposit', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/payment-methods'),
         fetch('/api/whatsapp'),
-        fetch('/api/site-settings'),
       ]);
       const depositData = await depositRes.json();
       const paymentData = await paymentRes.json();
       const waData = await waRes.json();
-      const settingsData = await settingsRes.json();
 
       if (depositData.success) setDeposits(depositData.data || []);
       if (paymentData.success) setPaymentMethods(paymentData.data || []);
       if (waData.success) setWhatsappAdmins(waData.data || []);
-      if (settingsData.success) {
-        const fee = parseFloat(settingsData.data?.deposit_fee || '500');
-        setAdminFee(fee || 500);
-      }
     } catch {
       setError(t('common.error'));
     } finally {
@@ -449,16 +443,13 @@ export default function DepositPage() {
                     </div>
                   </div>
                   <div className="border-t border-white/5 pt-3">
-                    <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Total Paid</p>
+                    <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Amount Deposited</p>
                     <p className="text-foreground text-xl font-bold">{formatRupiah(lastDepositAmount)}</p>
-                  </div>
-                  <div className="border-t border-white/5 pt-3">
-                    <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Admin Fee</p>
-                    <p className="text-red-400 text-sm font-semibold">-{formatRupiah(lastDepositFee)}</p>
                   </div>
                   <div className="border-t border-white/5 pt-3">
                     <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Credited to Balance</p>
                     <p className="text-emerald-400 text-xl font-bold">{formatRupiah(lastDepositNet)}</p>
+                    <p className="text-emerald-400/70 text-[10px] mt-1">✓ Tanpa potongan admin</p>
                   </div>
                 </div>
 
@@ -573,21 +564,18 @@ export default function DepositPage() {
                   ))}
                 </div>
 
-                {/* Fee Summary — shown as soon as amount is entered */}
+                {/* Amount Summary — no admin fee for deposit */}
                 {numAmount > 0 && (
                   <div className="glass rounded-xl p-4 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Deposit Amount</span>
                       <span className="text-foreground font-medium">{formatRupiah(numAmount)}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Admin Fee</span>
-                      <span className="text-red-400 font-medium">-{formatRupiah(adminFee)}</span>
-                    </div>
                     <div className="border-t border-white/5 pt-2 flex justify-between text-sm">
                       <span className="text-foreground font-semibold">Credited to Balance</span>
                       <span className="text-emerald-400 font-bold">{formatRupiah(netAmount)}</span>
                     </div>
+                    <p className="text-emerald-400/70 text-[10px]">✓ Tanpa potongan admin — full amount dikreditkan</p>
                   </div>
                 )}
 
@@ -804,14 +792,11 @@ export default function DepositPage() {
                     <span className="text-muted-foreground">Deposit Amount</span>
                     <span className="text-foreground font-medium">{formatRupiah(numAmount)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Admin Fee</span>
-                    <span className="text-red-400 font-medium">-{formatRupiah(adminFee)}</span>
-                  </div>
                   <div className="border-t border-white/5 pt-2 flex justify-between text-sm">
                     <span className="text-foreground font-semibold">Credited to Balance</span>
                     <span className="text-emerald-400 font-bold">{formatRupiah(netAmount)}</span>
                   </div>
+                  <p className="text-emerald-400/70 text-[10px]">✓ Tanpa potongan admin</p>
                   <div className="flex justify-between text-xs text-muted-foreground pt-1">
                     <span>Payment Method</span>
                     <span>{selectedPayment?.name}</span>
