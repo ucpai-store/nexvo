@@ -80,16 +80,25 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Fall back to AI if no FAQ match
-    try {
-      const ZAI = (await import('z-ai-web-dev-sdk')).default;
-      const zai = await ZAI.create();
+    // Fall back to AI if API key is configured
+    const apiKey = process.env.AI_API_KEY;
+    const apiBaseUrl = process.env.AI_API_BASE_URL || 'https://api.openai.com/v1';
+    const aiModel = process.env.AI_MODEL || 'gpt-3.5-turbo';
 
-      const response = await zai.chat.completions.create({
-        messages: [
-          {
-            role: 'system',
-            content: `Kamu adalah asisten AI NEXVO, platform manajemen aset digital berbasis komoditas (emas, perak, berlian, mineral). 
+    if (apiKey) {
+      try {
+        const response = await fetch(`${apiBaseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: aiModel,
+            messages: [
+              {
+                role: 'system',
+                content: `Kamu adalah asisten AI NEXVO, platform manajemen aset digital berbasis komoditas (emas, perak, berlian, mineral). 
 
 Tentang NEXVO:
 - Platform manajemen aset digital modern
@@ -104,31 +113,37 @@ Tentang NEXVO:
 - Produk: Emas Starter Pack (Rp100K, profit 8%), Silver Mining Portfolio (Rp500K, profit 11%), Gold Premium Asset (Rp1M, profit 15%), Diamond Elite Investment (Rp5M, profit 20%)
 
 Jawab dalam Bahasa Indonesia dengan ramah, profesional, dan informatif. Jika ditanya di luar topik NEXVO, arahkan kembali ke platform.`,
-          },
-          {
-            role: 'user',
-            content: message,
-          },
-        ],
-        thinking: { type: 'disabled' },
-      });
+              },
+              {
+                role: 'user',
+                content: message,
+              },
+            ],
+            max_tokens: 500,
+            temperature: 0.7,
+          }),
+        });
 
-      const reply = response.choices?.[0]?.message?.content || 'Maaf, saya tidak dapat memproses permintaan Anda saat ini. Silakan hubungi customer service kami untuk bantuan lebih lanjut.';
-
-      return NextResponse.json({
-        success: true,
-        data: { message: reply },
-      });
-    } catch (aiError) {
-      console.error('AI SDK error, using fallback:', aiError);
-      // Fallback response when AI service is unavailable
-      return NextResponse.json({
-        success: true,
-        data: {
-          message: 'Terima kasih atas pertanyaan Anda! Saat ini saya sedang mengalami gangguan teknis. Untuk pertanyaan seputar deposit, withdraw, produk, dan referral, silakan cek menu di dashboard Anda. Jika butuh bantuan lebih lanjut, hubungi customer service kami. 🙏',
-        },
-      });
+        if (response.ok) {
+          const data = await response.json();
+          const reply = data.choices?.[0]?.message?.content || 'Maaf, saya tidak dapat memproses permintaan Anda saat ini. Silakan hubungi customer service kami untuk bantuan lebih lanjut.';
+          return NextResponse.json({
+            success: true,
+            data: { message: reply },
+          });
+        }
+      } catch (aiError) {
+        console.error('AI API error:', aiError);
+      }
     }
+
+    // Fallback response when AI service is unavailable or not configured
+    return NextResponse.json({
+      success: true,
+      data: {
+        message: 'Terima kasih atas pertanyaan Anda! Untuk pertanyaan seputar deposit, withdraw, produk, dan referral, silakan cek menu di dashboard Anda. Jika butuh bantuan lebih lanjut, hubungi customer service kami. 🙏',
+      },
+    });
   } catch (error) {
     console.error('AI chat error:', error);
     return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
