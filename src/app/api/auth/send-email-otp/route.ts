@@ -14,7 +14,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find user by email
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
@@ -23,7 +22,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // If already fully verified
     if (user.isVerified && !user.emailOtpCode) {
       return NextResponse.json(
         { success: false, error: 'Email already verified' },
@@ -31,25 +29,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate new 6-digit OTP
     const emailOtp = generateOtp();
-    const emailOtpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes from now
+    const emailOtpExpiry = new Date(Date.now() + 5 * 60 * 1000);
 
-    // Store OTP on user record
     await db.user.update({
       where: { id: user.id },
       data: { emailOtpCode: emailOtp, emailOtpExpiry },
     });
 
-    // Send OTP email
-    const emailSent = await sendOtpEmail(email, emailOtp, user.name || undefined, 'registration');
-
-    if (!emailSent) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to send OTP email. Please try again.' },
-        { status: 500 }
-      );
-    }
+    sendOtpEmail(email, emailOtp, user.name || undefined, 'registration');
 
     return NextResponse.json({
       success: true,
