@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
 
-    // Get matching profit info
+    // Get matching profit info (includes potential bonus, downline details)
     const matchingInfo = await getUserMatchingInfo(user.id);
 
     // Get matching bonus history with pagination
@@ -53,12 +53,14 @@ export async function GET(request: NextRequest) {
           totalDownlineMembers: matchingInfo.totalDownlineMembers,
           potentialBonus: matchingInfo.potentialBonus,
           totalMatchingEarned: matchingInfo.totalMatchingEarned,
+          maxMatchingLevel: matchingInfo.maxMatchingLevel,
           levels: matchingInfo.levels.map((lvl) => ({
             level: lvl.level,
             rate: lvl.rate,
             profitOmzet: lvl.profitOmzet,
             memberCount: lvl.memberCount,
             amount: lvl.amount,
+            isDisconnected: lvl.isDisconnected,
           })),
           levelMembers: matchingInfo.levelMembers,
         },
@@ -81,7 +83,7 @@ export async function GET(request: NextRequest) {
             },
         history: history.map((h) => ({
           id: h.id,
-          profitOmzet: h.matchedOmzet, // matchedOmzet repurposed as profitOmzet
+          profitOmzet: h.matchedOmzet,
           level: h.level,
           rate: h.rate,
           amount: h.amount,
@@ -110,7 +112,9 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Claim/calculate matching profit bonus for current period
+// POST: Claim/calculate matching profit bonus for current period (manual claim)
+// Note: Matching bonus is now event-driven (auto-credited with daily profit),
+// but this endpoint allows manual claim for any unmatched profit.
 export async function POST(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
@@ -146,13 +150,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Calculate and credit matching profit bonus
+    // Calculate and credit any unmatched matching profit bonus
     const result = await creditMatchingBonus(user.id);
 
     if (result.totalBonus <= 0) {
       return NextResponse.json({
         success: true,
-        message: 'Tidak ada matching profit yang bisa diklaim saat ini. Pastikan downline Anda memiliki profit dari investasi.',
+        message: 'Tidak ada matching profit baru yang bisa diklaim. Matching bonus otomatis dikreditkan saat downline mendapat profit harian.',
         data: {
           totalBonus: 0,
           levels: result.levels.map((lvl) => ({
@@ -161,6 +165,7 @@ export async function POST(request: NextRequest) {
             profitOmzet: lvl.profitOmzet,
             memberCount: lvl.memberCount,
             amount: lvl.amount,
+            isDisconnected: lvl.isDisconnected,
           })),
         },
       });
@@ -177,6 +182,7 @@ export async function POST(request: NextRequest) {
           profitOmzet: lvl.profitOmzet,
           memberCount: lvl.memberCount,
           amount: lvl.amount,
+          isDisconnected: lvl.isDisconnected,
         })),
       },
     });

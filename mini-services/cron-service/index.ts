@@ -1,10 +1,11 @@
 /**
  * NEXVO Cron Service
- * 
+ *
  * Runs scheduled tasks automatically:
- * - Weekly Salary Bonus: Every Monday at 00:00 WIB (Asia/Jakarta)
  * - Daily Investment Profit: Every day at 00:00 WIB
- * 
+ *   + Immediately credits matching profit to upline (event-driven)
+ * - Weekly Salary Bonus: Every Monday at 00:00 WIB
+ *
  * Uses Prisma directly to access the database.
  * Port: 3032
  */
@@ -23,6 +24,17 @@ const db = new PrismaClient({
   },
 });
 
+// ──────────── Constants ────────────
+
+const DEFAULT_MATCHING_RATES: Record<number, number> = {
+  1: 5,
+  2: 4,
+  3: 3,
+  4: 2,
+  5: 1,
+};
+const MAX_MATCHING_LEVEL = 5; // Level 6+ = auto disconnect
+
 // ──────────── Time Helpers ────────────
 
 function getWibNow(): Date {
@@ -35,6 +47,134 @@ function getWeekInfo(date: Date): { weekNumber: number; year: number } {
   const startOfYear = new Date(date.getFullYear(), 0, 1);
   const dayOfYear = Math.floor((date.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000)) + 1;
   return { weekNumber: Math.ceil(dayOfYear / 7), year: date.getFullYear() };
+}
+
+function formatRupiahSimple(amount: number): string {
+  return 'Rp' + Math.floor(amount).toLocaleString('id-ID');
+}
+
+// ──────────── Matching Config Helper ────────────
+
+async function getMatchingRates(): Promise<Record<number, number>> {
+  const config = await db.matchingConfig.findFirst({ where: { isActive: true } });
+  if (!config) return { ...DEFAULT_MATCHING_RATES };
+  return {
+    1: config.level1,
+    2: config.level2,
+    3: config.level3,
+    4: config.level4,
+    5: config.level5,
+  };
+}
+
+// ──────────── Matching Bonus (Event-Driven) ────────────
+
+/**
+ * Credit matching bonus to upline when a downline earns profit.
+ * This is called immediately after crediting daily investment profit.
+ * Level 6+ = AUTO DISCONNECT (no matching bonus).
+ */
+async function creditMatchingOnProfit(
+  tx: Parameters<Parameters<typeof db.$transaction>[0]>[0],
+  earningUserId: string,
+  profitAmount: number,
+): Promise<{
+  totalMatchCredited: number;
+  details: Array<{ level: number; uplineId: string; rate: number; amount: number; disconnected: boolean }>;
+}> {
+  const result = {
+    totalMatchCredited: 0,
+    details: [] as Array<{ level: number; uplineId: string; rate: number; amount: number; disconnected: boolean }>,
+  };
+
+  if (profitAmount <= 0) return result;
+
+  // Find all upline members for this user
+  const uplineRefs = await tx.referral.findMany({
+    where: { referredId: earningUserId },
+    orderBy: { level: 'asc' },
+  });
+
+  if (uplineRefs.length === 0) return result;
+
+  // Get the earning user's info
+  const earningUser = await tx.user.findUnique({
+    where: { id: earningUserId },
+    select: { name: true, userId: true },
+  });
+  const earningUserName = earningUser?.name || earningUser?.userId || 'User';
+
+  // Get matching rates
+  const rates = await getMatchingRates();
+
+  // Process each upline level
+  for (const ref of uplineRefs) {
+    const level = ref.level;
+
+    // AUTO DISCONNECT: Level 6+ gets NO matching bonus
+    if (level > MAX_MATCHING_LEVEL) {
+      result.details.push({
+        level,
+        uplineId: ref.referrerId,
+        rate: 0,
+        amount: 0,
+        disconnected: true,
+      });
+      continue;
+    }
+
+    const rate = rates[level] || 0;
+    if (rate <= 0) continue;
+
+    const matchAmount = Math.floor(profitAmount * (rate / 100));
+    if (matchAmount <= 0) continue;
+
+    // Credit matching bonus to upline
+    await tx.user.update({
+      where: { id: ref.referrerId },
+      data: {
+        profitBalance: { increment: matchAmount },
+        totalProfit: { increment: matchAmount },
+      },
+    });
+
+    // Create MatchingBonus record
+    await tx.matchingBonus.create({
+      data: {
+        userId: ref.referrerId,
+        leftOmzet: 0,
+        rightOmzet: 0,
+        matchedOmzet: profitAmount,
+        level,
+        rate,
+        amount: matchAmount,
+        status: 'paid',
+      },
+    });
+
+    // Create BonusLog entry
+    await tx.bonusLog.create({
+      data: {
+        userId: ref.referrerId,
+        fromUserId: earningUserId,
+        type: 'matching',
+        level,
+        amount: matchAmount,
+        description: `Matching Profit Level ${level} (${rate}%) dari profit ${earningUserName} — ${formatRupiahSimple(profitAmount)} × ${rate}% = ${formatRupiahSimple(matchAmount)}`,
+      },
+    });
+
+    result.totalMatchCredited += matchAmount;
+    result.details.push({
+      level,
+      uplineId: ref.referrerId,
+      rate,
+      amount: matchAmount,
+      disconnected: false,
+    });
+  }
+
+  return result;
 }
 
 // ──────────── Salary Bonus Logic ────────────
@@ -125,21 +265,18 @@ async function processAllSalaryBonuses(): Promise<{
 
   for (const user of users) {
     try {
-      // Quick filter: check ref count first
       const refCount = await getDirectRefCount(user.id);
       if (refCount < config.minDirectRefs) {
         result.skipped++;
         continue;
       }
 
-      // Check if already received salary for 12+ weeks
       const weeksReceived = await db.salaryBonus.count({ where: { userId: user.id, status: 'paid' } });
       if (weeksReceived >= config.maxWeeks) {
         result.completed++;
         continue;
       }
 
-      // Check if already claimed this week
       const existing = await db.salaryBonus.findUnique({
         where: { userId_weekNumber_year: { userId: user.id, weekNumber, year } },
       });
@@ -148,7 +285,6 @@ async function processAllSalaryBonuses(): Promise<{
         continue;
       }
 
-      // Check active deposit refs
       const effectiveRefs = config.requireActiveDeposit
         ? await getActiveDepositRefCount(user.id)
         : refCount;
@@ -158,7 +294,6 @@ async function processAllSalaryBonuses(): Promise<{
         continue;
       }
 
-      // Calculate salary
       const groupOmzet = await calculateGroupOmzet(user.id);
       const salaryAmount = Math.floor(groupOmzet * (config.salaryRate / 100));
 
@@ -169,7 +304,6 @@ async function processAllSalaryBonuses(): Promise<{
 
       const currentWeekOfTotal = weeksReceived + 1;
 
-      // Credit in transaction
       await db.$transaction(async (tx) => {
         await tx.user.update({
           where: { id: user.id },
@@ -202,7 +336,7 @@ async function processAllSalaryBonuses(): Promise<{
             type: 'salary',
             level: 0,
             amount: salaryAmount,
-            description: `Gaji mingguan otomatis Minggu ${weekNumber}/${year} (${currentWeekOfTotal}/${config.maxWeeks}) - ${effectiveRefs} referral aktif, omzet Rp${Math.floor(groupOmzet).toLocaleString('id-ID')}, rate ${config.salaryRate}%`,
+            description: `Gaji mingguan otomatis Minggu ${weekNumber}/${year} (${currentWeekOfTotal}/${config.maxWeeks}) - ${effectiveRefs} referral aktif, omzet ${formatRupiahSimple(groupOmzet)}, rate ${config.salaryRate}%`,
           },
         });
       });
@@ -210,14 +344,14 @@ async function processAllSalaryBonuses(): Promise<{
       result.eligible++;
       result.totalAmount += salaryAmount;
       result.processed++;
-      console.log(`[Salary Cron] ✅ ${user.userId}: Rp${salaryAmount.toLocaleString('id-ID')} (Week ${currentWeekOfTotal}/${config.maxWeeks})`);
+      console.log(`[Salary Cron] ✅ ${user.userId}: ${formatRupiahSimple(salaryAmount)} (Week ${currentWeekOfTotal}/${config.maxWeeks})`);
     } catch (error: any) {
       result.errors++;
       console.error(`[Salary Cron] ❌ ${user.userId}: ${error.message}`);
     }
   }
 
-  console.log(`[Salary Cron] Done. Eligible: ${result.eligible}, Total: Rp${result.totalAmount.toLocaleString('id-ID')}, Skipped: ${result.skipped}, Completed: ${result.completed}, Errors: ${result.errors}`);
+  console.log(`[Salary Cron] Done. Eligible: ${result.eligible}, Total: ${formatRupiahSimple(result.totalAmount)}, Skipped: ${result.skipped}, Completed: ${result.completed}, Errors: ${result.errors}`);
   return result;
 }
 
@@ -226,9 +360,10 @@ async function processAllSalaryBonuses(): Promise<{
 async function processDailyInvestmentProfits(): Promise<{
   processed: number;
   totalProfit: number;
+  totalMatching: number;
   errors: number;
 }> {
-  const result = { processed: 0, totalProfit: 0, errors: 0 };
+  const result = { processed: 0, totalProfit: 0, totalMatching: 0, errors: 0 };
 
   const now = getWibNow();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -257,7 +392,6 @@ async function processDailyInvestmentProfits(): Promise<{
       if (inv.endDate) {
         const endDate = new Date(inv.endDate);
         if (now >= endDate) {
-          // Mark as completed
           await db.investment.update({
             where: { id: inv.id },
             data: { status: 'completed' },
@@ -270,6 +404,7 @@ async function processDailyInvestmentProfits(): Promise<{
       const dailyProfit = inv.dailyProfit;
 
       await db.$transaction(async (tx) => {
+        // 1. Credit daily profit to user
         await tx.user.update({
           where: { id: inv.userId },
           data: {
@@ -278,6 +413,7 @@ async function processDailyInvestmentProfits(): Promise<{
           },
         });
 
+        // 2. Update investment record
         await tx.investment.update({
           where: { id: inv.id },
           data: {
@@ -286,7 +422,7 @@ async function processDailyInvestmentProfits(): Promise<{
           },
         });
 
-        // Find the purchase for this investment (if any) to create profit log
+        // 3. Create profit log
         const purchase = await tx.purchase.findFirst({
           where: { userId: inv.userId, status: 'active' },
           orderBy: { createdAt: 'desc' },
@@ -302,6 +438,7 @@ async function processDailyInvestmentProfits(): Promise<{
           });
         }
 
+        // 4. Create bonus log for daily profit
         await tx.bonusLog.create({
           data: {
             userId: inv.userId,
@@ -309,9 +446,17 @@ async function processDailyInvestmentProfits(): Promise<{
             type: 'reward',
             level: 0,
             amount: dailyProfit,
-            description: `Profit harian investasi Rp${Math.floor(inv.amount).toLocaleString('id-ID')} — Rp${Math.floor(dailyProfit).toLocaleString('id-ID')}`,
+            description: `Profit harian investasi ${formatRupiahSimple(inv.amount)} — ${formatRupiahSimple(dailyProfit)}`,
           },
         });
+
+        // 5. ★ EVENT-DRIVEN MATCHING BONUS ★
+        // Credit matching bonus to all upline members immediately
+        const matchResult = await creditMatchingOnProfit(tx, inv.userId, dailyProfit);
+
+        if (matchResult.totalMatchCredited > 0) {
+          result.totalMatching += matchResult.totalMatchCredited;
+        }
       });
 
       result.processed++;
@@ -322,119 +467,7 @@ async function processDailyInvestmentProfits(): Promise<{
     }
   }
 
-  console.log(`[Profit Cron] Done. Processed: ${result.processed}, Total Profit: Rp${result.totalProfit.toLocaleString('id-ID')}, Errors: ${result.errors}`);
-  return result;
-}
-
-// ──────────── Matching Bonus Processing ────────────
-
-async function processMatchingBonuses(): Promise<{
-  processed: number;
-  totalAmount: number;
-  errors: number;
-}> {
-  const result = { processed: 0, totalAmount: 0, errors: 0 };
-
-  const matchingConfig = await db.matchingConfig.findFirst({ where: { isActive: true } });
-  if (!matchingConfig) {
-    console.log('[Matching Cron] No active matching config. Skipping.');
-    return result;
-  }
-
-  // Get all users with at least one downline
-  const usersWithReferrals = await db.referral.findMany({
-    where: { level: 1 },
-    select: { referrerId: true },
-    distinct: ['referrerId'],
-  });
-
-  console.log(`[Matching Cron] Checking ${usersWithReferrals.length} users for matching bonus...`);
-
-  const rates = [
-    matchingConfig.level1,
-    matchingConfig.level2,
-    matchingConfig.level3,
-    matchingConfig.level4,
-    matchingConfig.level5,
-  ];
-
-  for (const { referrerId } of usersWithReferrals) {
-    try {
-      let totalBonus = 0;
-
-      for (let level = 1; level <= 5; level++) {
-        const rate = rates[level - 1];
-        if (!rate || rate <= 0) continue;
-
-        // Get downline at this level
-        const downlineAtLevel = await db.referral.findMany({
-          where: { referrerId, level },
-          select: { referredId: true },
-        });
-
-        if (downlineAtLevel.length === 0) continue;
-
-        const downlineIds = downlineAtLevel.map(d => d.referredId);
-
-        // Sum their total profit
-        const downlineProfit = await db.investment.aggregate({
-          where: { userId: { in: downlineIds }, status: 'active' },
-          _sum: { dailyProfit: true },
-        });
-
-        const omzet = downlineProfit._sum.dailyProfit || 0;
-        const bonus = Math.floor(omzet * (rate / 100));
-
-        if (bonus > 0) {
-          totalBonus += bonus;
-
-          await db.$transaction(async (tx) => {
-            await tx.user.update({
-              where: { id: referrerId },
-              data: {
-                profitBalance: { increment: bonus },
-                totalProfit: { increment: bonus },
-              },
-            });
-
-            await tx.matchingBonus.create({
-              data: {
-                userId: referrerId,
-                leftOmzet: omzet,
-                rightOmzet: 0,
-                matchedOmzet: omzet,
-                level,
-                rate,
-                amount: bonus,
-                status: 'paid',
-              },
-            });
-
-            await tx.bonusLog.create({
-              data: {
-                userId: referrerId,
-                fromUserId: referrerId,
-                type: 'matching',
-                level,
-                amount: bonus,
-                description: `Matching bonus Level ${level} (${rate}%) — Rp${bonus.toLocaleString('id-ID')}`,
-              },
-            });
-          });
-        }
-      }
-
-      if (totalBonus > 0) {
-        result.processed++;
-        result.totalAmount += totalBonus;
-      }
-    } catch (error: any) {
-      result.errors++;
-      console.error(`[Matching Cron] ❌ User ${referrerId}: ${error.message}`);
-    }
-  }
-
-  console.log(`[Matching Cron] Done. Processed: ${result.processed}, Total: Rp${result.totalAmount.toLocaleString('id-ID')}, Errors: ${result.errors}`);
+  console.log(`[Profit Cron] Done. Processed: ${result.processed}, Total Profit: ${formatRupiahSimple(result.totalProfit)}, Total Matching: ${formatRupiahSimple(result.totalMatching)}, Errors: ${result.errors}`);
   return result;
 }
 
@@ -442,7 +475,6 @@ async function processMatchingBonuses(): Promise<{
 
 let lastSalaryRunDate = '';
 let lastProfitRunDate = '';
-let lastMatchingRunDate = '';
 
 function checkAndRunCrons() {
   const wibNow = getWibNow();
@@ -451,10 +483,10 @@ function checkAndRunCrons() {
   const minute = wibNow.getMinutes();
   const dateStr = `${wibNow.getFullYear()}-${wibNow.getMonth()}-${wibNow.getDate()}`;
 
-  // Daily profit: Every day at 00:00 WIB
+  // Daily profit + matching bonus: Every day at 00:00 WIB
   if (hour === 0 && minute === 0 && lastProfitRunDate !== dateStr) {
     lastProfitRunDate = dateStr;
-    console.log(`\n[CRON] 🌅 Running daily investment profit distribution...`);
+    console.log(`\n[CRON] 🌅 Running daily investment profit + matching bonus distribution...`);
     processDailyInvestmentProfits().catch(console.error);
   }
 
@@ -463,13 +495,6 @@ function checkAndRunCrons() {
     lastSalaryRunDate = dateStr;
     console.log(`\n[CRON] 💰 Running weekly salary bonus distribution...`);
     processAllSalaryBonuses().catch(console.error);
-  }
-
-  // Daily matching bonus: Every day at 00:05 WIB
-  if (hour === 0 && minute === 5 && lastMatchingRunDate !== dateStr) {
-    lastMatchingRunDate = dateStr;
-    console.log(`\n[CRON] 🔄 Running daily matching bonus distribution...`);
-    processMatchingBonuses().catch(console.error);
   }
 }
 
@@ -497,7 +522,7 @@ const server = Bun.serve({
         wibTime: getWibNow().toISOString(),
         lastSalaryRun: lastSalaryRunDate || 'never',
         lastProfitRun: lastProfitRunDate || 'never',
-        lastMatchingRun: lastMatchingRunDate || 'never',
+        matchingMode: 'event-driven (credited with daily profit)',
       }, { headers: corsHeaders });
     }
 
@@ -508,18 +533,25 @@ const server = Bun.serve({
       return Response.json({ success: true, data: result }, { headers: corsHeaders });
     }
 
-    // Manual trigger: Daily profit
+    // Manual trigger: Daily profit + matching
     if (url.pathname === '/api/trigger/profit' && req.method === 'POST') {
-      console.log('\n[CRON] 📌 Manual trigger: Daily profit');
+      console.log('\n[CRON] 📌 Manual trigger: Daily profit + matching');
       const result = await processDailyInvestmentProfits();
       return Response.json({ success: true, data: result }, { headers: corsHeaders });
     }
 
-    // Manual trigger: Matching bonus
+    // Manual trigger: Matching bonus only (standalone)
     if (url.pathname === '/api/trigger/matching' && req.method === 'POST') {
-      console.log('\n[CRON] 📌 Manual trigger: Matching bonus');
-      const result = await processMatchingBonuses();
-      return Response.json({ success: true, data: result }, { headers: corsHeaders });
+      console.log('\n[CRON] 📌 Manual trigger: Matching bonus (runs full profit cycle to trigger matching)');
+      const result = await processDailyInvestmentProfits();
+      return Response.json({
+        success: true,
+        data: {
+          matchingCredited: result.totalMatching,
+          profitProcessed: result.processed,
+          errors: result.errors,
+        },
+      }, { headers: corsHeaders });
     }
 
     // Status endpoint
@@ -529,7 +561,7 @@ const server = Bun.serve({
         dayOfWeek: getWibNow().getDay(),
         lastSalaryRun: lastSalaryRunDate || 'never',
         lastProfitRun: lastProfitRunDate || 'never',
-        lastMatchingRun: lastMatchingRunDate || 'never',
+        matchingMode: 'event-driven',
       }, { headers: corsHeaders });
     }
 
@@ -542,9 +574,10 @@ const server = Bun.serve({
 console.log(`[Cron Service] 🚀 Running on port ${PORT}`);
 console.log(`[Cron Service] WIB Time: ${getWibNow().toISOString()}`);
 console.log(`[Cron Service] Schedules:`);
-console.log(`  - Daily Profit: 00:00 WIB every day`);
+console.log(`  - Daily Profit + Matching: 00:00 WIB every day`);
 console.log(`  - Weekly Salary: 00:00 WIB every Monday`);
-console.log(`  - Matching Bonus: 00:05 WIB every day`);
+console.log(`  - Matching: Event-driven (credited automatically with daily profit)`);
+console.log(`  - Level 6+ matching: AUTO DISCONNECT (no bonus)`);
 
 // Check every 30 seconds for cron triggers
 setInterval(checkAndRunCrons, 30000);

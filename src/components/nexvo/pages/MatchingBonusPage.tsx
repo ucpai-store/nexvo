@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   GitCompare, TrendingUp, Users,
-  AlertTriangle, RefreshCw, Award, Layers, DollarSign
+  AlertTriangle, RefreshCw, Award, Layers, DollarSign,
+  ShieldOff, Info, Zap
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
@@ -19,6 +20,7 @@ interface LevelInfo {
   profitOmzet: number;
   memberCount: number;
   amount: number;
+  isDisconnected?: boolean;
 }
 
 interface MatchingInfo {
@@ -26,8 +28,9 @@ interface MatchingInfo {
   totalDownlineMembers: number;
   potentialBonus: number;
   totalMatchingEarned: number;
+  maxMatchingLevel: number;
   levels: LevelInfo[];
-  levelMembers: Array<{ level: number; count: number }>;
+  levelMembers: Array<{ level: number; count: number; isDisconnected: boolean }>;
 }
 
 interface MatchingConfig {
@@ -158,6 +161,7 @@ export default function MatchingBonusPage() {
 
   const info = data?.matchingInfo;
   const hasPotential = (info?.potentialBonus ?? 0) > 0;
+  const maxLevel = info?.maxMatchingLevel ?? 5;
 
   const levelColors = [
     'text-[#D4AF37]',
@@ -178,8 +182,11 @@ export default function MatchingBonusPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-foreground text-xl font-bold">{t('matching.title')}</h1>
-        <p className="text-muted-foreground text-sm">{t('matching.subtitle')}</p>
+        <h1 className="text-foreground text-xl font-bold flex items-center gap-2">
+          <GitCompare className="w-6 h-6 text-[#D4AF37]" />
+          Bonus Matching Profit
+        </h1>
+        <p className="text-muted-foreground text-sm">Dapatkan bonus dari profit downline Anda hingga 5 level</p>
       </div>
 
       {/* Matching Profit Overview */}
@@ -197,8 +204,8 @@ export default function MatchingBonusPage() {
               <DollarSign className="w-6 h-6 text-[#070B14]" />
             </div>
             <div>
-              <h2 className="text-foreground font-semibold">{t('matching.profitOverview')}</h2>
-              <p className="text-muted-foreground text-xs">{t('matching.profitOverviewDesc')}</p>
+              <h2 className="text-foreground font-semibold">Profit Matching Overview</h2>
+              <p className="text-muted-foreground text-xs">Bonus otomatis dikreditkan saat downline mendapat profit</p>
             </div>
           </div>
 
@@ -209,7 +216,7 @@ export default function MatchingBonusPage() {
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className="w-4 h-4 text-[#D4AF37]" />
                 <span className="text-sm font-medium text-[#D4AF37]">
-                  {t('matching.downlineProfit')}
+                  Profit Downline
                 </span>
               </div>
               <p className="text-foreground text-lg font-bold">{formatRupiah(info?.totalDownlineProfit ?? 0)}</p>
@@ -220,20 +227,31 @@ export default function MatchingBonusPage() {
               <div className="flex items-center gap-2 mb-2">
                 <Users className="w-4 h-4 text-foreground/50" />
                 <span className="text-sm font-medium text-foreground/70">
-                  {t('matching.downlineMembers')}
+                  Total Downline
                 </span>
               </div>
-              <p className="text-foreground text-lg font-bold">{info?.totalDownlineMembers ?? 0} <span className="text-sm text-muted-foreground font-normal">{t('matching.members')}</span></p>
+              <p className="text-foreground text-lg font-bold">{info?.totalDownlineMembers ?? 0} <span className="text-sm text-muted-foreground font-normal">member</span></p>
             </div>
           </div>
 
           {/* Potential Bonus */}
           <div className="mt-4 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-between">
-            <span className="text-muted-foreground text-sm">{t('matching.potentialBonus')}</span>
+            <span className="text-muted-foreground text-sm">Potensi Bonus Matching</span>
             <span className="text-emerald-400 text-lg font-bold">{formatRupiah(info?.potentialBonus ?? 0)}</span>
           </div>
 
-          {/* Claim Button */}
+          {/* Auto-credit notice */}
+          <div className="mt-3 p-3 rounded-xl bg-blue-500/5 border border-blue-500/10">
+            <div className="flex items-start gap-2">
+              <Zap className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-blue-400 text-xs font-semibold">Otomatis Dikreditkan</p>
+                <p className="text-muted-foreground text-[11px]">Matching bonus otomatis masuk saat downline Anda mendapat profit harian. Tidak perlu klaim manual.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Claim Button (for any unmatched profit) */}
           <div className="mt-4">
             {hasPotential ? (
               <Button
@@ -242,22 +260,22 @@ export default function MatchingBonusPage() {
                 className="w-full bg-gold-gradient text-[#070B14] font-bold rounded-xl hover:opacity-90 glow-gold h-12 text-sm"
               >
                 {claiming ? (
-                  <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />{t('matching.claiming')}</>
+                  <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Memproses...</>
                 ) : (
-                  <><DollarSign className="w-4 h-4 mr-2" />{t('matching.claimMatching')}</>
+                  <><DollarSign className="w-4 h-4 mr-2" />Klaim Matching Profit</>
                 )}
               </Button>
             ) : (
               <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
                 <AlertTriangle className="w-5 h-5 text-yellow-400" />
-                <span className="text-yellow-400 text-sm font-medium">{t('matching.noBonus')}</span>
+                <span className="text-yellow-400 text-sm font-medium">Belum ada matching profit baru</span>
               </div>
             )}
           </div>
         </div>
       </motion.div>
 
-      {/* Level Rates */}
+      {/* Level Rates with Level 6 Disconnect */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -266,38 +284,63 @@ export default function MatchingBonusPage() {
       >
         <h3 className="text-foreground font-semibold text-sm mb-4 flex items-center gap-2">
           <Layers className="w-4 h-4 text-[#D4AF37]" />
-          {t('matching.levelRates')}
+          Level Matching Profit
         </h3>
 
         <div className="space-y-3">
-          {info?.levels?.map((lvl, i) => (
-            <div key={lvl.level} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02]">
-              <div className={`w-9 h-9 rounded-xl ${levelBgs[i]} flex items-center justify-center shrink-0`}>
-                <Award className={`w-4 h-4 ${levelColors[i]}`} />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="text-foreground text-sm font-medium">
-                    {t('matching.level')} {lvl.level}
-                  </p>
-                  <Badge className={`${levelBgs[i]} ${levelColors[i]} border-0 text-xs font-bold`}>
-                    {lvl.rate}%
-                  </Badge>
-                  <span className="text-muted-foreground text-[10px]">
-                    {lvl.memberCount} {t('matching.members')}
-                  </span>
+          {info?.levels?.map((lvl, i) => {
+            // Level 6+ disconnect indicator
+            if (lvl.isDisconnected) {
+              return (
+                <div key={lvl.level} className="flex items-center gap-3 p-3 rounded-xl bg-red-500/5 border border-red-500/10">
+                  <div className="w-9 h-9 rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
+                    <ShieldOff className="w-4 h-4 text-red-400" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-foreground text-sm font-medium">Level {lvl.level}</p>
+                      <Badge className="bg-red-500/10 text-red-400 border-red-500/20 border text-xs font-bold">
+                        TERPUTUS
+                      </Badge>
+                    </div>
+                    <p className="text-red-400/70 text-xs">Level 6+ otomatis terputus — tidak ada matching bonus</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-red-400 text-sm font-bold">0%</p>
+                  </div>
                 </div>
-                <p className="text-muted-foreground text-xs">
-                  {t('matching.profitDownline')}: {formatRupiah(lvl.profitOmzet)} × {lvl.rate}% = <span className={levelColors[i]}>{formatRupiah(lvl.amount)}</span>
-                </p>
+              );
+            }
+
+            return (
+              <div key={lvl.level} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02]">
+                <div className={`w-9 h-9 rounded-xl ${levelBgs[i]} flex items-center justify-center shrink-0`}>
+                  <Award className={`w-4 h-4 ${levelColors[i]}`} />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-foreground text-sm font-medium">
+                      Level {lvl.level}
+                    </p>
+                    <Badge className={`${levelBgs[i]} ${levelColors[i]} border-0 text-xs font-bold`}>
+                      {lvl.rate}%
+                    </Badge>
+                    <span className="text-muted-foreground text-[10px]">
+                      {lvl.memberCount} member
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground text-xs">
+                    Profit Downline: {formatRupiah(lvl.profitOmzet)} × {lvl.rate}% = <span className={levelColors[i]}>{formatRupiah(lvl.amount)}</span>
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className={`text-sm font-bold ${lvl.amount > 0 ? 'text-emerald-400' : 'text-muted-foreground'}`}>
+                    {formatRupiah(lvl.amount)}
+                  </p>
+                </div>
               </div>
-              <div className="text-right shrink-0">
-                <p className={`text-sm font-bold ${lvl.amount > 0 ? 'text-emerald-400' : 'text-muted-foreground'}`}>
-                  {formatRupiah(lvl.amount)}
-                </p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </motion.div>
 
@@ -314,7 +357,7 @@ export default function MatchingBonusPage() {
           </div>
           <div>
             <p className="text-2xl font-bold text-emerald-400">{formatRupiah(data?.totals?.totalAmount ?? info?.totalMatchingEarned ?? 0)}</p>
-            <p className="text-muted-foreground text-xs">{t('matching.totalEarned')}</p>
+            <p className="text-muted-foreground text-xs">Total Matching Diterima</p>
           </div>
         </motion.div>
 
@@ -329,7 +372,7 @@ export default function MatchingBonusPage() {
           </div>
           <div>
             <p className="text-2xl font-bold text-foreground">{formatRupiah(data?.totals?.totalProfitOmzet ?? 0)}</p>
-            <p className="text-muted-foreground text-xs">{t('matching.totalProfitMatched')}</p>
+            <p className="text-muted-foreground text-xs">Total Profit Downline</p>
           </div>
         </motion.div>
       </div>
@@ -343,27 +386,27 @@ export default function MatchingBonusPage() {
       >
         <h3 className="text-foreground font-semibold text-sm mb-4 flex items-center gap-2">
           <GitCompare className="w-4 h-4 text-[#D4AF37]" />
-          {t('matching.matchingHistory')}
+          Riwayat Matching Profit
         </h3>
 
         {data?.history && data.history.length > 0 ? (
           <div className="space-y-3 max-h-96 overflow-y-auto">
             {data.history.map((entry) => (
               <div key={entry.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center shrink-0">
-                  <Award className="w-5 h-5 text-[#D4AF37]" />
+                <div className={`w-10 h-10 rounded-xl ${levelBgs[entry.level - 1] || 'bg-[#D4AF37]/10'} flex items-center justify-center shrink-0`}>
+                  <Award className={`w-5 h-5 ${levelColors[entry.level - 1] || 'text-[#D4AF37]'}`} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-foreground text-sm font-medium">
-                      {t('matching.level')} {entry.level}
+                      Level {entry.level}
                     </p>
                     <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 border text-[10px] px-1.5 py-0">
                       {entry.rate}%
                     </Badge>
                   </div>
                   <p className="text-muted-foreground text-xs">
-                    {t('matching.profitDownline')}: {formatRupiah(entry.profitOmzet)} × {entry.rate}%
+                    Profit: {formatRupiah(entry.profitOmzet)} × {entry.rate}%
                   </p>
                 </div>
                 <div className="text-right shrink-0">
@@ -378,9 +421,44 @@ export default function MatchingBonusPage() {
         ) : (
           <div className="text-center py-8">
             <GitCompare className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">{t('matching.noHistory')}</p>
+            <p className="text-muted-foreground text-sm">Belum ada riwayat matching profit</p>
           </div>
         )}
+      </motion.div>
+
+      {/* Info Box - How Matching Works */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="glass rounded-2xl p-5 sm:p-6"
+      >
+        <h3 className="text-foreground font-semibold text-sm mb-3 flex items-center gap-2">
+          <Info className="w-4 h-4 text-[#D4AF37]" />
+          Cara Kerja Matching Profit
+        </h3>
+        <div className="space-y-2 text-muted-foreground text-xs">
+          <div className="flex items-start gap-2">
+            <span className="text-[#D4AF37] font-bold">1.</span>
+            <span>Ketika downline Anda mendapat <strong className="text-foreground">profit harian</strong>, Anda otomatis mendapat matching bonus</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="text-[#D4AF37] font-bold">2.</span>
+            <span>Persentase matching berdasarkan level: <strong className="text-foreground">L1: 5%, L2: 4%, L3: 3%, L4: 2%, L5: 1%</strong></span>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="text-[#D4AF37] font-bold">3.</span>
+            <span>Bonus matching <strong className="text-foreground">otomatis dikreditkan</strong> setiap kali profit harian didistribusikan (00:00 WIB)</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="text-[#D4AF37] font-bold">4.</span>
+            <span>Level 6 ke atas <strong className="text-red-400">otomatis terputus</strong> — tidak ada matching bonus</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="text-[#D4AF37] font-bold">5.</span>
+            <span>Sistem ini <strong className="text-foreground">bukan binary</strong> — tidak ada kaki kiri/kanan, matching berdasarkan total profit downline</span>
+          </div>
+        </div>
       </motion.div>
     </div>
   );

@@ -1,11 +1,25 @@
 import { db } from '@/lib/db';
 
 /**
- * Default matching profit rates per level (percentages)
- * Level 1: 5%, Level 2: 4%, Level 3: 3%, Level 4: 2%, Level 5: 1%
+ * NEXVO Matching Profit Bonus System
  *
- * Matching Profit: You earn a percentage of the TOTAL PROFIT earned by your
- * downline members at each level. No binary legs, no weaker leg principle.
+ * Rules:
+ * - When a user earns profit (daily investment profit), their upline receives a matching bonus
+ * - Level 1 (direct sponsor): 5% of the profit earned
+ * - Level 2: 4%
+ * - Level 3: 3%
+ * - Level 4: 2%
+ * - Level 5: 1%
+ * - Level 6+: AUTO DISCONNECT — no matching bonus beyond level 5
+ * - This is NOT binary — no left/right leg, no weaker leg principle
+ * - Matching bonus is credited immediately when profit is earned (event-driven)
+ *
+ * The matching bonus is based on the PROFIT AMOUNT earned by downline,
+ * NOT on investment amount or cumulative totals.
+ */
+
+/**
+ * Default matching profit rates per level (percentages)
  */
 const DEFAULT_MATCHING_RATES: Record<number, number> = {
   1: 5,
@@ -14,6 +28,8 @@ const DEFAULT_MATCHING_RATES: Record<number, number> = {
   4: 2,
   5: 1,
 };
+
+const MAX_MATCHING_LEVEL = 5; // Level 6+ = auto disconnect
 
 /**
  * Get the active MatchingConfig, or return defaults if none exists
@@ -31,6 +47,7 @@ export async function getMatchingConfig() {
       level3: DEFAULT_MATCHING_RATES[3],
       level4: DEFAULT_MATCHING_RATES[4],
       level5: DEFAULT_MATCHING_RATES[5],
+      isActive: true,
     };
   }
 
@@ -40,28 +57,167 @@ export async function getMatchingConfig() {
     level3: config.level3,
     level4: config.level4,
     level5: config.level5,
+    isActive: config.isActive,
   };
 }
 
 /**
- * Get total profit earned by a user from all sources:
- * - Investment totalProfitEarned
- * - Purchase profitEarned
+ * Get matching rate for a specific level from config
  */
-async function getUserTotalProfit(userId: string): Promise<number> {
-  // Total profit from investments (both active and completed)
-  const investResult = await db.investment.aggregate({
-    where: { userId, status: { in: ['active', 'completed'] } },
-    _sum: { totalProfitEarned: true },
+async function getMatchingRate(level: number): Promise<number> {
+  if (level > MAX_MATCHING_LEVEL || level < 1) return 0; // Auto disconnect at level 6+
+
+  const config = await getMatchingConfig();
+  const rates: Record<number, number> = {
+    1: config.level1,
+    2: config.level2,
+    3: config.level3,
+    4: config.level4,
+    5: config.level5,
+  };
+
+  return rates[level] || 0;
+}
+
+/**
+ * Credit matching profit bonus to upline when a user earns profit.
+ * This should be called INSIDE a Prisma transaction when profit is credited.
+ *
+ * Finds all upline members (via Referral table where referredId = userId),
+ * credits matching bonus to each upline based on their level:
+ * - Level 1 (direct sponsor): 5%
+ * - Level 2: 4%
+ * - Level 3: 3%
+ * - Level 4: 2%
+ * - Level 5: 1%
+ * - Level 6+: AUTO DISCONNECT (no bonus)
+ *
+ * @param tx - Prisma transaction client
+ * @param userId - The user who earned the profit (internal DB id)
+ * @param profitAmount - The profit amount earned
+ * @param profitSource - Description of the profit source (e.g., "daily investment profit")
+ */
+export async function creditMatchingBonusOnProfit(
+  tx: Parameters<Parameters<typeof db.$transaction>[0]>[0],
+  userId: string,
+  profitAmount: number,
+  profitSource: string = 'profit',
+): Promise<{
+  totalMatchCredited: number;
+  uplineDetails: Array<{
+    level: number;
+    uplineId: string;
+    rate: number;
+    amount: number;
+    disconnected: boolean;
+  }>;
+}> {
+  const result = {
+    totalMatchCredited: 0,
+    uplineDetails: [] as Array<{
+      level: number;
+      uplineId: string;
+      rate: number;
+      amount: number;
+      disconnected: boolean;
+    }>,
+  };
+
+  if (profitAmount <= 0) return result;
+
+  // Find all upline members for this user (sorted by level ascending)
+  const uplineRefs = await tx.referral.findMany({
+    where: { referredId: userId },
+    orderBy: { level: 'asc' },
   });
 
-  // Total profit from product purchases (both active and completed)
-  const purchaseResult = await db.purchase.aggregate({
-    where: { userId, status: { in: ['active', 'completed'] } },
-    _sum: { profitEarned: true },
-  });
+  if (uplineRefs.length === 0) return result;
 
-  return (investResult._sum.totalProfitEarned || 0) + (purchaseResult._sum.profitEarned || 0);
+  // Get the earning user's info for the log description
+  const earningUser = await tx.user.findUnique({
+    where: { id: userId },
+    select: { name: true, userId: true },
+  });
+  const earningUserName = earningUser?.name || earningUser?.userId || 'User';
+
+  // Process each upline level
+  for (const ref of uplineRefs) {
+    const level = ref.level;
+
+    // AUTO DISCONNECT: Level 6+ gets no matching bonus
+    if (level > MAX_MATCHING_LEVEL) {
+      result.uplineDetails.push({
+        level,
+        uplineId: ref.referrerId,
+        rate: 0,
+        amount: 0,
+        disconnected: true,
+      });
+      continue;
+    }
+
+    const rate = await getMatchingRate(level);
+    if (rate <= 0) {
+      result.uplineDetails.push({
+        level,
+        uplineId: ref.referrerId,
+        rate: 0,
+        amount: 0,
+        disconnected: level > MAX_MATCHING_LEVEL,
+      });
+      continue;
+    }
+
+    const matchAmount = Math.floor(profitAmount * (rate / 100));
+
+    if (matchAmount <= 0) continue;
+
+    // Credit matching bonus to upline's profitBalance
+    await tx.user.update({
+      where: { id: ref.referrerId },
+      data: {
+        profitBalance: { increment: matchAmount },
+        totalProfit: { increment: matchAmount },
+      },
+    });
+
+    // Create MatchingBonus record
+    await tx.matchingBonus.create({
+      data: {
+        userId: ref.referrerId,
+        leftOmzet: 0,
+        rightOmzet: 0,
+        matchedOmzet: profitAmount,
+        level,
+        rate,
+        amount: matchAmount,
+        status: 'paid',
+      },
+    });
+
+    // Create BonusLog entry
+    await tx.bonusLog.create({
+      data: {
+        userId: ref.referrerId,
+        fromUserId: userId,
+        type: 'matching',
+        level,
+        amount: matchAmount,
+        description: `Matching Profit Level ${level} (${rate}%) dari profit ${earningUserName} — ${formatRupiahSimple(profitAmount)} × ${rate}% = ${formatRupiahSimple(matchAmount)}`,
+      },
+    });
+
+    result.totalMatchCredited += matchAmount;
+    result.uplineDetails.push({
+      level,
+      uplineId: ref.referrerId,
+      rate,
+      amount: matchAmount,
+      disconnected: false,
+    });
+  }
+
+  return result;
 }
 
 /**
@@ -78,7 +234,6 @@ async function getDirectReferrals(userId: string): Promise<string[]> {
 /**
  * Get downline user IDs at a specific level (1-indexed).
  * Level 1 = direct referrals, Level 2 = referrals of referrals, etc.
- * Returns { levelN: [userId1, userId2, ...], ... } for each level up to maxLevel.
  */
 async function getDownlineByLevel(userId: string, maxLevel: number = 5): Promise<Map<number, string[]>> {
   const levelMap = new Map<number, string[]>();
@@ -108,42 +263,142 @@ async function getDownlineByLevel(userId: string, maxLevel: number = 5): Promise
 }
 
 /**
- * Count total downline members per level
+ * Get user's matching profit overview info (for display/preview purposes)
+ * This shows the POTENTIAL matching bonus based on current downline profit.
+ * The actual matching bonus is event-driven (credited when profit is earned).
  */
-async function getDownlineCountByLevel(userId: string, maxLevel: number = 5): Promise<Map<number, number>> {
-  const levelMap = await getDownlineByLevel(userId, maxLevel);
-  const countMap = new Map<number, number>();
-  for (const [level, ids] of levelMap) {
-    countMap.set(level, ids.length);
+export async function getUserMatchingInfo(userId: string): Promise<{
+  totalDownlineProfit: number;
+  totalDownlineMembers: number;
+  potentialBonus: number;
+  levels: Array<{
+    level: number;
+    rate: number;
+    profitOmzet: number;
+    memberCount: number;
+    amount: number;
+    isDisconnected: boolean;
+  }>;
+  levelMembers: Array<{
+    level: number;
+    count: number;
+    isDisconnected: boolean;
+  }>;
+  totalMatchingEarned: number;
+  maxMatchingLevel: number;
+}> {
+  const config = await getMatchingConfig();
+  const rates: Record<number, number> = {
+    1: config.level1,
+    2: config.level2,
+    3: config.level3,
+    4: config.level4,
+    5: config.level5,
+  };
+
+  const downlineByLevel = await getDownlineByLevel(userId, MAX_MATCHING_LEVEL);
+
+  // Get total profit from investments for downline at each level
+  const levelResults: Array<{
+    level: number;
+    rate: number;
+    profitOmzet: number;
+    memberCount: number;
+    amount: number;
+    isDisconnected: boolean;
+  }> = [];
+
+  let totalBonus = 0;
+  let totalDownlineProfit = 0;
+  let totalDownlineMembers = 0;
+  const levelMembers: Array<{ level: number; count: number; isDisconnected: boolean }> = [];
+
+  for (let level = 1; level <= MAX_MATCHING_LEVEL + 1; level++) {
+    const isDisconnected = level > MAX_MATCHING_LEVEL;
+
+    if (isDisconnected) {
+      // Show level 6 as disconnected indicator
+      levelResults.push({
+        level,
+        rate: 0,
+        profitOmzet: 0,
+        memberCount: 0,
+        amount: 0,
+        isDisconnected: true,
+      });
+      levelMembers.push({ level, count: 0, isDisconnected: true });
+      continue;
+    }
+
+    const rate = rates[level] || 0;
+    const memberIds = downlineByLevel.get(level) || [];
+    let profitOmzet = 0;
+
+    // Sum total profit earned by all members at this level
+    for (const memberId of memberIds) {
+      const investResult = await db.investment.aggregate({
+        where: { userId: memberId, status: { in: ['active', 'completed'] } },
+        _sum: { totalProfitEarned: true },
+      });
+      const purchaseResult = await db.purchase.aggregate({
+        where: { userId: memberId, status: { in: ['active', 'completed'] } },
+        _sum: { profitEarned: true },
+      });
+      profitOmzet += (investResult._sum.totalProfitEarned || 0) + (purchaseResult._sum.profitEarned || 0);
+    }
+
+    const amount = rate > 0 ? Math.floor(profitOmzet * (rate / 100)) : 0;
+
+    levelResults.push({
+      level,
+      rate,
+      profitOmzet,
+      memberCount: memberIds.length,
+      amount,
+      isDisconnected: false,
+    });
+
+    levelMembers.push({ level, count: memberIds.length, isDisconnected: false });
+
+    totalBonus += amount;
+    totalDownlineProfit += profitOmzet;
+    totalDownlineMembers += memberIds.length;
   }
-  return countMap;
+
+  // Get total matching bonus already earned
+  const matchingTotal = await db.bonusLog.aggregate({
+    where: { userId, type: 'matching' },
+    _sum: { amount: true },
+  });
+
+  return {
+    totalDownlineProfit,
+    totalDownlineMembers,
+    potentialBonus: totalBonus,
+    levels: levelResults,
+    levelMembers,
+    totalMatchingEarned: matchingTotal._sum.amount || 0,
+    maxMatchingLevel: MAX_MATCHING_LEVEL,
+  };
 }
 
 /**
- * Calculate matching profit bonus for a user.
+ * Calculate matching profit bonus for a user (for manual claim / admin trigger)
+ * This is used for one-time manual claims or admin-triggered processing.
+ * For automatic processing, use creditMatchingBonusOnProfit instead.
  *
- * Matching Profit: For each level 1-5 of the user's downline:
- *   - Get all members at that level
- *   - Sum up their total profit earned (from investments + purchases)
- *   - Bonus = totalProfit × rate%
- *
- * No binary legs, no weaker leg principle. Just straightforward profit matching.
- *
- * @param userId - Internal DB user ID
- * @returns Object with calculation details per level
+ * IMPORTANT: The matching bonus is based on NEW profit earned since the last
+ * matching bonus was credited (to avoid double-counting).
  */
 export async function calculateMatchingBonus(userId: string): Promise<{
   totalBonus: number;
   levels: Array<{
     level: number;
     rate: number;
-    profitOmzet: number;  // Total profit from downline at this level
-    memberCount: number;  // Number of members at this level
-    amount: number;       // Bonus amount = profitOmzet × rate%
-    // Legacy fields for DB compatibility (set to 0)
-    leftOmzet: number;
-    rightOmzet: number;
-    matchedOmzet: number;
+    profitOmzet: number;
+    memberCount: number;
+    amount: number;
+    isDisconnected: boolean;
   }>;
 }> {
   const config = await getMatchingConfig();
@@ -155,7 +410,7 @@ export async function calculateMatchingBonus(userId: string): Promise<{
     5: config.level5,
   };
 
-  const downlineByLevel = await getDownlineByLevel(userId, 5);
+  const downlineByLevel = await getDownlineByLevel(userId, MAX_MATCHING_LEVEL);
 
   const levelResults: Array<{
     level: number;
@@ -163,14 +418,12 @@ export async function calculateMatchingBonus(userId: string): Promise<{
     profitOmzet: number;
     memberCount: number;
     amount: number;
-    leftOmzet: number;
-    rightOmzet: number;
-    matchedOmzet: number;
+    isDisconnected: boolean;
   }> = [];
 
   let totalBonus = 0;
 
-  for (let level = 1; level <= 5; level++) {
+  for (let level = 1; level <= MAX_MATCHING_LEVEL; level++) {
     const rate = rates[level];
     if (!rate || rate <= 0) continue;
 
@@ -179,33 +432,55 @@ export async function calculateMatchingBonus(userId: string): Promise<{
 
     // Sum total profit earned by all members at this level
     for (const memberId of memberIds) {
-      profitOmzet += await getUserTotalProfit(memberId);
+      const investResult = await db.investment.aggregate({
+        where: { userId: memberId, status: { in: ['active', 'completed'] } },
+        _sum: { totalProfitEarned: true },
+      });
+      const purchaseResult = await db.purchase.aggregate({
+        where: { userId: memberId, status: { in: ['active', 'completed'] } },
+        _sum: { profitEarned: true },
+      });
+      profitOmzet += (investResult._sum.totalProfitEarned || 0) + (purchaseResult._sum.profitEarned || 0);
     }
 
-    const amount = Math.floor(profitOmzet * (rate / 100));
+    // Subtract profit that was already matched (from previous matching bonuses)
+    const alreadyMatched = await db.matchingBonus.aggregate({
+      where: { userId, level },
+      _sum: { matchedOmzet: true },
+    });
+    const alreadyMatchedOmzet = alreadyMatched._sum.matchedOmzet || 0;
+    const newProfitOmzet = Math.max(0, profitOmzet - alreadyMatchedOmzet);
+
+    const amount = Math.floor(newProfitOmzet * (rate / 100));
 
     levelResults.push({
       level,
       rate,
-      profitOmzet,
+      profitOmzet: newProfitOmzet,
       memberCount: memberIds.length,
       amount,
-      // Legacy fields for DB compatibility
-      leftOmzet: 0,
-      rightOmzet: 0,
-      matchedOmzet: profitOmzet,
+      isDisconnected: false,
     });
 
     totalBonus += amount;
   }
 
+  // Add level 6 disconnect indicator
+  levelResults.push({
+    level: MAX_MATCHING_LEVEL + 1,
+    rate: 0,
+    profitOmzet: 0,
+    memberCount: 0,
+    amount: 0,
+    isDisconnected: true,
+  });
+
   return { totalBonus, levels: levelResults };
 }
 
 /**
- * Calculate and credit matching profit bonus for a user.
- * Creates MatchingBonus records and BonusLog entries, credits profitBalance.
- * Uses Prisma transaction for atomicity.
+ * Calculate and credit matching profit bonus for a user (manual claim).
+ * Uses calculateMatchingBonus to get the new (unmatched) profit, then credits it.
  */
 export async function creditMatchingBonus(userId: string): Promise<{
   totalBonus: number;
@@ -215,9 +490,7 @@ export async function creditMatchingBonus(userId: string): Promise<{
     profitOmzet: number;
     memberCount: number;
     amount: number;
-    leftOmzet: number;
-    rightOmzet: number;
-    matchedOmzet: number;
+    isDisconnected: boolean;
   }>;
 }> {
   const calculation = await calculateMatchingBonus(userId);
@@ -232,20 +505,20 @@ export async function creditMatchingBonus(userId: string): Promise<{
       where: { id: userId },
       data: {
         profitBalance: { increment: calculation.totalBonus },
+        totalProfit: { increment: calculation.totalBonus },
       },
     });
 
     // Create MatchingBonus records and BonusLog entries for each level
     for (const lvl of calculation.levels) {
-      if (lvl.amount <= 0) continue;
+      if (lvl.amount <= 0 || lvl.isDisconnected) continue;
 
-      // Create MatchingBonus record (use matchedOmzet for profitOmzet for DB compatibility)
       await tx.matchingBonus.create({
         data: {
           userId,
-          leftOmzet: 0, // No longer used for binary
-          rightOmzet: 0, // No longer used for binary
-          matchedOmzet: lvl.profitOmzet, // Repurposed: total profit from downline at this level
+          leftOmzet: 0,
+          rightOmzet: 0,
+          matchedOmzet: lvl.profitOmzet,
           level: lvl.level,
           rate: lvl.rate,
           amount: lvl.amount,
@@ -253,7 +526,6 @@ export async function creditMatchingBonus(userId: string): Promise<{
         },
       });
 
-      // Create BonusLog entry
       await tx.bonusLog.create({
         data: {
           userId,
@@ -261,69 +533,13 @@ export async function creditMatchingBonus(userId: string): Promise<{
           type: 'matching',
           level: lvl.level,
           amount: lvl.amount,
-          description: `Bonus Matching Profit Level ${lvl.level} - Profit Downline: ${formatRupiahSimple(lvl.profitOmzet)} (${lvl.memberCount} member) x ${lvl.rate}%`,
+          description: `Matching Profit Level ${lvl.level} — Profit Downline: ${formatRupiahSimple(lvl.profitOmzet)} (${lvl.memberCount} member) × ${lvl.rate}% = ${formatRupiahSimple(lvl.amount)}`,
         },
       });
     }
   });
 
   return calculation;
-}
-
-/**
- * Get user's current matching profit info
- */
-export async function getUserMatchingInfo(userId: string): Promise<{
-  totalDownlineProfit: number;  // Total profit from all downline levels
-  totalDownlineMembers: number; // Total downline members across all levels
-  potentialBonus: number;
-  levels: Array<{
-    level: number;
-    rate: number;
-    profitOmzet: number;
-    memberCount: number;
-    amount: number;
-    leftOmzet: number;
-    rightOmzet: number;
-    matchedOmzet: number;
-  }>;
-  levelMembers: Array<{
-    level: number;
-    count: number;
-  }>;
-  totalMatchingEarned: number;
-}> {
-  const calculation = await calculateMatchingBonus(userId);
-  const downlineByLevel = await getDownlineByLevel(userId, 5);
-
-  // Calculate totals
-  let totalDownlineProfit = 0;
-  let totalDownlineMembers = 0;
-  const levelMembers: Array<{ level: number; count: number }> = [];
-
-  for (const [level, ids] of downlineByLevel) {
-    totalDownlineMembers += ids.length;
-    levelMembers.push({ level, count: ids.length });
-  }
-
-  for (const lvl of calculation.levels) {
-    totalDownlineProfit += lvl.profitOmzet;
-  }
-
-  // Get total matching bonus already earned
-  const matchingTotal = await db.bonusLog.aggregate({
-    where: { userId, type: 'matching' },
-    _sum: { amount: true },
-  });
-
-  return {
-    totalDownlineProfit,
-    totalDownlineMembers,
-    potentialBonus: calculation.totalBonus,
-    levels: calculation.levels,
-    levelMembers,
-    totalMatchingEarned: matchingTotal._sum.amount || 0,
-  };
 }
 
 /**
