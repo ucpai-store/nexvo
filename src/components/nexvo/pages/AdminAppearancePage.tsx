@@ -19,11 +19,6 @@ export default function AdminAppearancePage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch current logo on mount
-  useEffect(() => {
-    fetchCurrentLogo();
-  }, []);
-
   const fetchCurrentLogo = async () => {
     try {
       const res = await fetch('/api/admin/logo', {
@@ -44,6 +39,11 @@ export default function AdminAppearancePage() {
       setLoading(false);
     }
   };
+
+  // Fetch current logo on mount
+  useEffect(() => {
+    fetchCurrentLogo();
+  }, []);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
