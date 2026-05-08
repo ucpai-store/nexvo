@@ -20,7 +20,8 @@ import type { Page } from '@/stores/app-store';
 
 /* ───────── Nav items ───────── */
 const desktopNavKeys: { key: string; page: Page; icon: React.ElementType }[] = [
-  { key: 'nav.home', page: 'home', icon: LayoutDashboard },
+  { key: 'nav.home', page: 'home', icon: Home },
+  { key: 'nav.dashboard', page: 'dashboard', icon: LayoutDashboard },
   { key: 'nav.products', page: 'products', icon: ShoppingBag },
   { key: 'nav.paket', page: 'paket', icon: TrendingUp },
   { key: 'nav.assets', page: 'assets', icon: Package },
@@ -34,8 +35,8 @@ const desktopNavKeys: { key: string; page: Page; icon: React.ElementType }[] = [
 ];
 
 const mobileBottomKeys: { key: string; page: Page; icon: React.ElementType }[] = [
-  { key: 'nav.home', page: 'home', icon: LayoutDashboard },
-  { key: 'nav.assets', page: 'assets', icon: Package },
+  { key: 'nav.home', page: 'home', icon: Home },
+  { key: 'nav.dashboard', page: 'dashboard', icon: LayoutDashboard },
   { key: 'nav.wallet', page: 'deposit', icon: Wallet },
   { key: 'nav.network', page: 'network', icon: Sun },
   { key: 'nav.profile', page: 'settings', icon: User },
@@ -59,7 +60,7 @@ export default function UserHeader() {
     navigate('login');
   };
 
-  const isActive = (page: Page) => currentPage === page || (page === 'home' && currentPage === 'dashboard');
+  const isActive = (page: Page) => currentPage === page;
 
   return (
     <>

@@ -19,6 +19,7 @@ import { getFileUrl } from '@/lib/file-url';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { Progress } from '@/components/ui/progress';
+import Footer from '@/components/nexvo/shared/Footer';
 
 /* ───────── Types ───────── */
 interface Banner {
@@ -1099,7 +1100,7 @@ export default function HomePage() {
   }, [pageData]);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <HeroBanner />
       <AboutNexvo />
       <StatisticsSection />
@@ -1108,6 +1109,7 @@ export default function HomePage() {
       <LiveActivity />
       <Testimonials />
       <CtaSection />
+      <Footer />
     </div>
   );
 }

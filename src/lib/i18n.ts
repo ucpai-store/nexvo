@@ -432,6 +432,7 @@ type TranslationKeys = {
   };
   nav: {
     home: string;
+    dashboard: string;
     products: string;
     paket: string;
     assets: string;
@@ -1009,7 +1010,8 @@ const translations: Record<Language, TranslationKeys> = {
       connectionError: 'Maaf, terjadi kesalahan koneksi. Silakan coba lagi.',
     },
     nav: {
-      home: 'Dashboard',
+      home: 'Beranda',
+      dashboard: 'Dashboard',
       products: 'Produk',
       paket: 'Paket',
       assets: 'Aset',
@@ -1585,7 +1587,8 @@ const translations: Record<Language, TranslationKeys> = {
       connectionError: 'Sorry, a connection error occurred. Please try again.',
     },
     nav: {
-      home: 'Dashboard',
+      home: 'Home',
+      dashboard: 'Dashboard',
       products: 'Products',
       paket: 'Packages',
       assets: 'Assets',

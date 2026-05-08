@@ -128,7 +128,7 @@ export default function AppShell() {
   }
 
   const userPages: Record<string, React.ReactNode> = {
-    home: <UserDashboard />,
+    home: <HomePage />,
     dashboard: <UserDashboard />,
     products: <ProductsPage />,
     'product-detail': <ProductDetailPage />,
@@ -176,8 +176,16 @@ export default function AppShell() {
     );
   }
 
-  // ── Unauthenticated: ALL pages require login ──
+  // ── Unauthenticated pages ──
   if (!token) {
+    // Home / Landing page is publicly accessible
+    if (currentPage === 'home') {
+      return (
+        <div className="min-h-screen bg-[#070B14]">
+          <HomePage />
+        </div>
+      );
+    }
     if (currentPage === 'register') {
       return (
         <div className="min-h-screen bg-[#070B14]">
@@ -192,8 +200,7 @@ export default function AppShell() {
         </div>
       );
     }
-    // Default: show login page for 'home', 'login', and any other page
-    // Main page / beranda is protected - must login first
+    // Default: show login page
     return (
       <div className="min-h-screen bg-[#070B14]">
         <LoginPage />
