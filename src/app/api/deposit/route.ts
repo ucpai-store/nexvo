@@ -22,7 +22,7 @@ async function getUniqueDepositId(): Promise<string> {
   let depositId = generateDepositId();
   let attempts = 0;
   while (attempts < 10) {
-    const existing = await db.deposit.findUnique({ where: { depositId } });
+    const existing = await db.deposit.findFirst({ where: { depositId } });
     if (!existing) return depositId;
     depositId = generateDepositId();
     attempts++;

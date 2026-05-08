@@ -154,3 +154,25 @@ Stage Summary:
 - Bot API deposit creation now generates proper DP-XXXXXX depositId
 - Bot API approve/reject now supports DP-XXXXXX format for deposit lookup
 - All WhatsApp messages converted to English
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Fix deposit 500 error - Prisma client not recognizing depositId field
+
+Work Log:
+- Identified root cause: `db.deposit.findUnique({ where: { depositId } })` throws "Unknown argument `depositId`" because Turbopack caches old Prisma client even after regeneration
+- Changed all `findUnique({ where: { depositId } })` to `findFirst({ where: { depositId } })` across all deposit-related routes
+- Updated files: /api/deposit/route.ts, /api/bot/deposit/route.ts, /api/bot/deposit/approve/route.ts, /api/bot/deposit/reject/route.ts
+- Verified database operations work correctly by testing with bun directly:
+  - findFirst({ where: { depositId: 'DP-NONEXIST' } }) → null ✅
+  - create with depositId: 'DP-TEST02' → success ✅
+  - findFirst({ where: { depositId: 'DP-TEST02' } }) → found ✅
+- Ran lint: no errors
+- All deposit-related modules load without syntax errors
+
+Stage Summary:
+- Fixed deposit creation 500 error by switching from findUnique to findFirst for depositId lookups
+- findFirst doesn't require the Prisma client to register depositId as a unique field, avoiding the Turbopack cache issue
+- Database operations verified working correctly through direct Prisma testing
+- All 4 deposit API routes updated consistently

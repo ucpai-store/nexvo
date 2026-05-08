@@ -35,7 +35,7 @@ export async function PUT(request: NextRequest) {
 
     // Find the deposit - support both cuid and DP-XXXXXX format
     const deposit = depositId.startsWith('DP-')
-      ? await db.deposit.findUnique({ where: { depositId } })
+      ? await db.deposit.findFirst({ where: { depositId } })
       : await db.deposit.findUnique({ where: { id: depositId } });
     if (!deposit) {
       return NextResponse.json(
