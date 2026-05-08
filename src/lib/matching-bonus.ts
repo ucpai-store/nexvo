@@ -1,8 +1,11 @@
 import { db } from '@/lib/db';
 
 /**
- * Default matching bonus rates per level (percentages)
+ * Default matching profit rates per level (percentages)
  * Level 1: 5%, Level 2: 4%, Level 3: 3%, Level 4: 2%, Level 5: 1%
+ *
+ * Matching Profit: You earn a percentage of the TOTAL PROFIT earned by your
+ * downline members at each level. No binary legs, no weaker leg principle.
  */
 const DEFAULT_MATCHING_RATES: Record<number, number> = {
   1: 5,
@@ -41,14 +44,24 @@ export async function getMatchingConfig() {
 }
 
 /**
- * Get total active investment amount for a user (their personal omzet)
+ * Get total profit earned by a user from all sources:
+ * - Investment totalProfitEarned
+ * - Purchase profitEarned
  */
-async function getUserOmzet(userId: string): Promise<number> {
-  const result = await db.investment.aggregate({
+async function getUserTotalProfit(userId: string): Promise<number> {
+  // Total profit from investments
+  const investResult = await db.investment.aggregate({
     where: { userId, status: 'active' },
-    _sum: { amount: true },
+    _sum: { totalProfitEarned: true },
   });
-  return result._sum.amount || 0;
+
+  // Total profit from product purchases
+  const purchaseResult = await db.purchase.aggregate({
+    where: { userId, status: 'active' },
+    _sum: { profitEarned: true },
+  });
+
+  return (investResult._sum.totalProfitEarned || 0) + (purchaseResult._sum.profitEarned || 0);
 }
 
 /**
@@ -63,111 +76,74 @@ async function getDirectReferrals(userId: string): Promise<string[]> {
 }
 
 /**
- * Recursively get all downline user IDs up to a certain depth
+ * Get downline user IDs at a specific level (1-indexed).
+ * Level 1 = direct referrals, Level 2 = referrals of referrals, etc.
+ * Returns { levelN: [userId1, userId2, ...], ... } for each level up to maxLevel.
  */
-async function getDownlineIds(userId: string, maxDepth: number): Promise<string[]> {
-  const allIds: string[] = [];
-  let currentLevelIds = await getDirectReferrals(userId);
+async function getDownlineByLevel(userId: string, maxLevel: number = 5): Promise<Map<number, string[]>> {
+  const levelMap = new Map<number, string[]>();
   const visited = new Set<string>();
+  let currentLevelIds = await getDirectReferrals(userId);
 
-  for (let depth = 1; depth <= maxDepth; depth++) {
+  for (let level = 1; level <= maxLevel; level++) {
     if (currentLevelIds.length === 0) break;
 
     const nextLevelIds: string[] = [];
+    const thisLevelIds: string[] = [];
+
     for (const id of currentLevelIds) {
       if (visited.has(id)) continue;
       visited.add(id);
-      allIds.push(id);
+      thisLevelIds.push(id);
 
       const refs = await getDirectReferrals(id);
       nextLevelIds.push(...refs);
     }
 
+    levelMap.set(level, thisLevelIds);
     currentLevelIds = nextLevelIds;
   }
 
-  return allIds;
+  return levelMap;
 }
 
 /**
- * Calculate group omzet for a subtree rooted at a given user
- * (sum of all active investments in that subtree, up to maxDepth levels)
+ * Count total downline members per level
  */
-async function calculateGroupOmzet(userId: string, maxDepth: number = 5): Promise<number> {
-  let totalOmzet = 0;
-  const visited = new Set<string>();
-  let currentLevelIds: string[] = [userId];
-
-  for (let depth = 0; depth <= maxDepth; depth++) {
-    const nextLevelIds: string[] = [];
-
-    for (const uid of currentLevelIds) {
-      if (visited.has(uid)) continue;
-      visited.add(uid);
-
-      const omzet = await getUserOmzet(uid);
-      totalOmzet += omzet;
-
-      const refs = await getDirectReferrals(uid);
-      nextLevelIds.push(...refs);
-    }
-
-    currentLevelIds = nextLevelIds;
+async function getDownlineCountByLevel(userId: string, maxLevel: number = 5): Promise<Map<number, number>> {
+  const levelMap = await getDownlineByLevel(userId, maxLevel);
+  const countMap = new Map<number, number>();
+  for (const [level, ids] of levelMap) {
+    countMap.set(level, ids.length);
   }
-
-  return totalOmzet;
+  return countMap;
 }
 
 /**
- * Split direct referrals into left and right groups for binary matching.
- * First referral goes to left, second to right, alternating.
- */
-async function getBinaryLegs(userId: string): Promise<{
-  leftMembers: string[];
-  rightMembers: string[];
-}> {
-  const directRefs = await db.referral.findMany({
-    where: { referrerId: userId, level: 1 },
-    select: { referredId: true, createdAt: true },
-    orderBy: { createdAt: 'asc' },
-  });
-
-  const leftMembers: string[] = [];
-  const rightMembers: string[] = [];
-
-  directRefs.forEach((ref, index) => {
-    if (index % 2 === 0) {
-      leftMembers.push(ref.referredId);
-    } else {
-      rightMembers.push(ref.referredId);
-    }
-  });
-
-  return { leftMembers, rightMembers };
-}
-
-/**
- * Calculate matching bonus for a user.
+ * Calculate matching profit bonus for a user.
  *
- * Binary matching: The user's direct referrals are split into left/right legs.
- * For each level 1-5:
- *   - Left omzet = sum of group omzet from left leg members at that depth
- *   - Right omzet = sum of group omzet from right leg members at that depth
- *   - Matched omzet = min(left omzet, right omzet) (weaker leg principle)
- *   - Bonus = matched omzet * rate%
+ * Matching Profit: For each level 1-5 of the user's downline:
+ *   - Get all members at that level
+ *   - Sum up their total profit earned (from investments + purchases)
+ *   - Bonus = totalProfit × rate%
+ *
+ * No binary legs, no weaker leg principle. Just straightforward profit matching.
  *
  * @param userId - Internal DB user ID
- * @returns Object with calculation details
+ * @returns Object with calculation details per level
  */
 export async function calculateMatchingBonus(userId: string): Promise<{
   totalBonus: number;
   levels: Array<{
     level: number;
     rate: number;
+    profitOmzet: number;  // Total profit from downline at this level
+    memberCount: number;  // Number of members at this level
+    amount: number;       // Bonus amount = profitOmzet × rate%
+    // Legacy fields for DB compatibility (set to 0)
     leftOmzet: number;
     rightOmzet: number;
     matchedOmzet: number;
-    amount: number;
   }>;
 }> {
   const config = await getMatchingConfig();
@@ -179,65 +155,45 @@ export async function calculateMatchingBonus(userId: string): Promise<{
     5: config.level5,
   };
 
-  const { leftMembers, rightMembers } = await getBinaryLegs(userId);
+  const downlineByLevel = await getDownlineByLevel(userId, 5);
 
   const levelResults: Array<{
     level: number;
     rate: number;
+    profitOmzet: number;
+    memberCount: number;
+    amount: number;
     leftOmzet: number;
     rightOmzet: number;
     matchedOmzet: number;
-    amount: number;
   }> = [];
 
   let totalBonus = 0;
 
-  // For each level, calculate left and right omzet
-  // Level 1: omzet of directly sponsored left/right members
-  // Level 2-5: omzet of members at that depth in each leg's subtree
   for (let level = 1; level <= 5; level++) {
     const rate = rates[level];
     if (!rate || rate <= 0) continue;
 
-    let leftOmzet = 0;
-    let rightOmzet = 0;
+    const memberIds = downlineByLevel.get(level) || [];
+    let profitOmzet = 0;
 
-    if (level === 1) {
-      // Level 1: direct members' own omzet
-      for (const memberId of leftMembers) {
-        leftOmzet += await getUserOmzet(memberId);
-      }
-      for (const memberId of rightMembers) {
-        rightOmzet += await getUserOmzet(memberId);
-      }
-    } else {
-      // Higher levels: group omzet from subtrees at that depth
-      // For each leg, get members at (level-1) depth down the tree
-      for (const memberId of leftMembers) {
-        const memberDownlines = await getDownlineIds(memberId, level - 1);
-        for (const dlId of memberDownlines) {
-          leftOmzet += await getUserOmzet(dlId);
-        }
-      }
-      for (const memberId of rightMembers) {
-        const memberDownlines = await getDownlineIds(memberId, level - 1);
-        for (const dlId of memberDownlines) {
-          rightOmzet += await getUserOmzet(dlId);
-        }
-      }
+    // Sum total profit earned by all members at this level
+    for (const memberId of memberIds) {
+      profitOmzet += await getUserTotalProfit(memberId);
     }
 
-    // Weaker leg principle: matched omzet is the minimum
-    const matchedOmzet = Math.min(leftOmzet, rightOmzet);
-    const amount = Math.floor(matchedOmzet * (rate / 100));
+    const amount = Math.floor(profitOmzet * (rate / 100));
 
     levelResults.push({
       level,
       rate,
-      leftOmzet,
-      rightOmzet,
-      matchedOmzet,
+      profitOmzet,
+      memberCount: memberIds.length,
       amount,
+      // Legacy fields for DB compatibility
+      leftOmzet: 0,
+      rightOmzet: 0,
+      matchedOmzet: profitOmzet,
     });
 
     totalBonus += amount;
@@ -247,7 +203,7 @@ export async function calculateMatchingBonus(userId: string): Promise<{
 }
 
 /**
- * Calculate and credit matching bonus for a user.
+ * Calculate and credit matching profit bonus for a user.
  * Creates MatchingBonus records and BonusLog entries, credits profitBalance.
  * Uses Prisma transaction for atomicity.
  */
@@ -256,10 +212,12 @@ export async function creditMatchingBonus(userId: string): Promise<{
   levels: Array<{
     level: number;
     rate: number;
+    profitOmzet: number;
+    memberCount: number;
+    amount: number;
     leftOmzet: number;
     rightOmzet: number;
     matchedOmzet: number;
-    amount: number;
   }>;
 }> {
   const calculation = await calculateMatchingBonus(userId);
@@ -267,14 +225,6 @@ export async function creditMatchingBonus(userId: string): Promise<{
   if (calculation.totalBonus <= 0) {
     return calculation;
   }
-
-  // Get user info for descriptions
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { name: true, userId: true },
-  });
-
-  const userName = user?.name || user?.userId || 'User';
 
   await db.$transaction(async (tx) => {
     // Credit total bonus to profitBalance
@@ -289,13 +239,13 @@ export async function creditMatchingBonus(userId: string): Promise<{
     for (const lvl of calculation.levels) {
       if (lvl.amount <= 0) continue;
 
-      // Create MatchingBonus record
+      // Create MatchingBonus record (use matchedOmzet for profitOmzet for DB compatibility)
       await tx.matchingBonus.create({
         data: {
           userId,
-          leftOmzet: lvl.leftOmzet,
-          rightOmzet: lvl.rightOmzet,
-          matchedOmzet: lvl.matchedOmzet,
+          leftOmzet: 0, // No longer used for binary
+          rightOmzet: 0, // No longer used for binary
+          matchedOmzet: lvl.profitOmzet, // Repurposed: total profit from downline at this level
           level: lvl.level,
           rate: lvl.rate,
           amount: lvl.amount,
@@ -307,11 +257,11 @@ export async function creditMatchingBonus(userId: string): Promise<{
       await tx.bonusLog.create({
         data: {
           userId,
-          fromUserId: userId, // Self-generated bonus from matching
+          fromUserId: userId,
           type: 'matching',
           level: lvl.level,
           amount: lvl.amount,
-          description: `Bonus Matching Level ${lvl.level} - Kiri: ${formatRupiahSimple(lvl.leftOmzet)}, Kanan: ${formatRupiahSimple(lvl.rightOmzet)}, Match: ${formatRupiahSimple(lvl.matchedOmzet)} x ${lvl.rate}%`,
+          description: `Bonus Matching Profit Level ${lvl.level} - Profit Downline: ${formatRupiahSimple(lvl.profitOmzet)} (${lvl.memberCount} member) x ${lvl.rate}%`,
         },
       });
     }
@@ -321,44 +271,44 @@ export async function creditMatchingBonus(userId: string): Promise<{
 }
 
 /**
- * Get user's current matching info (left/right omzet, potential bonus)
+ * Get user's current matching profit info
  */
 export async function getUserMatchingInfo(userId: string): Promise<{
-  leftOmzet: number;
-  rightOmzet: number;
-  matchedOmzet: number;
-  totalMatchedBonus: number;
+  totalDownlineProfit: number;  // Total profit from all downline levels
+  totalDownlineMembers: number; // Total downline members across all levels
   potentialBonus: number;
   levels: Array<{
     level: number;
     rate: number;
+    profitOmzet: number;
+    memberCount: number;
+    amount: number;
     leftOmzet: number;
     rightOmzet: number;
     matchedOmzet: number;
-    amount: number;
   }>;
-  leftMemberCount: number;
-  rightMemberCount: number;
+  levelMembers: Array<{
+    level: number;
+    count: number;
+  }>;
   totalMatchingEarned: number;
 }> {
-  const { leftMembers, rightMembers } = await getBinaryLegs(userId);
-  const config = await getMatchingConfig();
-
-  // Calculate total left and right omzet (all levels combined)
-  let leftOmzet = 0;
-  let rightOmzet = 0;
-
-  for (const memberId of leftMembers) {
-    leftOmzet += await calculateGroupOmzet(memberId, 4);
-  }
-  for (const memberId of rightMembers) {
-    rightOmzet += await calculateGroupOmzet(memberId, 4);
-  }
-
-  const matchedOmzet = Math.min(leftOmzet, rightOmzet);
-
-  // Calculate potential bonus
   const calculation = await calculateMatchingBonus(userId);
+  const downlineByLevel = await getDownlineByLevel(userId, 5);
+
+  // Calculate totals
+  let totalDownlineProfit = 0;
+  let totalDownlineMembers = 0;
+  const levelMembers: Array<{ level: number; count: number }> = [];
+
+  for (const [level, ids] of downlineByLevel) {
+    totalDownlineMembers += ids.length;
+    levelMembers.push({ level, count: ids.length });
+  }
+
+  for (const lvl of calculation.levels) {
+    totalDownlineProfit += lvl.profitOmzet;
+  }
 
   // Get total matching bonus already earned
   const matchingTotal = await db.bonusLog.aggregate({
@@ -367,14 +317,11 @@ export async function getUserMatchingInfo(userId: string): Promise<{
   });
 
   return {
-    leftOmzet,
-    rightOmzet,
-    matchedOmzet,
-    totalMatchedBonus: matchingTotal._sum.amount || 0,
+    totalDownlineProfit,
+    totalDownlineMembers,
     potentialBonus: calculation.totalBonus,
     levels: calculation.levels,
-    leftMemberCount: leftMembers.length,
-    rightMemberCount: rightMembers.length,
+    levelMembers,
     totalMatchingEarned: matchingTotal._sum.amount || 0,
   };
 }

@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
-  GitCompare, ArrowLeft, ArrowRight, TrendingUp,
-  AlertTriangle, RefreshCw, Award, Layers
+  GitCompare, TrendingUp, Users,
+  AlertTriangle, RefreshCw, Award, Layers, DollarSign
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
@@ -16,21 +16,18 @@ import { useT } from '@/lib/i18n';
 interface LevelInfo {
   level: number;
   rate: number;
-  leftOmzet: number;
-  rightOmzet: number;
-  matchedOmzet: number;
+  profitOmzet: number;
+  memberCount: number;
   amount: number;
 }
 
 interface MatchingInfo {
-  leftOmzet: number;
-  rightOmzet: number;
-  matchedOmzet: number;
+  totalDownlineProfit: number;
+  totalDownlineMembers: number;
   potentialBonus: number;
   totalMatchingEarned: number;
-  leftMemberCount: number;
-  rightMemberCount: number;
   levels: LevelInfo[];
+  levelMembers: Array<{ level: number; count: number }>;
 }
 
 interface MatchingConfig {
@@ -44,9 +41,7 @@ interface MatchingConfig {
 
 interface MatchingHistoryEntry {
   id: string;
-  leftOmzet: number;
-  rightOmzet: number;
-  matchedOmzet: number;
+  profitOmzet: number;
   level: number;
   rate: number;
   amount: number;
@@ -60,7 +55,7 @@ interface MatchingData {
   history: MatchingHistoryEntry[];
   totals: {
     totalAmount: number;
-    totalMatchedOmzet: number;
+    totalProfitOmzet: number;
     totalRecords: number;
   };
 }
@@ -162,8 +157,6 @@ export default function MatchingBonusPage() {
   }
 
   const info = data?.matchingInfo;
-  const config = data?.config;
-  const isWeakerLeft = (info?.leftOmzet ?? 0) <= (info?.rightOmzet ?? 0);
   const hasPotential = (info?.potentialBonus ?? 0) > 0;
 
   const levelColors = [
@@ -189,7 +182,7 @@ export default function MatchingBonusPage() {
         <p className="text-muted-foreground text-sm">{t('matching.subtitle')}</p>
       </div>
 
-      {/* Binary Tree Visualization */}
+      {/* Matching Profit Overview */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -201,48 +194,36 @@ export default function MatchingBonusPage() {
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-12 h-12 rounded-xl bg-gold-gradient flex items-center justify-center glow-gold animate-float">
-              <GitCompare className="w-6 h-6 text-[#070B14]" />
+              <DollarSign className="w-6 h-6 text-[#070B14]" />
             </div>
             <div>
-              <h2 className="text-foreground font-semibold">{t('matching.binaryTree')}</h2>
-              <p className="text-muted-foreground text-xs">{t('matching.matchedOmzet')}: {formatRupiah(info?.matchedOmzet ?? 0)}</p>
+              <h2 className="text-foreground font-semibold">{t('matching.profitOverview')}</h2>
+              <p className="text-muted-foreground text-xs">{t('matching.profitOverviewDesc')}</p>
             </div>
           </div>
 
-          {/* Left / Right Display */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Left Leg */}
-            <div className={`rounded-xl p-4 border transition-all ${isWeakerLeft ? 'border-[#D4AF37]/40 bg-[#D4AF37]/5' : 'border-border bg-white/[0.02]'}`}>
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 gap-3">
+            {/* Total Downline Profit */}
+            <div className="rounded-xl p-4 border border-[#D4AF37]/20 bg-[#D4AF37]/5">
               <div className="flex items-center gap-2 mb-2">
-                <ArrowLeft className={`w-4 h-4 ${isWeakerLeft ? 'text-[#D4AF37]' : 'text-foreground/50'}`} />
-                <span className={`text-sm font-medium ${isWeakerLeft ? 'text-[#D4AF37]' : 'text-foreground/70'}`}>
-                  {t('matching.leftLeg')}
+                <TrendingUp className="w-4 h-4 text-[#D4AF37]" />
+                <span className="text-sm font-medium text-[#D4AF37]">
+                  {t('matching.downlineProfit')}
                 </span>
-                {isWeakerLeft && (
-                  <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 border text-[9px] px-1.5 py-0">
-                    {t('matching.weakerLeg')}
-                  </Badge>
-                )}
               </div>
-              <p className="text-foreground text-lg font-bold">{formatRupiah(info?.leftOmzet ?? 0)}</p>
-              <p className="text-muted-foreground text-xs">{info?.leftMemberCount ?? 0} {t('matching.members')}</p>
+              <p className="text-foreground text-lg font-bold">{formatRupiah(info?.totalDownlineProfit ?? 0)}</p>
             </div>
 
-            {/* Right Leg */}
-            <div className={`rounded-xl p-4 border transition-all ${!isWeakerLeft ? 'border-[#D4AF37]/40 bg-[#D4AF37]/5' : 'border-border bg-white/[0.02]'}`}>
+            {/* Total Downline Members */}
+            <div className="rounded-xl p-4 border border-border bg-white/[0.02]">
               <div className="flex items-center gap-2 mb-2">
-                <ArrowRight className={`w-4 h-4 ${!isWeakerLeft ? 'text-[#D4AF37]' : 'text-foreground/50'}`} />
-                <span className={`text-sm font-medium ${!isWeakerLeft ? 'text-[#D4AF37]' : 'text-foreground/70'}`}>
-                  {t('matching.rightLeg')}
+                <Users className="w-4 h-4 text-foreground/50" />
+                <span className="text-sm font-medium text-foreground/70">
+                  {t('matching.downlineMembers')}
                 </span>
-                {!isWeakerLeft && (
-                  <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 border text-[9px] px-1.5 py-0">
-                    {t('matching.weakerLeg')}
-                  </Badge>
-                )}
               </div>
-              <p className="text-foreground text-lg font-bold">{formatRupiah(info?.rightOmzet ?? 0)}</p>
-              <p className="text-muted-foreground text-xs">{info?.rightMemberCount ?? 0} {t('matching.members')}</p>
+              <p className="text-foreground text-lg font-bold">{info?.totalDownlineMembers ?? 0} <span className="text-sm text-muted-foreground font-normal">{t('matching.members')}</span></p>
             </div>
           </div>
 
@@ -263,7 +244,7 @@ export default function MatchingBonusPage() {
                 {claiming ? (
                   <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />{t('matching.claiming')}</>
                 ) : (
-                  <><GitCompare className="w-4 h-4 mr-2" />{t('matching.claimMatching')}</>
+                  <><DollarSign className="w-4 h-4 mr-2" />{t('matching.claimMatching')}</>
                 )}
               </Button>
             ) : (
@@ -302,9 +283,12 @@ export default function MatchingBonusPage() {
                   <Badge className={`${levelBgs[i]} ${levelColors[i]} border-0 text-xs font-bold`}>
                     {lvl.rate}%
                   </Badge>
+                  <span className="text-muted-foreground text-[10px]">
+                    {lvl.memberCount} {t('matching.members')}
+                  </span>
                 </div>
                 <p className="text-muted-foreground text-xs">
-                  {formatRupiah(lvl.matchedOmzet)} × {lvl.rate}% = <span className={levelColors[i]}>{formatRupiah(lvl.amount)}</span>
+                  {t('matching.profitDownline')}: {formatRupiah(lvl.profitOmzet)} × {lvl.rate}% = <span className={levelColors[i]}>{formatRupiah(lvl.amount)}</span>
                 </p>
               </div>
               <div className="text-right shrink-0">
@@ -318,7 +302,7 @@ export default function MatchingBonusPage() {
       </motion.div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -331,6 +315,21 @@ export default function MatchingBonusPage() {
           <div>
             <p className="text-2xl font-bold text-emerald-400">{formatRupiah(data?.totals?.totalAmount ?? info?.totalMatchingEarned ?? 0)}</p>
             <p className="text-muted-foreground text-xs">{t('matching.totalEarned')}</p>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12 }}
+          className="glass rounded-2xl p-4 flex items-center gap-4"
+        >
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
+            <DollarSign className="w-5 h-5 text-emerald-400" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-foreground">{formatRupiah(data?.totals?.totalProfitOmzet ?? 0)}</p>
+            <p className="text-muted-foreground text-xs">{t('matching.totalProfitMatched')}</p>
           </div>
         </motion.div>
       </div>
@@ -364,7 +363,7 @@ export default function MatchingBonusPage() {
                     </Badge>
                   </div>
                   <p className="text-muted-foreground text-xs">
-                    {formatRupiah(entry.matchedOmzet)} × {entry.rate}%
+                    {t('matching.profitDownline')}: {formatRupiah(entry.profitOmzet)} × {entry.rate}%
                   </p>
                 </div>
                 <div className="text-right shrink-0">

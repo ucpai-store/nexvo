@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { getUserMatchingInfo, creditMatchingBonus } from '@/lib/matching-bonus';
 
-// GET: Return user's matching bonus history + current matching info
+// GET: Return user's matching profit info + history
 export async function GET(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
 
-    // Get matching info (current left/right omzet, potential bonus)
+    // Get matching profit info
     const matchingInfo = await getUserMatchingInfo(user.id);
 
     // Get matching bonus history with pagination
@@ -49,14 +49,18 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         matchingInfo: {
-          leftOmzet: matchingInfo.leftOmzet,
-          rightOmzet: matchingInfo.rightOmzet,
-          matchedOmzet: matchingInfo.matchedOmzet,
+          totalDownlineProfit: matchingInfo.totalDownlineProfit,
+          totalDownlineMembers: matchingInfo.totalDownlineMembers,
           potentialBonus: matchingInfo.potentialBonus,
           totalMatchingEarned: matchingInfo.totalMatchingEarned,
-          leftMemberCount: matchingInfo.leftMemberCount,
-          rightMemberCount: matchingInfo.rightMemberCount,
-          levels: matchingInfo.levels,
+          levels: matchingInfo.levels.map((lvl) => ({
+            level: lvl.level,
+            rate: lvl.rate,
+            profitOmzet: lvl.profitOmzet,
+            memberCount: lvl.memberCount,
+            amount: lvl.amount,
+          })),
+          levelMembers: matchingInfo.levelMembers,
         },
         config: config
           ? {
@@ -77,9 +81,7 @@ export async function GET(request: NextRequest) {
             },
         history: history.map((h) => ({
           id: h.id,
-          leftOmzet: h.leftOmzet,
-          rightOmzet: h.rightOmzet,
-          matchedOmzet: h.matchedOmzet,
+          profitOmzet: h.matchedOmzet, // matchedOmzet repurposed as profitOmzet
           level: h.level,
           rate: h.rate,
           amount: h.amount,
@@ -88,7 +90,7 @@ export async function GET(request: NextRequest) {
         })),
         totals: {
           totalAmount: totals._sum.amount || 0,
-          totalMatchedOmzet: totals._sum.matchedOmzet || 0,
+          totalProfitOmzet: totals._sum.matchedOmzet || 0,
           totalRecords: totals._count,
         },
         pagination: {
@@ -108,7 +110,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Claim/calculate matching bonus for current period
+// POST: Claim/calculate matching profit bonus for current period
 export async function POST(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
@@ -144,26 +146,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Calculate and credit matching bonus
+    // Calculate and credit matching profit bonus
     const result = await creditMatchingBonus(user.id);
 
     if (result.totalBonus <= 0) {
       return NextResponse.json({
         success: true,
-        message: 'Tidak ada matching bonus yang bisa diklaim saat ini. Pastikan kedua kaki (kiri & kanan) memiliki omzet.',
+        message: 'Tidak ada matching profit yang bisa diklaim saat ini. Pastikan downline Anda memiliki profit dari investasi.',
         data: {
           totalBonus: 0,
-          levels: result.levels,
+          levels: result.levels.map((lvl) => ({
+            level: lvl.level,
+            rate: lvl.rate,
+            profitOmzet: lvl.profitOmzet,
+            memberCount: lvl.memberCount,
+            amount: lvl.amount,
+          })),
         },
       });
     }
 
     return NextResponse.json({
       success: true,
-      message: `Matching bonus sebesar Rp${result.totalBonus.toLocaleString('id-ID')} berhasil diklaim!`,
+      message: `Matching profit sebesar Rp${result.totalBonus.toLocaleString('id-ID')} berhasil diklaim!`,
       data: {
         totalBonus: result.totalBonus,
-        levels: result.levels,
+        levels: result.levels.map((lvl) => ({
+          level: lvl.level,
+          rate: lvl.rate,
+          profitOmzet: lvl.profitOmzet,
+          memberCount: lvl.memberCount,
+          amount: lvl.amount,
+        })),
       },
     });
   } catch (error) {
