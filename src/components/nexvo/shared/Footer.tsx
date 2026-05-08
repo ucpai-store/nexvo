@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Mail, Phone, MapPin, ChevronRight, Heart } from 'lucide-react';
+import { Mail, Globe2, MapPin, ChevronRight, Heart } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useSiteStore } from '@/stores/site-store';
 import { getFileUrl } from '@/lib/file-url';
@@ -12,9 +12,9 @@ export default function Footer() {
 
   const quickLinks = [
     { label: 'Home', section: 'hero' },
-    { label: 'Produk', section: 'products' },
-    { label: 'Cara Kerja', section: 'how-it-works' },
-    { label: 'Testimoni', section: 'testimonials' },
+    { label: 'Products', section: 'products' },
+    { label: 'How It Works', section: 'how-it-works' },
+    { label: 'Testimonials', section: 'testimonials' },
   ];
 
   const handleLinkClick = (section: string) => {
@@ -44,7 +44,7 @@ export default function Footer() {
               <img src={logoUrl} alt="NEXVO" className="h-14 w-auto object-contain" onError={(e) => { (e.target as HTMLImageElement).src = '/nexvo-logo.png'; }} />
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
-              Platform manajemen aset digital berbasis komoditas terpercaya. Build Value, Grow Future.
+              A trusted commodity-based digital asset management platform. Build Value, Grow Future.
             </p>
             <div className="flex items-center gap-3">
               {['M', 'T', 'I', 'Y'].map((letter, i) => (
@@ -66,7 +66,7 @@ export default function Footer() {
             transition={{ delay: 0.1 }}
           >
             <h4 className="text-foreground font-semibold mb-4 text-sm uppercase tracking-wider">
-              Navigasi
+              Navigation
             </h4>
             <ul className="space-y-2.5">
               {quickLinks.map((link) => (
@@ -91,10 +91,10 @@ export default function Footer() {
             transition={{ delay: 0.2 }}
           >
             <h4 className="text-foreground font-semibold mb-4 text-sm uppercase tracking-wider">
-              Layanan
+              Services
             </h4>
             <ul className="space-y-2.5">
-              {['Manajemen Aset', 'Investasi Komoditas', 'Profit Harian', 'Referral Program'].map(
+              {['Asset Management', 'Commodity Investment', 'Daily Profit', 'Referral Program'].map(
                 (item) => (
                   <li key={item}>
                     <button
@@ -118,7 +118,7 @@ export default function Footer() {
             transition={{ delay: 0.3 }}
           >
             <h4 className="text-foreground font-semibold mb-4 text-sm uppercase tracking-wider">
-              Kontak
+              Contact
             </h4>
             <ul className="space-y-3">
               <li className="flex items-start gap-3 text-muted-foreground text-sm">
@@ -126,12 +126,12 @@ export default function Footer() {
                 <span>support@nexvo.id</span>
               </li>
               <li className="flex items-start gap-3 text-muted-foreground text-sm">
-                <Phone className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
-                <span>+62 812-3456-7890</span>
+                <Globe2 className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
+                <span>www.nexvo.id</span>
               </li>
               <li className="flex items-start gap-3 text-muted-foreground text-sm">
                 <MapPin className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
-                <span>Jakarta, Indonesia</span>
+                <span>Singapore</span>
               </li>
             </ul>
           </motion.div>
@@ -143,7 +143,7 @@ export default function Footer() {
             &copy; {new Date().getFullYear()} NEXVO. All rights reserved.
           </p>
           <p className="text-muted-foreground text-xs flex items-center gap-1">
-            Made with <Heart className="w-3 h-3 text-red-500 fill-red-500" /> in Indonesia
+            Made with <Heart className="w-3 h-3 text-red-500 fill-red-500" /> Worldwide
           </p>
         </div>
       </div>
