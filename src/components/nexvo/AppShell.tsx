@@ -13,6 +13,7 @@ const RegisterPage = dynamic(() => import('@/components/nexvo/pages/RegisterPage
 const OTPPage = dynamic(() => import('@/components/nexvo/pages/OTPPage'), { ssr: false });
 const ForgotPasswordPage = dynamic(() => import('@/components/nexvo/pages/ForgotPasswordPage'), { ssr: false });
 const AdminLoginPage = dynamic(() => import('@/components/nexvo/pages/AdminLoginPage'), { ssr: false });
+const HomePage = dynamic(() => import('@/components/nexvo/pages/HomePage'), { ssr: false });
 const UserDashboard = dynamic(() => import('@/components/nexvo/pages/UserDashboard'), { ssr: false });
 const BankPage = dynamic(() => import('@/components/nexvo/pages/BankPage'), { ssr: false });
 const DepositPage = dynamic(() => import('@/components/nexvo/pages/DepositPage'), { ssr: false });
@@ -134,7 +135,7 @@ export default function AppShell() {
   // ────────────────────────────────────────────────
   if (token) {
     const userPages: Record<string, React.ReactNode> = {
-      home: <UserDashboard />,
+      home: <HomePage />,
       dashboard: <UserDashboard />,
       products: <ProductsPage />,
       'product-detail': <ProductDetailPage />,
@@ -152,13 +153,13 @@ export default function AppShell() {
       download: <DownloadPage />,
     };
 
-    // If authenticated user on login/register/otp/forgot-password → redirect to dashboard
-    if (['login', 'register', 'otp', 'forgot-password', 'home'].includes(currentPage)) {
+    // If authenticated user on auth pages (login/register/otp/forgot-password) → redirect to home
+    if (['login', 'register', 'otp', 'forgot-password'].includes(currentPage)) {
       return (
         <div className="min-h-screen bg-[#070B14] flex flex-col">
           <UserHeader />
           <main className="flex-1">
-            <UserDashboard />
+            <HomePage />
           </main>
           <div className="h-16 md:hidden" />
           <AIChatBubble />
@@ -180,12 +181,12 @@ export default function AppShell() {
       );
     }
 
-    // Fallback for authenticated user
+    // Fallback for authenticated user → show home
     return (
       <div className="min-h-screen bg-[#070B14] flex flex-col">
         <UserHeader />
         <main className="flex-1">
-          <UserDashboard />
+          <HomePage />
         </main>
         <div className="h-16 md:hidden" />
         <AIChatBubble />

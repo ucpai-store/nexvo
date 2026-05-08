@@ -71,7 +71,7 @@ export default function LoginPage() {
         }
 
         toast({ title: 'Success', description: t('auth.loginSuccess') });
-        navigate('dashboard');
+        navigate('home');
       } else {
         // Check if email not verified - auto-redirect to OTP page
         if (data.code === 'EMAIL_NOT_VERIFIED') {
