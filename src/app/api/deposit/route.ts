@@ -3,6 +3,34 @@ import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { notifyBot } from '@/lib/bot-notification';
 
+/**
+ * Generate a unique 6-character alphanumeric deposit ID like DP-A3F8K2
+ */
+function generateDepositId(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // exclude confusing chars like O,0,I,1
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `DP-${code}`;
+}
+
+/**
+ * Generate a truly unique deposit ID (retry if collision)
+ */
+async function getUniqueDepositId(): Promise<string> {
+  let depositId = generateDepositId();
+  let attempts = 0;
+  while (attempts < 10) {
+    const existing = await db.deposit.findUnique({ where: { depositId } });
+    if (!existing) return depositId;
+    depositId = generateDepositId();
+    attempts++;
+  }
+  // Fallback with timestamp suffix
+  return `DP-${Date.now().toString(36).toUpperCase()}`;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
@@ -25,8 +53,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Minimum deposit is Rp100,000' }, { status: 400 });
     }
 
+    // Generate unique deposit ID
+    const depositId = await getUniqueDepositId();
+
     const deposit = await db.deposit.create({
       data: {
+        depositId,
         userId: user.id,
         amount,
         proofImage: proofImage || '',
@@ -41,7 +73,7 @@ export async function POST(request: NextRequest) {
 
     // Notify WhatsApp bot about new deposit for admin approval
     await notifyBot('deposit_pending', {
-      depositId: deposit.id,
+      depositId: deposit.depositId,
       userId: user.id,
       userName: user.name || user.userId,
       whatsapp: user.whatsapp,

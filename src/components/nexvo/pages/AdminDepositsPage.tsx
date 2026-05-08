@@ -192,6 +192,7 @@ export default function AdminDepositsPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-[#D4AF37]/10 hover:bg-transparent">
+                    <TableHead className="text-muted-foreground text-xs">Deposit ID</TableHead>
                     <TableHead className="text-muted-foreground text-xs">User</TableHead>
                     <TableHead className="text-muted-foreground text-xs">Jumlah</TableHead>
                     <TableHead className="text-muted-foreground text-xs">Bukti</TableHead>
@@ -205,6 +206,9 @@ export default function AdminDepositsPage() {
                     const sc = statusConfig[deposit.status] || statusConfig.pending;
                     return (
                       <TableRow key={deposit.id} className="border-[#D4AF37]/5 hover:bg-white/[0.02]">
+                        <TableCell>
+                          <span className="text-[#D4AF37] font-mono font-bold text-xs bg-[#D4AF37]/10 px-2 py-0.5 rounded-md">{deposit.depositId || '-'}</span>
+                        </TableCell>
                         <TableCell>
                           <p className="text-foreground text-sm font-medium">{deposit.user?.name || 'Unknown'}</p>
                           <p className="text-muted-foreground text-xs">{deposit.user?.userId}</p>
@@ -274,7 +278,8 @@ export default function AdminDepositsPage() {
                   <div key={deposit.id} className="glass rounded-xl p-4">
                     <div className="flex items-center justify-between mb-2">
                       <div>
-                        <p className="text-foreground text-sm font-medium">{deposit.user?.name}</p>
+                        <span className="text-[#D4AF37] font-mono font-bold text-xs bg-[#D4AF37]/10 px-2 py-0.5 rounded-md mr-2">{deposit.depositId || '-'}</span>
+                        <p className="text-foreground text-sm font-medium mt-1">{deposit.user?.name}</p>
                         <p className="text-muted-foreground text-xs">{deposit.user?.userId}</p>
                       </div>
                       <Badge className={`${sc.bg} ${sc.color} border-0 text-[10px]`}>{sc.label}</Badge>

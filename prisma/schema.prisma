@@ -79,6 +79,7 @@ model Product {
 
 model Deposit {
   id              String   @id @default(cuid())
+  depositId       String   @unique  // Human-readable ID like DP-XXXXXX
   userId          String
   amount          Float
   proofImage      String   @default("")

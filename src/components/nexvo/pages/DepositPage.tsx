@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowDownCircle, Upload, CheckCircle2,
-  Clock, XCircle, Camera, Loader2, AlertTriangle, RefreshCw,
+  ArrowDownCircle, CheckCircle2,
+  Clock, XCircle, Loader2, AlertTriangle, RefreshCw,
   QrCode, Copy, Check, ChevronRight,
-  ShoppingBag, Wallet, ArrowLeft
+  ShoppingBag, Wallet, ArrowLeft, MessageCircle, Phone
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAppStore } from '@/stores/app-store';
@@ -34,6 +34,7 @@ interface PaymentMethod {
 
 interface Deposit {
   id: string;
+  depositId: string;
   amount: number;
   proofImage: string;
   status: string;
@@ -41,6 +42,13 @@ interface Deposit {
   paymentType: string;
   paymentName: string;
   createdAt: string;
+}
+
+interface WhatsAppAdmin {
+  id: string;
+  name: string;
+  phone: string;
+  order: number;
 }
 
 const presetAmounts = [
@@ -108,16 +116,16 @@ export default function DepositPage() {
   const { pageData, navigate } = useAppStore();
   const t = useT();
   const [amount, setAmount] = useState('');
-  const [proofImage, setProofImage] = useState<File | null>(null);
-  const [proofPreview, setProofPreview] = useState<string>('');
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [whatsappAdmins, setWhatsappAdmins] = useState<WhatsAppAdmin[]>([]);
   const [activeTab, setActiveTab] = useState<'qris' | 'usdt'>('qris');
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [lastDepositId, setLastDepositId] = useState<string | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Payment context from product/investment purchase
   const purpose = pageData?.purpose as string | undefined;
@@ -134,6 +142,9 @@ export default function DepositPage() {
   // Check if user has enough balance to buy directly
   const targetAmount = prefillAmount || 0;
   const hasEnoughBalance = (user?.mainBalance || 0) >= targetAmount && (isProductPurchase || isInvestmentPurchase) && targetAmount > 0;
+
+  // Get primary admin WhatsApp number
+  const primaryAdminPhone = whatsappAdmins.length > 0 ? whatsappAdmins[0].phone : '';
 
   const handleBuyWithBalance = async () => {
     if (!token) return;
@@ -184,15 +195,18 @@ export default function DepositPage() {
   const fetchData = useCallback(async () => {
     if (!token) return;
     try {
-      const [depositRes, paymentRes] = await Promise.all([
+      const [depositRes, paymentRes, waRes] = await Promise.all([
         fetch('/api/deposit', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/payment-methods'),
+        fetch('/api/whatsapp'),
       ]);
       const depositData = await depositRes.json();
       const paymentData = await paymentRes.json();
+      const waData = await waRes.json();
 
       if (depositData.success) setDeposits(depositData.data || []);
       if (paymentData.success) setPaymentMethods(paymentData.data || []);
+      if (waData.success) setWhatsappAdmins(waData.data || []);
     } catch {
       setError(t('common.error'));
     } finally {
@@ -223,20 +237,6 @@ export default function DepositPage() {
 
   const filteredMethods = paymentMethods.filter((pm) => pm.type === activeTab || (activeTab === 'usdt' && pm.type === 'crypto'));
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast({ title: 'Error', description: t('common.error'), variant: 'destructive' });
-        return;
-      }
-      setProofImage(file);
-      const reader = new FileReader();
-      reader.onload = () => setProofPreview(reader.result as string);
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = parseInt(amount.replace(/[^0-9]/g, ''));
@@ -252,26 +252,6 @@ export default function DepositPage() {
 
     setSubmitting(true);
     try {
-      let filePath = '';
-
-      if (proofImage) {
-        const formData = new FormData();
-        formData.append('file', proofImage);
-        const uploadRes = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        const uploadData = await uploadRes.json();
-        if (uploadData.success) {
-          filePath = uploadData.data.url || uploadData.data.filePath || '';
-        } else {
-          toast({ title: 'Upload Failed', description: t('deposit.uploadFailed'), variant: 'destructive' });
-          setSubmitting(false);
-          return;
-        }
-      }
-
       const res = await fetch('/api/deposit', {
         method: 'POST',
         headers: {
@@ -280,7 +260,7 @@ export default function DepositPage() {
         },
         body: JSON.stringify({
           amount: numAmount,
-          proofImage: filePath,
+          proofImage: '', // No upload on web - sent via WhatsApp
           paymentMethodId: selectedPayment?.id || null,
           paymentType: selectedPayment?.type || activeTab,
           paymentName: selectedPayment?.name || '',
@@ -290,18 +270,10 @@ export default function DepositPage() {
       const data = await res.json();
 
       if (data.success) {
-        const successMsg = isProductPurchase 
-          ? 'Deposit submitted successfully. Once approved, the balance can be used to purchase products.'
-          : isInvestmentPurchase
-          ? 'Deposit submitted successfully. Once approved, the balance can be used for investment.'
-          : 'Deposit submitted successfully. Waiting for admin confirmation.';
-        toast({ title: 'Success', description: successMsg });
+        const newDepositId = data.data?.depositId || '';
+        setLastDepositId(newDepositId);
+        setShowSuccessModal(true);
         setAmount('');
-        setProofImage(null);
-        setProofPreview('');
-        if (fileInputRef.current) fileInputRef.current.value = '';
-
-        // Refresh user data
         await hydrateUser();
         fetchData();
       } else {
@@ -312,6 +284,18 @@ export default function DepositPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleChatAdmin = () => {
+    if (!primaryAdminPhone) {
+      toast({ title: 'Error', description: 'Admin WhatsApp number not available', variant: 'destructive' });
+      return;
+    }
+    const msg = encodeURIComponent(
+      `Halo Admin NEXVO,\n\nSaya ingin konfirmasi deposit:\n\n🆔 Deposit ID: ${lastDepositId}\n💰 Amount: ${formatRupiah(parseInt(amount || '0'))}\n📋 Payment: ${selectedPayment?.name || '-'}\n\nBerikut saya lampirkan bukti transfer. Mohon segera diproses. Terima kasih!`
+    );
+    const phone = primaryAdminPhone.replace(/[^0-9]/g, '');
+    window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
   };
 
   const formatAmountDisplay = (val: string) => {
@@ -360,9 +344,63 @@ export default function DepositPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      {/* ─── Success Modal ─── */}
+      <AnimatePresence>
+        {showSuccessModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center px-4 bg-black/60 backdrop-blur-sm"
+            onClick={() => setShowSuccessModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-strong rounded-3xl p-6 sm:p-8 max-w-sm w-full glow-gold-strong"
+            >
+              <div className="text-center">
+                {/* Success Icon */}
+                <div className="w-16 h-16 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle2 className="w-9 h-9 text-emerald-400" />
+                </div>
+                <h2 className="text-foreground text-lg font-bold mb-1">Deposit Submitted!</h2>
+                <p className="text-muted-foreground text-sm mb-4">Send your deposit ID and transfer proof to admin via WhatsApp for approval.</p>
+
+                {/* Deposit ID Card */}
+                <div className="glass rounded-xl p-4 mb-5">
+                  <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Deposit ID</p>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-gold-gradient text-2xl font-bold font-mono tracking-wider">{lastDepositId}</span>
+                    <CopyButton text={lastDepositId || ''} t={t} />
+                  </div>
+                </div>
+
+                {/* WhatsApp Button */}
+                <Button
+                  onClick={handleChatAdmin}
+                  className="w-full h-12 bg-[#25D366] text-white font-semibold rounded-xl hover:bg-[#20BD5A] transition-all text-sm mb-3"
+                >
+                  <MessageCircle className="w-5 h-5 mr-2" />
+                  Chat Admin via WhatsApp
+                </Button>
+
+                <button
+                  onClick={() => setShowSuccessModal(false)}
+                  className="text-muted-foreground text-sm hover:text-foreground transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div>
-        {/* Back button when coming from product/investment */}
         {(isProductPurchase || isInvestmentPurchase) && (
           <button
             onClick={() => navigate(isProductPurchase ? 'products' : 'paket')}
@@ -383,6 +421,23 @@ export default function DepositPage() {
             : t('deposit.topUpBalance')}
         </p>
       </div>
+
+      {/* Info Banner - Send proof via WhatsApp */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-gold glow-gold rounded-2xl p-4 flex items-start gap-3"
+      >
+        <div className="w-10 h-10 rounded-xl bg-[#25D366]/15 flex items-center justify-center shrink-0">
+          <MessageCircle className="w-5 h-5 text-[#25D366]" />
+        </div>
+        <div>
+          <p className="text-foreground text-sm font-medium">Kirim Bukti Transfer via WhatsApp</p>
+          <p className="text-muted-foreground text-xs leading-relaxed mt-0.5">
+            After submitting deposit, you will receive a <strong className="text-[#D4AF37]">Deposit ID</strong>. Send the ID and your transfer proof to admin via WhatsApp for approval.
+          </p>
+        </div>
+      </motion.div>
 
       {/* Payment Purpose Card */}
       {(isProductPurchase || isInvestmentPurchase) && (
@@ -417,7 +472,6 @@ export default function DepositPage() {
             </span>
           </div>
 
-          {/* Buy with Balance Option */}
           {hasEnoughBalance && (
             <div className="mt-4 p-4 rounded-xl bg-emerald-400/5 border border-emerald-400/20">
               <div className="flex items-center gap-2 mb-2">
@@ -672,52 +726,6 @@ export default function DepositPage() {
             ))}
           </div>
 
-          {/* Upload Proof */}
-          <div className="space-y-2">
-            <Label className="text-foreground text-sm font-medium">{t('deposit.uploadProofLabel')}</Label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            {proofPreview ? (
-              <div className="relative glass rounded-xl p-3">
-                <img
-                  src={proofPreview}
-                  alt="Preview"
-                  className="w-full max-h-48 object-contain rounded-lg"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProofImage(null);
-                    setProofPreview('');
-                    if (fileInputRef.current) fileInputRef.current.value = '';
-                  }}
-                  className="absolute top-5 right-5 p-1.5 rounded-lg bg-red-500/80 text-white hover:bg-red-500 transition-colors"
-                >
-                  <XCircle className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full glass rounded-xl p-8 flex flex-col items-center gap-3 hover:glow-gold transition-all group cursor-pointer"
-              >
-                <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Camera className="w-6 h-6 text-[#D4AF37]" />
-                </div>
-                <div className="text-center">
-                  <p className="text-foreground text-sm font-medium">{t('deposit.uploadTransfer')}</p>
-                  <p className="text-muted-foreground text-xs">{t('deposit.maxFileSize')}</p>
-                </div>
-              </button>
-            )}
-          </div>
-
           {/* Submit */}
           <Button
             type="submit"
@@ -770,8 +778,12 @@ export default function DepositPage() {
                   <ArrowDownCircle className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-foreground text-sm font-medium">{t('deposit.title')}</p>
+                    {/* Deposit ID Badge */}
+                    <span className="text-[10px] font-mono font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2 py-0.5 rounded-md">
+                      {deposit.depositId}
+                    </span>
                     {deposit.paymentName && (
                       <Badge className="bg-white/5 text-muted-foreground text-[9px] border-0 px-1.5 py-0">
                         {deposit.paymentName}
@@ -779,6 +791,23 @@ export default function DepositPage() {
                     )}
                   </div>
                   <p className="text-muted-foreground text-xs">{formatDate(deposit.createdAt)}</p>
+                  {deposit.status === 'pending' && (
+                    <button
+                      onClick={() => {
+                        const msg = encodeURIComponent(
+                          `Halo Admin NEXVO,\n\nSaya ingin konfirmasi deposit:\n\n🆔 Deposit ID: ${deposit.depositId}\n💰 Amount: ${formatRupiah(deposit.amount)}\n\nBerikut saya lampirkan bukti transfer. Mohon segera diproses. Terima kasih!`
+                        );
+                        const phone = primaryAdminPhone.replace(/[^0-9]/g, '');
+                        if (phone) {
+                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                        }
+                      }}
+                      className="flex items-center gap-1 text-[#25D366] text-[10px] font-medium mt-1 hover:underline"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                      Chat Admin
+                    </button>
+                  )}
                   {deposit.note && (
                     <p className="text-muted-foreground text-xs mt-0.5 italic">{deposit.note}</p>
                   )}
