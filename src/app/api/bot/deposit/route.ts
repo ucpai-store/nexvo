@@ -2,6 +2,33 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { validateApiKey } from '@/lib/api-key';
 
+/**
+ * Generate a unique 6-character alphanumeric deposit ID like DP-A3F8K2
+ */
+function generateDepositId(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `DP-${code}`;
+}
+
+/**
+ * Generate a truly unique deposit ID (retry if collision)
+ */
+async function getUniqueDepositId(): Promise<string> {
+  let depositId = generateDepositId();
+  let attempts = 0;
+  while (attempts < 10) {
+    const existing = await db.deposit.findUnique({ where: { depositId } });
+    if (!existing) return depositId;
+    depositId = generateDepositId();
+    attempts++;
+  }
+  return `DP-${Date.now().toString(36).toUpperCase()}`;
+}
+
 // POST - Bot deposit (requires API key)
 export async function POST(request: NextRequest) {
   try {
@@ -54,9 +81,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Generate unique deposit ID
+    const depositId = await getUniqueDepositId();
+
     // Create deposit record with status "pending"
     const deposit = await db.deposit.create({
       data: {
+        depositId,
         userId: user.id,
         amount,
         proofImage: '',
@@ -68,7 +99,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        depositId: deposit.id,
+        id: deposit.id,
+        depositId: deposit.depositId,
         amount: deposit.amount,
         status: deposit.status,
       },

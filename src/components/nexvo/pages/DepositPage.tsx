@@ -125,6 +125,8 @@ export default function DepositPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [lastDepositId, setLastDepositId] = useState<string | null>(null);
+  const [lastDepositAmount, setLastDepositAmount] = useState<number>(0);
+  const [lastDepositPayment, setLastDepositPayment] = useState<string>('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Payment context from product/investment purchase
@@ -272,6 +274,8 @@ export default function DepositPage() {
       if (data.success) {
         const newDepositId = data.data?.depositId || '';
         setLastDepositId(newDepositId);
+        setLastDepositAmount(numAmount);
+        setLastDepositPayment(selectedPayment?.name || activeTab.toUpperCase());
         setShowSuccessModal(true);
         setAmount('');
         await hydrateUser();
@@ -286,13 +290,16 @@ export default function DepositPage() {
     }
   };
 
-  const handleChatAdmin = () => {
+  const handleChatAdmin = (depositId?: string, depositAmount?: number, paymentName?: string) => {
     if (!primaryAdminPhone) {
-      toast({ title: 'Error', description: 'Admin WhatsApp number not available', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Admin WhatsApp number not available. Please contact support.', variant: 'destructive' });
       return;
     }
+    const id = depositId || lastDepositId || '';
+    const amt = depositAmount || lastDepositAmount || 0;
+    const pay = paymentName || lastDepositPayment || '-';
     const msg = encodeURIComponent(
-      `Halo Admin NEXVO,\n\nSaya ingin konfirmasi deposit:\n\n🆔 Deposit ID: ${lastDepositId}\n💰 Amount: ${formatRupiah(parseInt(amount || '0'))}\n📋 Payment: ${selectedPayment?.name || '-'}\n\nBerikut saya lampirkan bukti transfer. Mohon segera diproses. Terima kasih!`
+      `Hello NEXVO Admin,\n\nI would like to confirm my deposit:\n\n🆔 Deposit ID: ${id}\n💰 Amount: ${formatRupiah(amt)}\n📋 Payment Method: ${pay}\n\nI will attach my transfer proof here. Please process ASAP. Thank you!`
     );
     const phone = primaryAdminPhone.replace(/[^0-9]/g, '');
     window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
@@ -369,23 +376,34 @@ export default function DepositPage() {
                 <h2 className="text-foreground text-lg font-bold mb-1">Deposit Submitted!</h2>
                 <p className="text-muted-foreground text-sm mb-4">Send your deposit ID and transfer proof to admin via WhatsApp for approval.</p>
 
-                {/* Deposit ID Card */}
-                <div className="glass rounded-xl p-4 mb-5">
-                  <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Deposit ID</p>
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-gold-gradient text-2xl font-bold font-mono tracking-wider">{lastDepositId}</span>
-                    <CopyButton text={lastDepositId || ''} t={t} />
+                {/* Deposit Info Card */}
+                <div className="glass rounded-xl p-4 mb-5 space-y-3">
+                  <div>
+                    <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Deposit ID</p>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-gold-gradient text-2xl font-bold font-mono tracking-wider">{lastDepositId}</span>
+                      <CopyButton text={lastDepositId || ''} t={t} />
+                    </div>
+                  </div>
+                  <div className="border-t border-white/5 pt-3">
+                    <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Amount</p>
+                    <p className="text-emerald-400 text-xl font-bold">{formatRupiah(lastDepositAmount)}</p>
+                  </div>
+                  <div className="border-t border-white/5 pt-3">
+                    <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-1">Payment Method</p>
+                    <p className="text-foreground text-sm font-medium">{lastDepositPayment}</p>
                   </div>
                 </div>
 
-                {/* WhatsApp Button */}
+                {/* WhatsApp Button - Primary CTA */}
                 <Button
-                  onClick={handleChatAdmin}
-                  className="w-full h-12 bg-[#25D366] text-white font-semibold rounded-xl hover:bg-[#20BD5A] transition-all text-sm mb-3"
+                  onClick={() => handleChatAdmin()}
+                  className="w-full h-14 bg-[#25D366] text-white font-bold rounded-xl hover:bg-[#20BD5A] transition-all text-base mb-2 shadow-lg shadow-[#25D366]/20"
                 >
-                  <MessageCircle className="w-5 h-5 mr-2" />
+                  <Phone className="w-5 h-5 mr-2" />
                   Chat Admin via WhatsApp
                 </Button>
+                <p className="text-muted-foreground text-[10px] mb-3">Auto-sends your Deposit ID &amp; Amount to admin</p>
 
                 <button
                   onClick={() => setShowSuccessModal(false)}
@@ -793,18 +811,10 @@ export default function DepositPage() {
                   <p className="text-muted-foreground text-xs">{formatDate(deposit.createdAt)}</p>
                   {deposit.status === 'pending' && (
                     <button
-                      onClick={() => {
-                        const msg = encodeURIComponent(
-                          `Halo Admin NEXVO,\n\nSaya ingin konfirmasi deposit:\n\n🆔 Deposit ID: ${deposit.depositId}\n💰 Amount: ${formatRupiah(deposit.amount)}\n\nBerikut saya lampirkan bukti transfer. Mohon segera diproses. Terima kasih!`
-                        );
-                        const phone = primaryAdminPhone.replace(/[^0-9]/g, '');
-                        if (phone) {
-                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
-                        }
-                      }}
-                      className="flex items-center gap-1 text-[#25D366] text-[10px] font-medium mt-1 hover:underline"
+                      onClick={() => handleChatAdmin(deposit.depositId, deposit.amount, deposit.paymentName)}
+                      className="inline-flex items-center gap-1.5 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#25D366] text-[11px] font-semibold px-3 py-1.5 rounded-lg mt-1.5 transition-all"
                     >
-                      <MessageCircle className="w-3 h-3" />
+                      <Phone className="w-3.5 h-3.5" />
                       Chat Admin
                     </button>
                   )}

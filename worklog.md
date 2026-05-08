@@ -124,3 +124,33 @@ Stage Summary:
 - Solar Network visual removed from PaketPage
 - Paket (investment packages) feature remains intact
 - All other pages only had generic "network error" messages which are unrelated
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix deposit errors and add WhatsApp chat admin button with auto-filled deposit ID and amount
+
+Work Log:
+- Identified root cause of deposit 500 error: Prisma client was not regenerated after depositId field was added to schema
+- Ran `bun run db:push` to regenerate Prisma client (confirmed depositId field now in client types)
+- Fixed critical bug: `handleChatAdmin` was using `amount` state which gets cleared after submission, resulting in Rp0 in WhatsApp message
+- Added `lastDepositAmount` and `lastDepositPayment` state variables to preserve deposit info after form reset
+- Updated `handleChatAdmin` to accept optional parameters (depositId, depositAmount, paymentName) for reuse in deposit history
+- Changed WhatsApp message from Indonesian ("Halo Admin NEXVO") to English ("Hello NEXVO Admin")
+- Enhanced success modal: now shows Deposit ID + Amount + Payment Method in a detailed card
+- Made WhatsApp button more prominent (h-14, font-bold, shadow-lg, Phone icon)
+- Added "Auto-sends your Deposit ID & Amount to admin" hint text under the button
+- Updated deposit history "Chat Admin" button from plain text link to styled button with Phone icon and green background
+- Fixed bot deposit API (`/api/bot/deposit/route.ts`) to generate DP-XXXXXX format depositId (was missing before)
+- Fixed bot deposit approve/reject APIs to support both cuid and DP-XXXXXX format for deposit lookup
+- Fixed bot deposit approve response to return `depositId` (DP-XXXXXX) instead of `id` (cuid)
+- Ran lint: no errors
+
+Stage Summary:
+- Deposit creation error (500) fixed by regenerating Prisma client
+- WhatsApp chat button now properly auto-fills Deposit ID + Amount + Payment Method
+- Success modal shows all deposit details with prominent WhatsApp CTA button
+- Deposit history has styled "Chat Admin" button for pending deposits
+- Bot API deposit creation now generates proper DP-XXXXXX depositId
+- Bot API approve/reject now supports DP-XXXXXX format for deposit lookup
+- All WhatsApp messages converted to English

@@ -32,8 +32,10 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Find the deposit
-    const deposit = await db.deposit.findUnique({ where: { id: depositId } });
+    // Find the deposit - support both cuid and DP-XXXXXX format
+    const deposit = depositId.startsWith('DP-')
+      ? await db.deposit.findUnique({ where: { depositId } })
+      : await db.deposit.findUnique({ where: { id: depositId } });
     if (!deposit) {
       return NextResponse.json(
         { success: false, error: 'Deposit not found' },
@@ -50,7 +52,7 @@ export async function PUT(request: NextRequest) {
 
     // Update deposit status to rejected
     const updatedDeposit = await db.deposit.update({
-      where: { id: depositId },
+      where: { id: deposit.id },
       data: {
         status: 'rejected',
         note: note || '',
@@ -60,7 +62,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        depositId: updatedDeposit.id,
+        depositId: updatedDeposit.depositId,
         status: updatedDeposit.status,
       },
     });
