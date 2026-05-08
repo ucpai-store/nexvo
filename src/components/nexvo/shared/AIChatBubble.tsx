@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Bot, User, Loader2 } from 'lucide-react';
+import { X, Send, User, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useT } from '@/lib/i18n';
 
@@ -79,8 +79,8 @@ export default function AIChatBubble() {
             {/* Header */}
             <div className="bg-gradient-to-r from-[#D4AF37] to-[#F0D060] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#070B14]/20 flex items-center justify-center">
-                  <Bot className="w-5 h-5 text-[#070B14]" />
+                <div className="w-10 h-10 rounded-2xl bg-[#070B14]/20 flex items-center justify-center overflow-hidden">
+                  <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-full h-full object-cover rounded-2xl" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-[#070B14] text-sm">{t('ai.assistant')}</h3>
@@ -110,7 +110,7 @@ export default function AIChatBubble() {
                     {msg.role === 'user' ? (
                       <User className="w-4 h-4 text-[#D4AF37]" />
                     ) : (
-                      <Bot className="w-4 h-4 text-[#3B82F6]" />
+                      <img src="/nexvo-ai-icon.jpeg" alt="AI" className="w-full h-full object-cover rounded-xl" />
                     )}
                   </div>
                   <div className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
@@ -124,8 +124,8 @@ export default function AIChatBubble() {
               ))}
               {isLoading && (
                 <div className="flex gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#1E3A5F]/30 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 text-[#3B82F6]" />
+                  <div className="w-8 h-8 rounded-xl bg-[#1E3A5F]/30 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="/nexvo-ai-icon.jpeg" alt="AI" className="w-full h-full object-cover rounded-xl" />
                   </div>
                   <div className="bg-[#1E3A5F]/30 px-4 py-3 rounded-2xl rounded-tl-md">
                     <Loader2 className="w-4 h-4 text-[#D4AF37] animate-spin" />
@@ -163,14 +163,14 @@ export default function AIChatBubble() {
       {/* Floating Button */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold hover:scale-105 transition-transform"
+        className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 md:bottom-8 md:right-6 z-50 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D060] flex items-center justify-center shadow-lg glow-gold hover:scale-105 transition-transform overflow-hidden"
         whileTap={{ scale: 0.95 }}
         animate={{ rotate: isOpen ? 180 : 0 }}
       >
         {isOpen ? (
           <X className="w-5 h-5 sm:w-6 sm:h-6 text-[#070B14]" />
         ) : (
-          <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6 text-[#070B14]" />
+          <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl" />
         )}
       </motion.button>
     </>
