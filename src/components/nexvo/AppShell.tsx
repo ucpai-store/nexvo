@@ -25,7 +25,6 @@ const DownloadPage = dynamic(() => import('@/components/nexvo/pages/DownloadPage
 const ProductsPage = dynamic(() => import('@/components/nexvo/pages/ProductsPage'), { ssr: false });
 const ProductDetailPage = dynamic(() => import('@/components/nexvo/pages/ProductDetailPage'), { ssr: false });
 const PaketPage = dynamic(() => import('@/components/nexvo/pages/PaketPage'), { ssr: false });
-const NetworkPage = dynamic(() => import('@/components/nexvo/pages/NetworkPage'), { ssr: false });
 const AssetPage = dynamic(() => import('@/components/nexvo/pages/AssetPage'), { ssr: false });
 const SalaryBonusPage = dynamic(() => import('@/components/nexvo/pages/SalaryBonusPage'), { ssr: false });
 const MatchingBonusPage = dynamic(() => import('@/components/nexvo/pages/MatchingBonusPage'), { ssr: false });
@@ -142,7 +141,6 @@ export default function AppShell() {
       deposit: <DepositPage />,
       withdraw: <WithdrawPage />,
       paket: <PaketPage />,
-      network: <NetworkPage />,
       bank: <BankPage />,
       history: <HistoryPage />,
       settings: <SettingsPage />,

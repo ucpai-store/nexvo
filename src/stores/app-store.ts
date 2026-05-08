@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export type Page = 
   | 'home' | 'login' | 'register' | 'otp' | 'forgot-password'
   | 'dashboard' | 'products' | 'product-detail' | 'deposit' | 'withdraw'
-  | 'bank' | 'history' | 'settings' | 'referral' | 'download' | 'paket' | 'network' | 'assets'
+  | 'bank' | 'history' | 'settings' | 'referral' | 'download' | 'paket' | 'assets'
   | 'salary-bonus' | 'matching-bonus'
   | 'admin-login' | 'admin-dashboard' | 'admin-users' | 'admin-products'
   | 'admin-deposits' | 'admin-withdrawals' | 'admin-asset' | 'admin-payment'

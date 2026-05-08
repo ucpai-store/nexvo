@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   TrendingUp, ShieldCheck, Clock, Loader2,
-  AlertTriangle, RefreshCw, Users, Award, Gift, Sun,
+  AlertTriangle, RefreshCw, Users, Award, Gift,
   ChevronRight, Wallet, CheckCircle2
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
@@ -62,108 +62,6 @@ const rewardBonusData = [
   { level: 4, omzet: '25JT', reward: '2.5JT', color: 'text-purple-400/60', bg: 'bg-purple-400/5' },
   { level: 5, omzet: '50JT', reward: '5JT', color: 'text-purple-400/50', bg: 'bg-purple-400/4' },
 ];
-
-/* ───────── Solar Network SVG ───────── */
-function SolarNetworkSVG() {
-  return (
-    <svg viewBox="0 0 400 400" className="w-full max-w-[320px] mx-auto" fill="none">
-      {/* Radial lines from center */}
-      {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((angle) => {
-        const rad = (angle * Math.PI) / 180;
-        const x2 = 200 + Math.cos(rad) * 180;
-        const y2 = 200 + Math.sin(rad) * 180;
-        return (
-          <line
-            key={`ray-${angle}`}
-            x1="200" y1="200" x2={x2} y2={y2}
-            stroke="rgba(212,175,55,0.08)" strokeWidth="1"
-          />
-        );
-      })}
-
-      {/* Level rings */}
-      <circle cx="200" cy="200" r="60" stroke="rgba(212,175,55,0.12)" strokeWidth="1" strokeDasharray="4 4" />
-      <circle cx="200" cy="200" r="100" stroke="rgba(212,175,55,0.10)" strokeWidth="1" strokeDasharray="4 4" />
-      <circle cx="200" cy="200" r="140" stroke="rgba(212,175,55,0.08)" strokeWidth="1" strokeDasharray="4 4" />
-      <circle cx="200" cy="200" r="170" stroke="rgba(212,175,55,0.06)" strokeWidth="1" strokeDasharray="4 4" />
-
-      {/* Connection lines from center to level 1 nodes */}
-      {[0, 72, 144, 216, 288].map((angle) => {
-        const rad = (angle * Math.PI) / 180;
-        const x = 200 + Math.cos(rad) * 60;
-        const y = 200 + Math.sin(rad) * 60;
-        return (
-          <line key={`l1-line-${angle}`} x1="200" y1="200" x2={x} y2={y}
-            stroke="rgba(212,175,55,0.3)" strokeWidth="1.5" />
-        );
-      })}
-
-      {/* Level 1 nodes */}
-      {[0, 72, 144, 216, 288].map((angle) => {
-        const rad = (angle * Math.PI) / 180;
-        const x = 200 + Math.cos(rad) * 60;
-        const y = 200 + Math.sin(rad) * 60;
-        return (
-          <circle key={`l1-${angle}`} cx={x} cy={y} r="8"
-            fill="rgba(212,175,55,0.2)" stroke="rgba(212,175,55,0.5)" strokeWidth="1.5" />
-        );
-      })}
-
-      {/* Level 2 nodes */}
-      {[36, 108, 180, 252, 324].map((angle) => {
-        const rad = (angle * Math.PI) / 180;
-        const x = 200 + Math.cos(rad) * 100;
-        const y = 200 + Math.sin(rad) * 100;
-        return (
-          <circle key={`l2-${angle}`} cx={x} cy={y} r="6"
-            fill="rgba(212,175,55,0.12)" stroke="rgba(212,175,55,0.3)" strokeWidth="1" />
-        );
-      })}
-
-      {/* Level 3 nodes */}
-      {[0, 60, 120, 180, 240, 300].map((angle) => {
-        const rad = (angle * Math.PI) / 180;
-        const x = 200 + Math.cos(rad) * 140;
-        const y = 200 + Math.sin(rad) * 140;
-        return (
-          <circle key={`l3-${angle}`} cx={x} cy={y} r="5"
-            fill="rgba(212,175,55,0.08)" stroke="rgba(212,175,55,0.2)" strokeWidth="1" />
-        );
-      })}
-
-      {/* Level 4 nodes */}
-      {[30, 90, 150, 210, 270, 330].map((angle) => {
-        const rad = (angle * Math.PI) / 180;
-        const x = 200 + Math.cos(rad) * 170;
-        const y = 200 + Math.sin(rad) * 170;
-        return (
-          <circle key={`l4-${angle}`} cx={x} cy={y} r="4"
-            fill="rgba(212,175,55,0.06)" stroke="rgba(212,175,55,0.15)" strokeWidth="0.8" />
-        );
-      })}
-
-      {/* Center node (user) */}
-      <circle cx="200" cy="200" r="22" fill="rgba(212,175,55,0.15)" stroke="rgba(212,175,55,0.6)" strokeWidth="2" />
-      <circle cx="200" cy="200" r="14" fill="url(#goldGrad)" />
-      <defs>
-        <radialGradient id="goldGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#F0D060" />
-          <stop offset="100%" stopColor="#D4AF37" />
-        </radialGradient>
-      </defs>
-
-      {/* Center icon */}
-      <text x="200" y="205" textAnchor="middle" fill="#070B14" fontSize="12" fontWeight="bold">A</text>
-
-      {/* Level labels */}
-      <text x="200" y="38" textAnchor="middle" fill="rgba(212,175,55,0.4)" fontSize="10">Level 5</text>
-      <text x="200" y="72" textAnchor="middle" fill="rgba(212,175,55,0.5)" fontSize="10">Level 4</text>
-      <text x="200" y="102" textAnchor="middle" fill="rgba(212,175,55,0.6)" fontSize="10">Level 3</text>
-      <text x="200" y="138" textAnchor="middle" fill="rgba(212,175,55,0.7)" fontSize="10">Level 2</text>
-      <text x="265" y="220" textAnchor="start" fill="rgba(212,175,55,0.8)" fontSize="10">Level 1</text>
-    </svg>
-  );
-}
 
 /* ───────── Package Card Component ───────── */
 function PackageCard({
@@ -461,23 +359,6 @@ export default function PaketPage() {
           <p className="text-muted-foreground text-sm">{t('paket.noPackages')}</p>
         </div>
       )}
-
-      {/* Solar Network Visual */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="glass-strong rounded-2xl p-5 sm:p-8"
-      >
-        <div className="text-center mb-4">
-          <div className="flex items-center justify-center gap-2 mb-1">
-            <Sun className="w-5 h-5 text-[#D4AF37]" />
-            <h2 className="text-foreground font-semibold text-base sm:text-lg">{t('paket.solarNetwork')}</h2>
-          </div>
-          <p className="text-muted-foreground text-xs sm:text-sm">{t('paket.networkBonus')}</p>
-        </div>
-        <SolarNetworkSVG />
-      </motion.div>
 
       {/* Bonus Section */}
       <motion.div

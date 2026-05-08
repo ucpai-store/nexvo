@@ -100,3 +100,27 @@ Stage Summary:
 - 3 languages supported: English (🇺🇸 EN), Bahasa Indonesia (🇮🇩 ID), Chinese (🇨🇳 中文)
 - Language preference persisted in localStorage (key: nexvo-lang)
 - Default language: English
+---
+Task ID: 2
+Agent: Main Agent
+Task: Remove Jaringan Matahari feature completely, keep only Paket feature
+
+Work Log:
+- Found all references to network/Jaringan Matahari across the codebase
+- Removed NetworkPage import and route from AppShell.tsx
+- Removed network nav items from UserHeader.tsx (desktop nav and mobile bottom nav)
+- Removed Sun icon import from UserHeader.tsx (no longer used)
+- Removed 'network' from app-store.ts Page type
+- Removed SolarNetworkSVG component and its section from PaketPage.tsx
+- Removed Sun icon import from PaketPage.tsx
+- Deleted /src/components/nexvo/pages/NetworkPage.tsx
+- Deleted /src/app/api/network/route.ts
+- Ran lint: no errors
+- Dev server running without errors
+
+Stage Summary:
+- Jaringan Matahari feature completely removed from all navigation, routing, and pages
+- NetworkPage.tsx and /api/network route deleted
+- Solar Network visual removed from PaketPage
+- Paket (investment packages) feature remains intact
+- All other pages only had generic "network error" messages which are unrelated

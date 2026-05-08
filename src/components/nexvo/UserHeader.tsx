@@ -6,7 +6,7 @@ import {
   Shield, LayoutDashboard, ShoppingBag, Wallet,
   ArrowDownCircle, ArrowUpCircle, History, Users,
   Settings, LogOut, X, Menu, ChevronRight, Crown,
-  Home, Receipt, User, TrendingUp, Sun, Package,
+  Home, Receipt, User, TrendingUp, Package,
   Banknote, GitCompare
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
@@ -31,14 +31,12 @@ const desktopNavKeys: { key: string; page: Page; icon: React.ElementType }[] = [
   { key: 'nav.withdraw', page: 'withdraw', icon: ArrowUpCircle },
   { key: 'nav.history', page: 'history', icon: History },
   { key: 'nav.referral', page: 'referral', icon: Users },
-  { key: 'nav.network', page: 'network', icon: Sun },
 ];
 
 const mobileBottomKeys: { key: string; page: Page; icon: React.ElementType }[] = [
   { key: 'nav.home', page: 'home', icon: Home },
   { key: 'nav.dashboard', page: 'dashboard', icon: LayoutDashboard },
   { key: 'nav.wallet', page: 'deposit', icon: Wallet },
-  { key: 'nav.network', page: 'network', icon: Sun },
   { key: 'nav.profile', page: 'settings', icon: User },
 ];
 
