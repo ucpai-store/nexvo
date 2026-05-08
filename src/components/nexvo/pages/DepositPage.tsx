@@ -142,7 +142,7 @@ export default function DepositPage() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Admin fee (fetched from settings)
-  const [adminFee, setAdminFee] = useState<number>(5000);
+  const [adminFee, setAdminFee] = useState<number>(500);
 
   // Payment context
   const purpose = pageData?.purpose as string | undefined;
@@ -221,8 +221,8 @@ export default function DepositPage() {
       if (paymentData.success) setPaymentMethods(paymentData.data || []);
       if (waData.success) setWhatsappAdmins(waData.data || []);
       if (settingsData.success) {
-        const fee = parseFloat(settingsData.data?.deposit_fee || '5000');
-        setAdminFee(fee || 5000);
+        const fee = parseFloat(settingsData.data?.deposit_fee || '500');
+        setAdminFee(fee || 500);
       }
     } catch {
       setError(t('common.error'));
@@ -548,52 +548,7 @@ export default function DepositPage() {
           <AnimatePresence mode="wait">
             {step >= 1 && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-                {/* Payment Type Tabs */}
-                <div className="space-y-3">
-                  <Label className="text-foreground text-sm font-medium">{t('deposit.paymentMethod')}</Label>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {categoryTabKeys.map((tab) => {
-                      const Icon = tab.icon;
-                      const count = paymentMethods.filter((pm) => pm.type === tab.key || (tab.key === 'usdt' && pm.type === 'crypto')).length;
-                      const isActive = activeTab === tab.key;
-                      return (
-                        <button key={tab.key} type="button" onClick={() => { setActiveTab(tab.key); setHasConfirmedPayment(false); }}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${isActive ? 'bg-gold-gradient text-[#070B14] glow-gold' : 'glass text-muted-foreground hover:text-foreground'}`}>
-                          <Icon className="w-4 h-4" />
-                          {t(tab.labelKey)}
-                          {count > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#070B14]/20 text-[#070B14]' : 'bg-white/10 text-muted-foreground'}`}>{count}</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Payment Methods Grid */}
-                {filteredMethods.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                    {filteredMethods.map((pm) => {
-                      const isSelected = selectedPayment?.id === pm.id;
-                      return (
-                        <motion.button key={pm.id} type="button" onClick={() => { setSelectedPayment(pm); setHasConfirmedPayment(false); }}
-                          whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                          className={`relative flex flex-col items-center gap-2 p-3 rounded-xl transition-all ${isSelected ? 'glass-gold glow-gold border border-[#D4AF37]/40' : 'glass border border-transparent hover:border-border/50'}`}>
-                          {isSelected && <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#D4AF37] flex items-center justify-center"><Check className="w-2.5 h-2.5 text-[#070B14]" /></div>}
-                          <div className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden" style={{ backgroundColor: pm.color ? `${pm.color}15` : 'rgba(212,175,55,0.1)' }}>
-                            {pm.iconUrl ? <img src={getFileUrl(pm.iconUrl)} alt={pm.name} className="w-6 h-6 object-contain" /> : <span className="text-xs font-bold" style={{ color: pm.color || '#D4AF37' }}>{pm.name.charAt(0)}</span>}
-                          </div>
-                          <span className="text-foreground text-xs font-medium text-center leading-tight">{pm.name}</span>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-6 glass rounded-xl">
-                    <Clock className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
-                    <p className="text-muted-foreground text-sm">{t('deposit.noPaymentMethods')}</p>
-                  </div>
-                )}
-
-                {/* Amount Input */}
+                {/* Amount Input — FIRST: select amount before showing payment methods */}
                 <div className="space-y-2">
                   <Label className="text-foreground text-sm font-medium">{t('deposit.amount')}</Label>
                   <div className="relative">
@@ -614,7 +569,7 @@ export default function DepositPage() {
                   ))}
                 </div>
 
-                {/* Fee Summary */}
+                {/* Fee Summary — shown as soon as amount is entered */}
                 {numAmount > 0 && (
                   <div className="glass rounded-xl p-4 space-y-2">
                     <div className="flex justify-between text-sm">
@@ -629,6 +584,62 @@ export default function DepositPage() {
                       <span className="text-foreground font-semibold">Credited to Balance</span>
                       <span className="text-emerald-400 font-bold">{formatRupiah(netAmount)}</span>
                     </div>
+                  </div>
+                )}
+
+                {/* Payment Method — ONLY shown after amount >= minimum (100K) */}
+                {numAmount >= 100000 && (
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+                    <Label className="text-foreground text-sm font-medium">{t('deposit.paymentMethod')}</Label>
+
+                    {/* Payment Type Tabs */}
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {categoryTabKeys.map((tab) => {
+                        const Icon = tab.icon;
+                        const count = paymentMethods.filter((pm) => pm.type === tab.key || (tab.key === 'usdt' && pm.type === 'crypto')).length;
+                        const isActive = activeTab === tab.key;
+                        return (
+                          <button key={tab.key} type="button" onClick={() => { setActiveTab(tab.key); setHasConfirmedPayment(false); }}
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${isActive ? 'bg-gold-gradient text-[#070B14] glow-gold' : 'glass text-muted-foreground hover:text-foreground'}`}>
+                            <Icon className="w-4 h-4" />
+                            {t(tab.labelKey)}
+                            {count > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#070B14]/20 text-[#070B14]' : 'bg-white/10 text-muted-foreground'}`}>{count}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Payment Methods Grid */}
+                    {filteredMethods.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                        {filteredMethods.map((pm) => {
+                          const isSelected = selectedPayment?.id === pm.id;
+                          return (
+                            <motion.button key={pm.id} type="button" onClick={() => { setSelectedPayment(pm); setHasConfirmedPayment(false); }}
+                              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                              className={`relative flex flex-col items-center gap-2 p-3 rounded-xl transition-all ${isSelected ? 'glass-gold glow-gold border border-[#D4AF37]/40' : 'glass border border-transparent hover:border-border/50'}`}>
+                              {isSelected && <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#D4AF37] flex items-center justify-center"><Check className="w-2.5 h-2.5 text-[#070B14]" /></div>}
+                              <div className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden" style={{ backgroundColor: pm.color ? `${pm.color}15` : 'rgba(212,175,55,0.1)' }}>
+                                {pm.iconUrl ? <img src={getFileUrl(pm.iconUrl)} alt={pm.name} className="w-6 h-6 object-contain" /> : <span className="text-xs font-bold" style={{ color: pm.color || '#D4AF37' }}>{pm.name.charAt(0)}</span>}
+                              </div>
+                              <span className="text-foreground text-xs font-medium text-center leading-tight">{pm.name}</span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-6 glass rounded-xl">
+                        <Clock className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
+                        <p className="text-muted-foreground text-sm">{t('deposit.noPaymentMethods')}</p>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+
+                {/* Amount too low warning */}
+                {numAmount > 0 && numAmount < 100000 && (
+                  <div className="p-3 rounded-xl bg-yellow-400/5 border border-yellow-400/20">
+                    <p className="text-yellow-400 text-xs font-medium">⚠️ Minimum deposit is Rp100,000</p>
                   </div>
                 )}
 

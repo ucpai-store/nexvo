@@ -34,8 +34,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Tipe dan nama metode pembayaran wajib diisi' }, { status: 400 });
     }
 
-    if (!['bank', 'ewallet', 'qris'].includes(type)) {
-      return NextResponse.json({ success: false, error: 'Tipe metode pembayaran tidak valid (bank/ewallet/qris)' }, { status: 400 });
+    if (!['bank', 'ewallet', 'qris', 'usdt', 'crypto'].includes(type)) {
+      return NextResponse.json({ success: false, error: 'Tipe metode pembayaran tidak valid (bank/ewallet/qris/usdt)' }, { status: 400 });
     }
 
     const paymentMethod = await db.paymentMethod.create({

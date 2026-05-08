@@ -21,8 +21,8 @@ export async function PUT(
       return NextResponse.json({ success: false, error: 'Metode pembayaran tidak ditemukan' }, { status: 404 });
     }
 
-    if (type && !['bank', 'ewallet', 'qris'].includes(type)) {
-      return NextResponse.json({ success: false, error: 'Tipe metode pembayaran tidak valid (bank/ewallet/qris)' }, { status: 400 });
+    if (type && !['bank', 'ewallet', 'qris', 'usdt', 'crypto'].includes(type)) {
+      return NextResponse.json({ success: false, error: 'Tipe metode pembayaran tidak valid (bank/ewallet/qris/usdt)' }, { status: 400 });
     }
 
     const data: {

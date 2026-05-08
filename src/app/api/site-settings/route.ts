@@ -15,7 +15,7 @@ export async function GET() {
     }
 
     // Provide defaults
-    if (!data.deposit_fee) data.deposit_fee = '5000';
+    if (!data.deposit_fee) data.deposit_fee = '500';
 
     return NextResponse.json({
       success: true,
@@ -28,7 +28,7 @@ export async function GET() {
       data: {
         site_logo: '/nexvo-logo.png',
         site_name: 'NEXVO',
-        deposit_fee: '5000',
+        deposit_fee: '500',
       },
     });
   }

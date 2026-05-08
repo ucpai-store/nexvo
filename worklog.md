@@ -176,3 +176,27 @@ Stage Summary:
 - findFirst doesn't require the Prisma client to register depositId as a unique field, avoiding the Turbopack cache issue
 - Database operations verified working correctly through direct Prisma testing
 - All 4 deposit API routes updated consistently
+
+---
+Task ID: deposit-fix-5in1
+Agent: Main Agent
+Task: Fix 5 deposit issues: QRIS shows before amount, image shows white, USDT not appearing, can't change USDT address, add admin fee 500
+
+Work Log:
+- Fixed admin payment methods API to accept 'usdt' and 'crypto' types (was only accepting bank/ewallet/qris)
+- Fixed file-url.ts to recognize /uploads/ pattern for dynamically uploaded files
+- Changed admin fee default from 5000 to 500 in all locations (settings.ts, site-settings route, DepositPage, AdminSettingsPage)
+- Updated deposit_fee in database from 5000 to 500
+- Reordered deposit flow: Amount input FIRST, then Payment Method selection only appears after amount >= 100K
+- Added minimum deposit warning when amount > 0 but < 100K
+- Updated existing 'crypto' type payment method to 'usdt' type in database
+- Cleared placeholder USDT wallet address (admin needs to set proper address)
+- Created /public/uploads/ directory for file uploads
+
+Stage Summary:
+- ROOT CAUSE of USDT not appearing: Admin API rejected 'usdt'/'crypto' types during create/update
+- ROOT CAUSE of can't change USDT address: Same API validation issue prevented saving USDT edits
+- ROOT CAUSE of white image: /uploads/ paths weren't routed through /api/files/ for no-cache serving
+- Admin fee is now 500 (changed from 5000) as per user request
+- QRIS/USDT payment methods now only appear after user selects an amount >= 100K
+- Admin can now create/edit USDT payment methods and upload QR images properly

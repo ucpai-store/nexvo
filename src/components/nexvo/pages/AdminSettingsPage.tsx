@@ -86,7 +86,7 @@ export default function AdminSettingsPage() {
   const [waPhone, setWaPhone] = useState('');
 
   // Fees state
-  const [depositFee, setDepositFee] = useState('5000');
+  const [depositFee, setDepositFee] = useState('500');
   const [savingFees, setSavingFees] = useState(false);
   const [waOrder, setWaOrder] = useState(0);
   const [waSaving, setWaSaving] = useState(false);

@@ -12,7 +12,8 @@
  */
 const UPLOADED_FILE_PATTERNS = [
   '/site-logo-',   // Logo uploads
-  '/upload-',      // General file uploads
+  '/upload-',      // General file uploads (e.g. /upload-xxx.jpg)
+  '/uploads/',     // Files uploaded via /api/upload (e.g. /uploads/deposit-proof-xxx.jpg)
   '/banner-',      // Banner uploads (if any)
 ];
 
