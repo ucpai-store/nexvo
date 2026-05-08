@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getUserFromRequest, getAdminFromRequest } from '@/lib/auth';
+import { getAdminFromRequest } from '@/lib/auth';
 
 // GET: List all active packages (ordered by `order`)
 export async function GET() {

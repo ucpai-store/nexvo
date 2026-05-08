@@ -85,7 +85,6 @@ export default function SalaryBonusPage() {
   }, [token, t]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, [fetchData]);
 

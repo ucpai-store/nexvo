@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
     const settings = [
       { key: 'min_withdraw', value: '50000' },
       { key: 'withdraw_fee', value: '10' },
+      { key: 'deposit_fee', value: '500' },
       { key: 'work_start', value: '08:00' },
       { key: 'work_end', value: '17:00' },
       { key: 'referral_bonus', value: '10000' },
@@ -114,21 +115,40 @@ export async function POST(request: NextRequest) {
     if (existingPaymentMethods === 0) {
       await db.paymentMethod.createMany({
         data: [
-          // Bank Transfer
-          { type: 'bank', name: 'BCA', accountNo: '8720354821', holderName: 'PT NEXVO Digital Indonesia', color: '#0066AF', isActive: true, order: 1 },
-          { type: 'bank', name: 'BRI', accountNo: '037201000234567', holderName: 'PT NEXVO Digital Indonesia', color: '#00529C', isActive: true, order: 2 },
-          { type: 'bank', name: 'Mandiri', accountNo: '1280004567890', holderName: 'PT NEXVO Digital Indonesia', color: '#003876', isActive: true, order: 3 },
-          { type: 'bank', name: 'BNI', accountNo: '0256789012', holderName: 'PT NEXVO Digital Indonesia', color: '#F15A22', isActive: true, order: 4 },
-          { type: 'bank', name: 'CIMB Niaga', accountNo: '80012345678', holderName: 'PT NEXVO Digital Indonesia', color: '#7B0E24', isActive: true, order: 5 },
-          // E-Wallet
-          { type: 'ewallet', name: 'GoPay', accountNo: '081234567890', holderName: 'NEXVO Digital', color: '#00AED6', isActive: true, order: 10 },
-          { type: 'ewallet', name: 'OVO', accountNo: '081234567891', holderName: 'NEXVO Digital', color: '#4C3494', isActive: true, order: 11 },
-          { type: 'ewallet', name: 'DANA', accountNo: '081234567892', holderName: 'NEXVO Digital', color: '#118EEA', isActive: true, order: 12 },
-          { type: 'ewallet', name: 'ShopeePay', accountNo: '081234567893', holderName: 'NEXVO Digital', color: '#EE4D2D', isActive: true, order: 13 },
-          { type: 'ewallet', name: 'LinkAja', accountNo: '081234567894', holderName: 'NEXVO Digital', color: '#E82529', isActive: true, order: 14 },
           // QRIS
-          { type: 'qris', name: 'QRIS Universal', qrImage: '', color: '#10B981', isActive: true, order: 20 },
+          { type: 'qris', name: 'QRIS Universal', qrImage: '', color: '#10B981', isActive: true, order: 1 },
+          // USDT
+          { type: 'usdt', name: 'USDT (TRC20)', accountNo: '', holderName: '', color: '#26A17B', isActive: true, order: 2 },
         ],
+      });
+    }
+
+    // Seed MatchingConfig
+    const existingMatchingConfig = await db.matchingConfig.findFirst({ where: { isActive: true } });
+    if (!existingMatchingConfig) {
+      await db.matchingConfig.create({
+        data: {
+          level1: 5,
+          level2: 4,
+          level3: 3,
+          level4: 2,
+          level5: 1,
+          isActive: true,
+        },
+      });
+    }
+
+    // Seed SalaryConfig
+    const existingSalaryConfig = await db.salaryConfig.findFirst({ where: { isActive: true } });
+    if (!existingSalaryConfig) {
+      await db.salaryConfig.create({
+        data: {
+          minDirectRefs: 10,
+          salaryRate: 2.5,
+          maxWeeks: 12,
+          requireActiveDeposit: true,
+          isActive: true,
+        },
       });
     }
 

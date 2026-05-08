@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getUserFromRequest, maskWhatsApp } from '@/lib/auth';
-import { getAllSettings, getSetting } from '@/lib/settings';
+import { getSetting } from '@/lib/settings';
 
 export async function GET(request: NextRequest) {
   try {

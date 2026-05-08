@@ -15,6 +15,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Akun ditangguhkan' }, { status: 403 });
     }
 
+    if (!user.isVerified) {
+      return NextResponse.json({ success: false, error: 'Email belum diverifikasi. Silakan verifikasi email terlebih dahulu.' }, { status: 403 });
+    }
+
     const body = await request.json();
     const { bankId, amount } = body;
 

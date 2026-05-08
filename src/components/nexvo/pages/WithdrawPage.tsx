@@ -82,7 +82,7 @@ function isWorkingHours(t: (key: string) => string): { isWorking: boolean; messa
 }
 
 export default function WithdrawPage() {
-  const { token, user } = useAuthStore();
+  const { token, user, hydrateUser } = useAuthStore();
   const { navigate } = useAppStore();
   const t = useT();
   const [banks, setBanks] = useState<Bank[]>([]);
@@ -164,6 +164,7 @@ export default function WithdrawPage() {
       if (data.success) {
         toast({ title: 'Berhasil', description: t('withdraw.withdrawSuccess') });
         setAmount('');
+        await hydrateUser();
         fetchData();
       } else {
         toast({ title: 'Gagal', description: data.error || 'Withdraw gagal', variant: 'destructive' });

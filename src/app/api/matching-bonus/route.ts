@@ -54,14 +54,15 @@ export async function GET(request: NextRequest) {
           potentialBonus: matchingInfo.potentialBonus,
           totalMatchingEarned: matchingInfo.totalMatchingEarned,
           maxMatchingLevel: matchingInfo.maxMatchingLevel,
-          levels: matchingInfo.levels.map((lvl) => ({
-            level: lvl.level,
-            rate: lvl.rate,
-            profitOmzet: lvl.profitOmzet,
-            memberCount: lvl.memberCount,
-            amount: lvl.amount,
-            isDisconnected: lvl.isDisconnected,
-          })),
+          levels: matchingInfo.levels
+            .filter((lvl) => !lvl.isDisconnected)
+            .map((lvl) => ({
+              level: lvl.level,
+              rate: lvl.rate,
+              profitOmzet: lvl.profitOmzet,
+              memberCount: lvl.memberCount,
+              amount: lvl.amount,
+            })),
           levelMembers: matchingInfo.levelMembers,
         },
         config: config
@@ -159,14 +160,15 @@ export async function POST(request: NextRequest) {
         message: 'Tidak ada matching profit baru yang bisa diklaim. Matching bonus otomatis dikreditkan saat downline mendapat profit harian.',
         data: {
           totalBonus: 0,
-          levels: result.levels.map((lvl) => ({
-            level: lvl.level,
-            rate: lvl.rate,
-            profitOmzet: lvl.profitOmzet,
-            memberCount: lvl.memberCount,
-            amount: lvl.amount,
-            isDisconnected: lvl.isDisconnected,
-          })),
+          levels: result.levels
+            .filter((lvl) => !lvl.isDisconnected)
+            .map((lvl) => ({
+              level: lvl.level,
+              rate: lvl.rate,
+              profitOmzet: lvl.profitOmzet,
+              memberCount: lvl.memberCount,
+              amount: lvl.amount,
+            })),
         },
       });
     }
@@ -176,14 +178,15 @@ export async function POST(request: NextRequest) {
       message: `Matching profit sebesar Rp${result.totalBonus.toLocaleString('id-ID')} berhasil diklaim!`,
       data: {
         totalBonus: result.totalBonus,
-        levels: result.levels.map((lvl) => ({
-          level: lvl.level,
-          rate: lvl.rate,
-          profitOmzet: lvl.profitOmzet,
-          memberCount: lvl.memberCount,
-          amount: lvl.amount,
-          isDisconnected: lvl.isDisconnected,
-        })),
+        levels: result.levels
+          .filter((lvl) => !lvl.isDisconnected)
+          .map((lvl) => ({
+            level: lvl.level,
+            rate: lvl.rate,
+            profitOmzet: lvl.profitOmzet,
+            memberCount: lvl.memberCount,
+            amount: lvl.amount,
+          })),
       },
     });
   } catch (error) {

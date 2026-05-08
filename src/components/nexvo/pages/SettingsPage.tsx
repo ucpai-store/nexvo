@@ -215,7 +215,7 @@ export default function SettingsPage() {
 
   const handleLogout = () => {
     logout();
-    navigate('home');
+    navigate('login');
     toast({ title: 'Berhasil', description: t('auth.logout') });
   };
 

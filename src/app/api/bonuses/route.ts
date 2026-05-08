@@ -14,14 +14,14 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get('type'); // sponsor, level, reward, salary
+    const type = searchParams.get('type'); // sponsor, level, reward, salary, matching
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
 
     // Validate type filter
-    if (type && !['sponsor', 'level', 'reward', 'salary'].includes(type)) {
+    if (type && !['sponsor', 'level', 'reward', 'salary', 'matching'].includes(type)) {
       return NextResponse.json(
-        { success: false, error: 'Tipe bonus tidak valid. Gunakan: sponsor, level, reward, atau salary' },
+        { success: false, error: 'Tipe bonus tidak valid. Gunakan: sponsor, level, reward, salary, atau matching' },
         { status: 400 }
       );
     }
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Get totals per type for this user
-    const [sponsorTotal, levelTotal, rewardTotal, salaryTotal, allTotal] = await Promise.all([
+    const [sponsorTotal, levelTotal, rewardTotal, salaryTotal, matchingTotal, allTotal] = await Promise.all([
       db.bonusLog.aggregate({
         where: { userId: user.id, type: 'sponsor' },
         _sum: { amount: true },
@@ -59,6 +59,11 @@ export async function GET(request: NextRequest) {
       }),
       db.bonusLog.aggregate({
         where: { userId: user.id, type: 'salary' },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      db.bonusLog.aggregate({
+        where: { userId: user.id, type: 'matching' },
         _sum: { amount: true },
         _count: true,
       }),
@@ -109,6 +114,10 @@ export async function GET(request: NextRequest) {
         salary: {
           amount: salaryTotal._sum.amount || 0,
           count: salaryTotal._count,
+        },
+        matching: {
+          amount: matchingTotal._sum.amount || 0,
+          count: matchingTotal._count,
         },
         all: {
           amount: allTotal._sum.amount || 0,

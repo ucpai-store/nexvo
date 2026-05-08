@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
         profit: Math.round(base * 0.15 * (0.7 + pseudoRandom(i + 14) * 0.6)),
       };
     });
-  }, [stats?.totalDepositAmount, stats?.totalWithdrawalAmount]);
+  }, [stats]);
 
   const activityData = useMemo(() => {
     const seed = stats?.totalDeposits || 0;
@@ -76,7 +76,7 @@ export default function AdminDashboardPage() {
       name: `${i + 8}:00`,
       transactions: stats?.totalDeposits ? Math.round((stats.totalDeposits / 8) * (0.5 + pseudoRandom(i))) : Math.floor(pseudoRandom(i) * 15) + 3,
     }));
-  }, [stats?.totalDeposits]);
+  }, [stats]);
 
   const fetchData = useCallback(() => {
     if (!adminToken) return;

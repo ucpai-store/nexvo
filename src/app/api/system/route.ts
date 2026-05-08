@@ -9,13 +9,13 @@ export async function GET() {
     const publicSettings = {
       min_withdraw: allSettings.min_withdraw,
       withdraw_fee: allSettings.withdraw_fee,
+      deposit_fee: allSettings.deposit_fee,
       work_start: allSettings.work_start,
       work_end: allSettings.work_end,
       total_members: allSettings.total_members,
       total_transactions: allSettings.total_transactions,
       uptime: allSettings.uptime,
       satisfaction: allSettings.satisfaction,
-      qris_image: allSettings.qris_image || '',
     };
 
     return NextResponse.json({ success: true, data: publicSettings });

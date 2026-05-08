@@ -3,5 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "bun --hot index.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.8.0"
   }
 }

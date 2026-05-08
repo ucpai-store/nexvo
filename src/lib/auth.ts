@@ -43,6 +43,7 @@ export async function getUserFromRequest(request: NextRequest) {
       id: true, userId: true, whatsapp: true, name: true, avatar: true,
       referralCode: true, level: true, mainBalance: true, profitBalance: true,
       totalDeposit: true, totalWithdraw: true, totalProfit: true, isSuspended: true,
+      isVerified: true, email: true,
       createdAt: true,
     },
   });

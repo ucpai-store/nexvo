@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   GitCompare, TrendingUp, Users,
   AlertTriangle, RefreshCw, Award, Layers, DollarSign,
-  ShieldOff, Info, Zap
+  Info, Zap
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatRupiah } from '@/lib/auth';
@@ -30,7 +30,7 @@ interface MatchingInfo {
   totalMatchingEarned: number;
   maxMatchingLevel: number;
   levels: LevelInfo[];
-  levelMembers: Array<{ level: number; count: number; isDisconnected: boolean }>;
+  levelMembers: Array<{ level: number; count: number }>;
 }
 
 interface MatchingConfig {
@@ -289,29 +289,6 @@ export default function MatchingBonusPage() {
 
         <div className="space-y-3">
           {info?.levels?.map((lvl, i) => {
-            // Level 6+ disconnect indicator
-            if (lvl.isDisconnected) {
-              return (
-                <div key={lvl.level} className="flex items-center gap-3 p-3 rounded-xl bg-red-500/5 border border-red-500/10">
-                  <div className="w-9 h-9 rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
-                    <ShieldOff className="w-4 h-4 text-red-400" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="text-foreground text-sm font-medium">Level {lvl.level}</p>
-                      <Badge className="bg-red-500/10 text-red-400 border-red-500/20 border text-xs font-bold">
-                        TERPUTUS
-                      </Badge>
-                    </div>
-                    <p className="text-red-400/70 text-xs">Level 6+ otomatis terputus — tidak ada matching bonus</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-red-400 text-sm font-bold">0%</p>
-                  </div>
-                </div>
-              );
-            }
-
             return (
               <div key={lvl.level} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02]">
                 <div className={`w-9 h-9 rounded-xl ${levelBgs[i]} flex items-center justify-center shrink-0`}>
@@ -452,10 +429,6 @@ export default function MatchingBonusPage() {
           </div>
           <div className="flex items-start gap-2">
             <span className="text-[#D4AF37] font-bold">4.</span>
-            <span>Level 6 ke atas <strong className="text-red-400">otomatis terputus</strong> — tidak ada matching bonus</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="text-[#D4AF37] font-bold">5.</span>
             <span>Sistem ini <strong className="text-foreground">bukan binary</strong> — tidak ada kaki kiri/kanan, matching berdasarkan total profit downline</span>
           </div>
         </div>

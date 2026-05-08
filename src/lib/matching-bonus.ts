@@ -10,7 +10,7 @@ import { db } from '@/lib/db';
  * - Level 3: 3%
  * - Level 4: 2%
  * - Level 5: 1%
- * - Level 6+: AUTO DISCONNECT — no matching bonus beyond level 5
+ * - Level 6+: No matching bonus beyond level 5 (not displayed in UI)
  * - This is NOT binary — no left/right leg, no weaker leg principle
  * - Matching bonus is credited immediately when profit is earned (event-driven)
  *
@@ -90,7 +90,7 @@ async function getMatchingRate(level: number): Promise<number> {
  * - Level 3: 3%
  * - Level 4: 2%
  * - Level 5: 1%
- * - Level 6+: AUTO DISCONNECT (no bonus)
+ * - Level 6+: No bonus (not displayed in UI)
  *
  * @param tx - Prisma transaction client
  * @param userId - The user who earned the profit (internal DB id)
@@ -282,7 +282,6 @@ export async function getUserMatchingInfo(userId: string): Promise<{
   levelMembers: Array<{
     level: number;
     count: number;
-    isDisconnected: boolean;
   }>;
   totalMatchingEarned: number;
   maxMatchingLevel: number;
@@ -311,25 +310,9 @@ export async function getUserMatchingInfo(userId: string): Promise<{
   let totalBonus = 0;
   let totalDownlineProfit = 0;
   let totalDownlineMembers = 0;
-  const levelMembers: Array<{ level: number; count: number; isDisconnected: boolean }> = [];
+  const levelMembers: Array<{ level: number; count: number }> = [];
 
-  for (let level = 1; level <= MAX_MATCHING_LEVEL + 1; level++) {
-    const isDisconnected = level > MAX_MATCHING_LEVEL;
-
-    if (isDisconnected) {
-      // Show level 6 as disconnected indicator
-      levelResults.push({
-        level,
-        rate: 0,
-        profitOmzet: 0,
-        memberCount: 0,
-        amount: 0,
-        isDisconnected: true,
-      });
-      levelMembers.push({ level, count: 0, isDisconnected: true });
-      continue;
-    }
-
+  for (let level = 1; level <= MAX_MATCHING_LEVEL; level++) {
     const rate = rates[level] || 0;
     const memberIds = downlineByLevel.get(level) || [];
     let profitOmzet = 0;
@@ -358,7 +341,7 @@ export async function getUserMatchingInfo(userId: string): Promise<{
       isDisconnected: false,
     });
 
-    levelMembers.push({ level, count: memberIds.length, isDisconnected: false });
+    levelMembers.push({ level, count: memberIds.length });
 
     totalBonus += amount;
     totalDownlineProfit += profitOmzet;
@@ -464,16 +447,6 @@ export async function calculateMatchingBonus(userId: string): Promise<{
 
     totalBonus += amount;
   }
-
-  // Add level 6 disconnect indicator
-  levelResults.push({
-    level: MAX_MATCHING_LEVEL + 1,
-    rate: 0,
-    profitOmzet: 0,
-    memberCount: 0,
-    amount: 0,
-    isDisconnected: true,
-  });
 
   return { totalBonus, levels: levelResults };
 }

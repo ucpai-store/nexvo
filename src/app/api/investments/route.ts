@@ -107,6 +107,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!user.isVerified) {
+      return NextResponse.json(
+        { success: false, error: 'Email belum diverifikasi. Silakan verifikasi email terlebih dahulu.' },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const { packageId } = body;
 
@@ -173,7 +180,6 @@ export async function POST(request: NextRequest) {
         where: { id: user.id },
         data: {
           mainBalance: { decrement: pkg.amount },
-          totalDeposit: { increment: pkg.amount },
         },
       });
 
