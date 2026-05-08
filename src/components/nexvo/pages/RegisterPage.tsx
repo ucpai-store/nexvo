@@ -116,17 +116,17 @@ export default function RegisterPage() {
           // Navigate to OTP page for email verification
           setToken(data.data.token);
           setUser(data.data.user);
-          toast({ title: 'Berhasil!', description: data.data.message || 'Kode verifikasi telah dikirim ke email Anda.' });
+          toast({ title: 'Success!', description: data.data.message || 'A verification code has been sent to your email.' });
           navigate('otp', { email: data.data.user.email, whatsapp: data.data.user.whatsapp, fromRegister: true });
         } else {
           // No verification required (legacy)
           setToken(data.data.token);
           setUser(data.data.user);
-          toast({ title: 'Berhasil!', description: t('auth.registerSuccess') });
+          toast({ title: 'Success!', description: t('auth.registerSuccess') });
           navigate('dashboard');
         }
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Registrasi gagal', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Registration failed', variant: 'destructive' });
       }
     } catch {
       toast({ title: 'Error', description: t('common.networkError'), variant: 'destructive' });
@@ -176,7 +176,7 @@ export default function RegisterPage() {
                 />
               </div>
             </motion.div>
-            <p className="text-muted-foreground text-sm">Daftar akun baru di platform NEXVO</p>
+            <p className="text-muted-foreground text-sm">Create a new NEXVO account</p>
           </div>
 
           <form onSubmit={handleRegister} className="space-y-4">
@@ -205,7 +205,7 @@ export default function RegisterPage() {
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type="email"
-                  placeholder="nama@email.com"
+                  placeholder="your@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -248,7 +248,7 @@ export default function RegisterPage() {
                   <p className={`text-xs ${
                     strength.level === 1 ? 'text-red-400' : strength.level === 2 ? 'text-yellow-400' : 'text-emerald-400'
                   }`}>
-                    Kekuatan: {strength.label}
+                    Strength: {strength.label}
                   </p>
                 </div>
               )}
@@ -275,7 +275,7 @@ export default function RegisterPage() {
                 </button>
               </div>
               {confirmPassword && password !== confirmPassword && (
-                <p className="text-red-400 text-xs">Password tidak cocok</p>
+                <p className="text-red-400 text-xs">Passwords do not match</p>
               )}
             </div>
 

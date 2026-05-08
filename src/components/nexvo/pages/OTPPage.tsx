@@ -2,21 +2,12 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Shield, Smartphone, Mail, ChevronRight, RefreshCw, CheckCircle2, ArrowLeft, Send } from 'lucide-react';
+import { Shield, Mail, ChevronRight, RefreshCw, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { useT } from '@/lib/i18n';
-
-function maskPhone(phone: string): string {
-  if (!phone) return '62xxx****xxx';
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 6) return `+${digits.slice(0, 3)}****`;
-  return `+${digits.slice(0, 3)}****${digits.slice(-3)}`;
-}
 
 function maskEmail(email: string): string {
   if (!email) return 'e***@email.com';
@@ -30,15 +21,12 @@ type VerificationStatus = 'pending' | 'verifying' | 'verified';
 
 export default function OTPPage() {
   const { navigate, pageData } = useAppStore();
-  const { setToken, setUser, token, logout } = useAuthStore();
-  const t = useT();
+  const { logout } = useAuthStore();
 
-  const phone = (pageData?.phone as string) || (pageData?.whatsapp as string) || '';
   const email = (pageData?.email as string) || '';
   const fromRegister = pageData?.fromRegister as boolean | undefined;
   const fromLogin = pageData?.fromLogin as boolean | undefined;
 
-  // For post-registration/login verification, we only need email verification
   const isPostAuthVerification = fromRegister || fromLogin;
 
   const [emailOtp, setEmailOtp] = useState('');
@@ -75,18 +63,17 @@ export default function OTPPage() {
   useEffect(() => {
     if (emailStatus === 'verified') {
       if (fromRegister) {
-        toast({ title: 'Terverifikasi!', description: 'Email berhasil diverifikasi. Silakan login.' });
-        // Clear token since user needs to login now
+        toast({ title: 'Verified!', description: 'Email verified successfully. Please log in.' });
         logout();
         const timer = setTimeout(() => navigate('login'), 1500);
         return () => clearTimeout(timer);
       } else if (fromLogin) {
-        toast({ title: 'Terverifikasi!', description: 'Email berhasil diverifikasi. Silakan login.' });
+        toast({ title: 'Verified!', description: 'Email verified successfully. Please log in.' });
         logout();
         const timer = setTimeout(() => navigate('login'), 1500);
         return () => clearTimeout(timer);
       } else {
-        toast({ title: 'Berhasil!', description: 'Semua verifikasi selesai. Silakan login.' });
+        toast({ title: 'Success!', description: 'All verifications complete. Please log in.' });
         logout();
         const timer = setTimeout(() => navigate('login'), 1500);
         return () => clearTimeout(timer);
@@ -96,48 +83,35 @@ export default function OTPPage() {
 
   const verifyEmailOtp = async (otp: string) => {
     if (otp.length !== 6) {
-      toast({ title: 'Error', description: 'Masukkan 6 digit kode OTP', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Please enter the 6-digit OTP code', variant: 'destructive' });
       return;
     }
 
     setEmailStatus('verifying');
     try {
-      // Use the send-email-otp verification endpoint
-      const res = await fetch('/api/auth/send-email-otp', {
-        method: 'PUT',
+      // Try dedicated email verify endpoint first
+      const verifyRes = await fetch('/api/auth/verify-email-otp', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, otp }),
       });
-
-      // If PUT not supported, fallback to the verify-otp endpoint
-      let data;
-      if (res.status === 405) {
-        // Fallback: use the dedicated email verify endpoint
-        const verifyRes = await fetch('/api/auth/verify-email-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, otp }),
-        });
-        data = await verifyRes.json();
-      } else {
-        data = await res.json();
-      }
+      const data = await verifyRes.json();
 
       if (data.success) {
         setEmailStatus('verified');
         toast({
-          title: 'Terverifikasi!',
-          description: 'Email berhasil diverifikasi!',
+          title: 'Verified!',
+          description: 'Email verified successfully!',
         });
       } else {
         setEmailStatus('pending');
         setEmailOtp('');
-        toast({ title: 'Gagal', description: data.error || 'Kode OTP salah', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Invalid OTP code', variant: 'destructive' });
       }
     } catch {
       setEmailStatus('pending');
       setEmailOtp('');
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     }
   };
 
@@ -154,14 +128,14 @@ export default function OTPPage() {
       if (data.success) {
         startCountdown();
         toast({
-          title: 'Terkirim',
-          description: 'Kode OTP baru telah dikirim ke Email Anda',
+          title: 'Sent',
+          description: 'A new OTP code has been sent to your email',
         });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal mengirim ulang OTP', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Failed to resend OTP', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setEmailResending(false);
     }
@@ -196,7 +170,7 @@ export default function OTPPage() {
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Kembali ke Login</span>
+            <span className="text-sm">Back to Login</span>
           </button>
 
           {/* Logo & Heading */}
@@ -217,13 +191,13 @@ export default function OTPPage() {
                 />
               </div>
             </motion.div>
-            <h2 className="text-foreground text-lg font-bold mb-1">Verifikasi Email</h2>
+            <h2 className="text-foreground text-lg font-bold mb-1">Email Verification</h2>
             <p className="text-muted-foreground text-sm">
               {fromRegister
-                ? 'Masukkan kode OTP yang dikirim ke email Anda'
+                ? 'Enter the OTP code sent to your email'
                 : fromLogin
-                ? 'Email Anda belum diverifikasi. Masukkan kode OTP.'
-                : 'Verifikasi email Anda untuk mengaktifkan akun'}
+                ? 'Your email is not yet verified. Please enter the OTP code.'
+                : 'Verify your email to activate your account'}
             </p>
           </div>
 
@@ -241,7 +215,7 @@ export default function OTPPage() {
               <p className={`text-[10px] ${
                 emailStatus === 'verified' ? 'text-emerald-400' : 'text-muted-foreground/50'
               }`}>
-                {emailStatus === 'verified' ? 'Terverifikasi' : `Kode dikirim ke ${maskEmail(email)}`}
+                {emailStatus === 'verified' ? 'Verified' : `Code sent to ${maskEmail(email)}`}
               </p>
             </div>
           </div>
@@ -270,7 +244,7 @@ export default function OTPPage() {
                   <div className="flex gap-2">
                     <Input
                       type="text"
-                      placeholder="6 digit kode OTP"
+                      placeholder="6-digit OTP code"
                       value={emailOtp}
                       onChange={(e) => setEmailOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                       maxLength={6}
@@ -283,7 +257,7 @@ export default function OTPPage() {
                     >
                       {emailStatus === 'verifying' ? (
                         <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                      ) : 'Verifikasi'}
+                      ) : 'Verify'}
                     </Button>
                   </div>
                 </form>
@@ -291,7 +265,7 @@ export default function OTPPage() {
                 <div className="text-center">
                   {emailCountdown > 0 ? (
                     <p className="text-muted-foreground text-sm">
-                      Kirim ulang dalam <span className="text-[#D4AF37] font-medium">{emailCountdown}s</span>
+                      Resend in <span className="text-[#D4AF37] font-medium">{emailCountdown}s</span>
                     </p>
                   ) : (
                     <Button
@@ -301,7 +275,7 @@ export default function OTPPage() {
                       className="text-[#D4AF37] hover:text-[#F0D060] hover:bg-[#D4AF37]/10 rounded-xl"
                     >
                       <RefreshCw className={`w-4 h-4 mr-2 ${emailResending ? 'animate-spin' : ''}`} />
-                      Kirim Ulang Kode
+                      Resend Code
                     </Button>
                   )}
                 </div>
@@ -319,14 +293,14 @@ export default function OTPPage() {
               <div className="w-16 h-16 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
               </div>
-              <h2 className="text-lg font-bold text-foreground mb-1">Email Terverifikasi!</h2>
-              <p className="text-muted-foreground text-sm mb-4">Akun Anda telah aktif. Mengarahkan ke halaman login...</p>
+              <h2 className="text-lg font-bold text-foreground mb-1">Email Verified!</h2>
+              <p className="text-muted-foreground text-sm mb-4">Your account is now active. Redirecting to login...</p>
               <Button
                 onClick={() => navigate('login')}
                 className="w-full h-12 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold text-sm"
               >
                 <div className="flex items-center gap-2">
-                  Ke Login
+                  Go to Login
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </Button>

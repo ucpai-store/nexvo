@@ -7,22 +7,22 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
     if (!user) {
-      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
     }
 
     if (user.isSuspended) {
-      return NextResponse.json({ success: false, error: 'Akun ditangguhkan' }, { status: 403 });
+      return NextResponse.json({ success: false, error: 'Account suspended' }, { status: 403 });
     }
 
     const body = await request.json();
     const { amount, proofImage, paymentMethodId, paymentType, paymentName, paymentAccount } = body;
 
     if (!amount || amount <= 0) {
-      return NextResponse.json({ success: false, error: 'Jumlah deposit tidak valid' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'Invalid deposit amount' }, { status: 400 });
     }
 
     if (amount < 100000) {
-      return NextResponse.json({ success: false, error: 'Minimal deposit Rp100.000' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'Minimum deposit is Rp100,000' }, { status: 400 });
     }
 
     const deposit = await db.deposit.create({
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, data: deposit });
   } catch (error) {
     console.error('Create deposit error:', error);
-    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Server error occurred' }, { status: 500 });
   }
 }
 
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
     if (!user) {
-      return NextResponse.json({ success: false, error: 'Tidak terautentikasi' }, { status: 401 });
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -94,6 +94,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Get deposits error:', error);
-    return NextResponse.json({ success: false, error: 'Terjadi kesalahan server' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Server error occurred' }, { status: 500 });
   }
 }

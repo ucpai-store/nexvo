@@ -35,7 +35,7 @@ interface PaymentMethod {
 
 const typeConfig: Record<string, { label: string; icon: React.ElementType; color: string }> = {
   qris: { label: 'QRIS', icon: QrCode, color: '#E31E24' },
-  crypto: { label: 'USDT (TRC20)', icon: Wallet, color: '#26A17B' },
+  usdt: { label: 'USDT (TRC20)', icon: Wallet, color: '#26A17B' },
 };
 
 const emptyForm: Omit<PaymentMethod, 'id' | 'createdAt' | 'updatedAt'> = {
@@ -274,7 +274,7 @@ export default function AdminPaymentPage() {
   };
 
   const qrisMethods = paymentMethods.filter((pm) => pm.type === 'qris');
-  const cryptoMethods = paymentMethods.filter((pm) => pm.type === 'crypto');
+  const usdtMethods = paymentMethods.filter((pm) => pm.type === 'usdt' || pm.type === 'crypto');
 
   if (loading) {
     return (
@@ -313,7 +313,7 @@ export default function AdminPaymentPage() {
       <div className="max-w-4xl space-y-6">
         {[
           { key: 'qris', methods: qrisMethods },
-          { key: 'crypto', methods: cryptoMethods },
+          { key: 'usdt', methods: usdtMethods },
         ].map((category) => {
           const config = typeConfig[category.key];
           const Icon = config.icon;
@@ -544,12 +544,12 @@ export default function AdminPaymentPage() {
                   {form.type !== 'qris' && (
                     <div className="space-y-2">
                       <Label className="text-foreground text-sm font-medium">
-                        {form.type === 'crypto' ? 'Alamat Wallet (TRC20)' : 'Nomor Akun / Telepon'}
+                        {form.type === 'usdt' ? 'Wallet Address (TRC20)' : 'Account Number / Phone'}
                       </Label>
                       <Input
                         value={form.accountNo}
                         onChange={(e) => setForm((prev) => ({ ...prev, accountNo: e.target.value }))}
-                        placeholder={form.type === 'crypto' ? 'Contoh: TCyberFCb...trc20address' : 'Contoh: 081234567890'}
+                        placeholder={form.type === 'usdt' ? 'e.g. TCyberFCb...trc20address' : 'e.g. 081234567890'}
                         className="h-11 bg-input/50 border-border/50 rounded-xl text-foreground font-mono placeholder:text-muted-foreground/50"
                       />
                     </div>

@@ -52,7 +52,7 @@ function PlaceholderPage({ title, icon: Icon }: { title: string; icon: React.Ele
           <Icon className="w-8 h-8 text-[#D4AF37]" />
         </div>
         <h2 className="text-foreground text-xl font-semibold mb-2">{title}</h2>
-        <p className="text-muted-foreground text-sm">Halaman ini sedang dalam pengembangan</p>
+        <p className="text-muted-foreground text-sm">This page is under development</p>
       </div>
     </div>
   );

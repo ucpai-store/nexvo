@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     // Allow login with either whatsapp or email
     if ((!whatsapp && !email) || !password) {
       return NextResponse.json(
-        { success: false, error: 'WhatsApp/email dan password wajib diisi' },
+        { success: false, error: 'WhatsApp/email and password are required' },
         { status: 400 }
       );
     }
@@ -26,21 +26,21 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'Akun tidak ditemukan' },
+        { success: false, error: 'Account not found' },
         { status: 401 }
       );
     }
 
     if (user.isSuspended) {
       return NextResponse.json(
-        { success: false, error: 'Akun telah ditangguhkan' },
+        { success: false, error: 'Account has been suspended' },
         { status: 403 }
       );
     }
 
     if (!user.isVerified) {
       return NextResponse.json(
-        { success: false, error: 'Email belum diverifikasi. Silakan cek email Anda untuk kode verifikasi.', code: 'EMAIL_NOT_VERIFIED', email: user.email },
+        { success: false, error: 'Email not verified. Please check your email for the verification code.', code: 'EMAIL_NOT_VERIFIED', email: user.email },
         { status: 403 }
       );
     }
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
       return NextResponse.json(
-        { success: false, error: 'Password salah' },
+        { success: false, error: 'Incorrect password' },
         { status: 401 }
       );
     }
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json(
-      { success: false, error: 'Terjadi kesalahan server' },
+      { success: false, error: 'Server error occurred' },
       { status: 500 }
     );
   }

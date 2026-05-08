@@ -11,13 +11,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { useT } from '@/lib/i18n';
 
 type Step = 'email' | 'otp' | 'reset' | 'success';
 
 export default function ForgotPasswordPage() {
   const { navigate } = useAppStore();
-  const t = useT();
 
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -59,7 +57,7 @@ export default function ForgotPasswordPage() {
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
-      toast({ title: 'Error', description: 'Masukkan email Anda', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Please enter your email address', variant: 'destructive' });
       return;
     }
 
@@ -74,12 +72,12 @@ export default function ForgotPasswordPage() {
 
       if (data.success) {
         setStep('otp');
-        toast({ title: 'Terkirim', description: 'Kode OTP telah dikirim ke email Anda' });
+        toast({ title: 'Sent', description: 'OTP code has been sent to your email' });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal mengirim OTP', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Failed to send OTP', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -89,7 +87,7 @@ export default function ForgotPasswordPage() {
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     if (otp.length !== 6) {
-      toast({ title: 'Error', description: 'Masukkan 6 digit kode OTP', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Please enter the 6-digit OTP code', variant: 'destructive' });
       return;
     }
 
@@ -104,13 +102,13 @@ export default function ForgotPasswordPage() {
 
       if (data.success) {
         setStep('reset');
-        toast({ title: 'Terverifikasi!', description: 'Email berhasil diverifikasi' });
+        toast({ title: 'Verified!', description: 'Email verified successfully' });
       } else {
         setOtp('');
-        toast({ title: 'Gagal', description: data.error || 'Kode OTP salah', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Invalid OTP code', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -120,11 +118,11 @@ export default function ForgotPasswordPage() {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
-      toast({ title: 'Error', description: 'Password minimal 6 karakter', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Password must be at least 6 characters', variant: 'destructive' });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ title: 'Error', description: 'Password tidak cocok', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Passwords do not match', variant: 'destructive' });
       return;
     }
 
@@ -139,12 +137,12 @@ export default function ForgotPasswordPage() {
 
       if (data.success) {
         setStep('success');
-        toast({ title: 'Berhasil!', description: 'Password berhasil diubah' });
+        toast({ title: 'Success!', description: 'Password changed successfully' });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal mengubah password', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Failed to change password', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -163,22 +161,22 @@ export default function ForgotPasswordPage() {
 
       if (data.success) {
         startCountdown();
-        toast({ title: 'Terkirim', description: 'Kode OTP baru telah dikirim ke email Anda' });
+        toast({ title: 'Sent', description: 'A new OTP code has been sent to your email' });
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Gagal mengirim ulang OTP', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Failed to resend OTP', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setResending(false);
     }
   };
 
   const stepLabels: Record<Step, string> = {
-    email: 'Masukkan Email',
-    otp: 'Verifikasi OTP',
-    reset: 'Password Baru',
-    success: 'Berhasil',
+    email: 'Enter Email',
+    otp: 'Verify OTP',
+    reset: 'New Password',
+    success: 'Success',
   };
 
   const stepIndex: Record<Step, number> = {
@@ -217,7 +215,7 @@ export default function ForgotPasswordPage() {
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Kembali ke Login</span>
+            <span className="text-sm">Back to Login</span>
           </button>
 
           {/* Logo & Heading */}
@@ -238,9 +236,9 @@ export default function ForgotPasswordPage() {
                 />
               </div>
             </motion.div>
-            <h2 className="text-foreground text-lg font-bold mb-1">Lupa Sandi</h2>
+            <h2 className="text-foreground text-lg font-bold mb-1">Forgot Password</h2>
             <p className="text-muted-foreground text-sm">
-              Reset password Anda melalui verifikasi email
+              Reset your password via email verification
             </p>
           </div>
 
@@ -273,14 +271,14 @@ export default function ForgotPasswordPage() {
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     type="email"
-                    placeholder="nama@email.com"
+                    placeholder="your@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
                   />
                 </div>
                 <p className="text-muted-foreground/60 text-xs">
-                  Kode verifikasi akan dikirim ke email Anda
+                  A verification code will be sent to your email
                 </p>
               </div>
 
@@ -292,12 +290,12 @@ export default function ForgotPasswordPage() {
                 {loading ? (
                   <div className="flex items-center gap-2">
                     <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                    Mengirim...
+                    Sending...
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <Send className="w-4 h-4" />
-                    Kirim Kode OTP
+                    Send OTP Code
                   </div>
                 )}
               </Button>
@@ -318,10 +316,10 @@ export default function ForgotPasswordPage() {
                   </div>
                 </div>
 
-                <Label className="text-foreground text-sm font-medium">Kode OTP</Label>
+                <Label className="text-foreground text-sm font-medium">OTP Code</Label>
                 <Input
                   type="text"
-                  placeholder="6 digit kode OTP"
+                  placeholder="6-digit OTP code"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                   maxLength={6}
@@ -332,7 +330,7 @@ export default function ForgotPasswordPage() {
               <div className="text-center">
                 {countdown > 0 ? (
                   <p className="text-muted-foreground text-sm">
-                    Kirim ulang dalam <span className="text-[#D4AF37] font-medium">{countdown}s</span>
+                    Resend in <span className="text-[#D4AF37] font-medium">{countdown}s</span>
                   </p>
                 ) : (
                   <Button
@@ -342,7 +340,7 @@ export default function ForgotPasswordPage() {
                     className="text-[#D4AF37] hover:text-[#F0D060] hover:bg-[#D4AF37]/10 rounded-xl"
                   >
                     <RefreshCw className={`w-4 h-4 mr-2 ${resending ? 'animate-spin' : ''}`} />
-                    Kirim Ulang Kode
+                    Resend Code
                   </Button>
                 )}
               </div>
@@ -355,12 +353,12 @@ export default function ForgotPasswordPage() {
                 {loading ? (
                   <div className="flex items-center gap-2">
                     <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                    Memverifikasi...
+                    Verifying...
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4" />
-                    Verifikasi
+                    Verify
                   </div>
                 )}
               </Button>
@@ -371,12 +369,12 @@ export default function ForgotPasswordPage() {
           {step === 'reset' && (
             <form onSubmit={handleResetPassword} className="space-y-5">
               <div className="space-y-2">
-                <Label className="text-foreground text-sm font-medium">Password Baru</Label>
+                <Label className="text-foreground text-sm font-medium">New Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Minimal 6 karakter"
+                    placeholder="Minimum 6 characters"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -392,12 +390,12 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-foreground text-sm font-medium">Konfirmasi Password</Label>
+                <Label className="text-foreground text-sm font-medium">Confirm Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="Ulangi password baru"
+                    placeholder="Repeat new password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="pl-10 pr-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:border-[#D4AF37]/50 focus:ring-[#D4AF37]/20"
@@ -411,7 +409,7 @@ export default function ForgotPasswordPage() {
                   </button>
                 </div>
                 {confirmPassword && newPassword !== confirmPassword && (
-                  <p className="text-red-400 text-xs">Password tidak cocok</p>
+                  <p className="text-red-400 text-xs">Passwords do not match</p>
                 )}
               </div>
 
@@ -423,12 +421,12 @@ export default function ForgotPasswordPage() {
                 {loading ? (
                   <div className="flex items-center gap-2">
                     <div className="w-4 h-4 border-2 border-[#070B14]/30 border-t-[#070B14] rounded-full animate-spin" />
-                    Menyimpan...
+                    Saving...
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <Lock className="w-4 h-4" />
-                    Ubah Password
+                    Change Password
                   </div>
                 )}
               </Button>
@@ -445,16 +443,16 @@ export default function ForgotPasswordPage() {
               <div className="w-16 h-16 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
               </div>
-              <h2 className="text-lg font-bold text-foreground mb-1">Password Berhasil Diubah!</h2>
+              <h2 className="text-lg font-bold text-foreground mb-1">Password Changed Successfully!</h2>
               <p className="text-muted-foreground text-sm mb-4">
-                Silakan login dengan password baru Anda
+                Please log in with your new password
               </p>
               <Button
                 onClick={() => navigate('login')}
                 className="w-full h-12 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold text-sm"
               >
                 <div className="flex items-center gap-2">
-                  Ke Login
+                  Go to Login
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </Button>

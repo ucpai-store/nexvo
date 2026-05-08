@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
 
     if (!email || !otp) {
       return NextResponse.json(
-        { success: false, error: 'Email dan kode OTP wajib diisi' },
+        { success: false, error: 'Email and OTP code are required' },
         { status: 400 }
       );
     }
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'Akun tidak ditemukan' },
+        { success: false, error: 'Account not found' },
         { status: 404 }
       );
     }
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     // If already verified and NOT forgot-password flow
     if (user.isVerified && !isForgotPassword) {
       return NextResponse.json(
-        { success: false, error: 'Email sudah terverifikasi' },
+        { success: false, error: 'Email already verified' },
         { status: 400 }
       );
     }
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     // Check if email OTP exists
     if (!user.emailOtpCode || !user.emailOtpExpiry) {
       return NextResponse.json(
-        { success: false, error: 'Kode OTP belum dikirim. Silakan kirim ulang.' },
+        { success: false, error: 'OTP code not sent yet. Please resend.' },
         { status: 400 }
       );
     }
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     // Verify OTP
     if (user.emailOtpCode !== otp) {
       return NextResponse.json(
-        { success: false, error: 'Kode OTP salah' },
+        { success: false, error: 'Invalid OTP code' },
         { status: 400 }
       );
     }
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     if (now > user.emailOtpExpiry) {
       return NextResponse.json(
-        { success: false, error: 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang.' },
+        { success: false, error: 'OTP code has expired. Please resend.' },
         { status: 400 }
       );
     }
@@ -81,14 +81,14 @@ export async function POST(request: NextRequest) {
         emailVerified: true,
         isVerified: isForgotPassword ? user.isVerified : true,
         message: isForgotPassword
-          ? 'OTP terverifikasi. Silakan buat password baru.'
-          : 'Verifikasi berhasil! Akun Anda telah aktif.',
+          ? 'OTP verified. Please create a new password.'
+          : 'Verification successful! Your account is now active.',
       },
     });
   } catch (error) {
     console.error('Verify email OTP error:', error);
     return NextResponse.json(
-      { success: false, error: 'Terjadi kesalahan server' },
+      { success: false, error: 'Server error occurred' },
       { status: 500 }
     );
   }

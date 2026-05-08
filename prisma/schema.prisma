@@ -85,7 +85,7 @@ model Deposit {
   status          String   @default("pending")
   note            String   @default("")
   paymentMethodId String?
-  paymentType     String   @default("")  // bank, ewallet, qris
+  paymentType     String   @default("")  // qris, usdt
   paymentName     String   @default("")  // e.g. "BCA", "GoPay", "QRIS"
   paymentAccount  String   @default("")  // account number or phone for reference
   createdAt       DateTime @default(now())
@@ -246,8 +246,8 @@ model ApiKey {
 
 model PaymentMethod {
   id          String   @id @default(cuid())
-  type        String   // bank, ewallet, qris
-  name        String   // e.g. "BCA", "GoPay", "QRIS"
+  type        String   // qris, usdt
+  name        String   // e.g. "QRIS", "USDT (TRC20)"
   accountNo   String   @default("") // bank account number or phone number
   holderName  String   @default("") // account holder name
   qrImage     String   @default("") // QRIS image URL

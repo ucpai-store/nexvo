@@ -9,14 +9,14 @@ export async function POST(request: NextRequest) {
 
     if (!email || !otp || !newPassword) {
       return NextResponse.json(
-        { success: false, error: 'Email, kode OTP, dan password baru wajib diisi' },
+        { success: false, error: 'Email, OTP code, and new password are required' },
         { status: 400 }
       );
     }
 
     if (newPassword.length < 6) {
       return NextResponse.json(
-        { success: false, error: 'Password minimal 6 karakter' },
+        { success: false, error: 'Password must be at least 6 characters' },
         { status: 400 }
       );
     }
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'Akun tidak ditemukan' },
+        { success: false, error: 'Account not found' },
         { status: 404 }
       );
     }
@@ -32,14 +32,14 @@ export async function POST(request: NextRequest) {
     // Verify OTP
     if (!user.emailOtpCode || !user.emailOtpExpiry) {
       return NextResponse.json(
-        { success: false, error: 'Kode OTP belum dikirim. Silakan mulai ulang.' },
+        { success: false, error: 'OTP code not sent yet. Please start over.' },
         { status: 400 }
       );
     }
 
     if (user.emailOtpCode !== otp) {
       return NextResponse.json(
-        { success: false, error: 'Kode OTP salah' },
+        { success: false, error: 'Invalid OTP code' },
         { status: 400 }
       );
     }
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     if (now > user.emailOtpExpiry) {
       return NextResponse.json(
-        { success: false, error: 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang.' },
+        { success: false, error: 'OTP code has expired. Please resend.' },
         { status: 400 }
       );
     }
@@ -68,13 +68,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        message: 'Password berhasil diubah. Silakan login dengan password baru.',
+        message: 'Password changed successfully. Please log in with your new password.',
       },
     });
   } catch (error) {
     console.error('Reset password error:', error);
     return NextResponse.json(
-      { success: false, error: 'Terjadi kesalahan server' },
+      { success: false, error: 'Server error occurred' },
       { status: 500 }
     );
   }

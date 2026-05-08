@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
 
     if (!email || typeof email !== 'string') {
       return NextResponse.json(
-        { success: false, error: 'Email wajib diisi' },
+        { success: false, error: 'Email is required' },
         { status: 400 }
       );
     }
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'Akun dengan email ini tidak ditemukan' },
+        { success: false, error: 'No account found with this email' },
         { status: 404 }
       );
     }
@@ -32,11 +32,11 @@ export async function POST(request: NextRequest) {
     });
 
     // Send OTP email
-    const emailSent = await sendOtpEmail(email, emailOtp, user.name || undefined);
+    const emailSent = await sendOtpEmail(email, emailOtp, user.name || undefined, 'forgot-password');
 
     if (!emailSent) {
       return NextResponse.json(
-        { success: false, error: 'Gagal mengirim OTP email. Silakan coba lagi.' },
+        { success: false, error: 'Failed to send OTP email. Please try again.' },
         { status: 500 }
       );
     }
@@ -45,13 +45,13 @@ export async function POST(request: NextRequest) {
       success: true,
       data: {
         email: user.email,
-        message: 'Kode OTP telah dikirim ke email Anda.',
+        message: 'OTP code has been sent to your email.',
       },
     });
   } catch (error) {
     console.error('Forgot password error:', error);
     return NextResponse.json(
-      { success: false, error: 'Terjadi kesalahan server' },
+      { success: false, error: 'Server error occurred' },
       { status: 500 }
     );
   }

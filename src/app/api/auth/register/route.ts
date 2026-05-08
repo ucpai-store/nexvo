@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     // Validate required fields
     if (!whatsapp || !email || !password) {
       return NextResponse.json(
-        { success: false, error: 'WhatsApp, email, dan password wajib diisi' },
+        { success: false, error: 'WhatsApp, email, and password are required' },
         { status: 400 }
       );
     }
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     // Validate email format
     if (!isValidEmail(email)) {
       return NextResponse.json(
-        { success: false, error: 'Format email tidak valid' },
+        { success: false, error: 'Invalid email format' },
         { status: 400 }
       );
     }
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');
     if (cleanWhatsapp.length < 10 || cleanWhatsapp.length > 15) {
       return NextResponse.json(
-        { success: false, error: 'Nomor WhatsApp tidak valid' },
+        { success: false, error: 'Invalid WhatsApp number' },
         { status: 400 }
       );
     }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     // Validate password length
     if (password.length < 6) {
       return NextResponse.json(
-        { success: false, error: 'Password minimal 6 karakter' },
+        { success: false, error: 'Password must be at least 6 characters' },
         { status: 400 }
       );
     }
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     const existingWhatsapp = await db.user.findUnique({ where: { whatsapp: cleanWhatsapp } });
     if (existingWhatsapp) {
       return NextResponse.json(
-        { success: false, error: 'Nomor WhatsApp sudah terdaftar' },
+        { success: false, error: 'WhatsApp number already registered' },
         { status: 400 }
       );
     }
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const existingEmail = await db.user.findUnique({ where: { email } });
     if (existingEmail) {
       return NextResponse.json(
-        { success: false, error: 'Email sudah terdaftar' },
+        { success: false, error: 'Email already registered' },
         { status: 400 }
       );
     }
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       const referrer = await db.user.findUnique({ where: { referralCode } });
       if (!referrer) {
         return NextResponse.json(
-          { success: false, error: 'Kode referral tidak valid' },
+          { success: false, error: 'Invalid referral code' },
           { status: 400 }
         );
       }
@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Send email OTP for verification
-    const emailSent = await sendOtpEmail(email, emailOtp);
+    const emailSent = await sendOtpEmail(email, emailOtp, undefined, 'registration');
 
     // Notify bot about new registration
     try {
@@ -169,7 +169,7 @@ export async function POST(request: NextRequest) {
         level: user.level,
         isVerified: user.isVerified,
         registeredAt: user.createdAt.toISOString(),
-        message: `Registrasi berhasil! ID: ${user.userId}, Kode Referral: ${user.referralCode}`,
+        message: `Registration successful! ID: ${user.userId}, Referral Code: ${user.referralCode}`,
       });
     } catch { /* ignore notification errors */ }
 
@@ -195,14 +195,14 @@ export async function POST(request: NextRequest) {
           isVerified: user.isVerified,
         },
         message: emailSent
-          ? 'Registrasi berhasil! Kode verifikasi telah dikirim ke email Anda.'
-          : 'Registrasi berhasil! Namun gagal mengirim email verifikasi. Silakan kirim ulang.',
+          ? 'Registration successful! A verification code has been sent to your email.'
+          : 'Registration successful! However, we failed to send the verification email. Please resend.',
       },
     });
   } catch (error) {
     console.error('Register error:', error);
     return NextResponse.json(
-      { success: false, error: 'Terjadi kesalahan server' },
+      { success: false, error: 'Server error occurred' },
       { status: 500 }
     );
   }

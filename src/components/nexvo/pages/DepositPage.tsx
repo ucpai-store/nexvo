@@ -54,7 +54,7 @@ const presetAmounts = [
 
 const categoryTabKeys = [
   { key: 'qris', labelKey: 'deposit.qris', icon: QrCode },
-  { key: 'crypto', labelKey: 'deposit.crypto', icon: Wallet },
+  { key: 'usdt', labelKey: 'deposit.usdt', icon: Wallet },
 ];
 
 function getStatusBadge(status: string, t: (key: string) => string) {
@@ -84,10 +84,10 @@ function CopyButton({ text, t }: { text: string; t: (key: string) => string }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toast({ title: t('common.copied'), description: `${text} telah disalin ke clipboard` });
+      toast({ title: t('common.copied'), description: `${text} copied to clipboard` });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({ title: 'Gagal', description: t('common.error'), variant: 'destructive' });
+      toast({ title: 'Failed', description: t('common.error'), variant: 'destructive' });
     }
   };
 
@@ -96,7 +96,7 @@ function CopyButton({ text, t }: { text: string; t: (key: string) => string }) {
       type="button"
       onClick={handleCopy}
       className="p-1.5 rounded-lg bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#D4AF37] transition-colors"
-      title="Salin"
+      title="Copy"
     >
       {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
     </button>
@@ -112,7 +112,7 @@ export default function DepositPage() {
   const [proofPreview, setProofPreview] = useState<string>('');
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [activeTab, setActiveTab] = useState('qris');
+  const [activeTab, setActiveTab] = useState<'qris' | 'usdt'>('qris');
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -150,11 +150,11 @@ export default function DepositPage() {
         });
         const data = await res.json();
         if (data.success) {
-          toast({ title: 'Berhasil!', description: data.message || 'Pembelian produk berhasil!' });
+          toast({ title: 'Success!', description: data.message || 'Product purchase successful!' });
           await hydrateUser();
           navigate('history');
         } else {
-          toast({ title: 'Gagal', description: data.error || 'Pembelian gagal', variant: 'destructive' });
+          toast({ title: 'Failed', description: data.error || 'Purchase failed', variant: 'destructive' });
         }
       } else if (isInvestmentPurchase && packageId) {
         const res = await fetch('/api/investments', {
@@ -167,15 +167,15 @@ export default function DepositPage() {
         });
         const data = await res.json();
         if (data.success) {
-          toast({ title: 'Berhasil!', description: data.message || 'Investasi berhasil!' });
+          toast({ title: 'Success!', description: data.message || 'Investment successful!' });
           await hydrateUser();
           navigate('history');
         } else {
-          toast({ title: 'Gagal', description: data.error || 'Investasi gagal', variant: 'destructive' });
+          toast({ title: 'Failed', description: data.error || 'Investment failed', variant: 'destructive' });
         }
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -221,7 +221,7 @@ export default function DepositPage() {
     }
   }, [activeTab, paymentMethods, selectedPayment]);
 
-  const filteredMethods = paymentMethods.filter((pm) => pm.type === activeTab);
+  const filteredMethods = paymentMethods.filter((pm) => pm.type === activeTab || (activeTab === 'usdt' && pm.type === 'crypto'));
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -266,7 +266,7 @@ export default function DepositPage() {
         if (uploadData.success) {
           filePath = uploadData.data.url || uploadData.data.filePath || '';
         } else {
-          toast({ title: 'Gagal Upload', description: t('deposit.uploadFailed'), variant: 'destructive' });
+          toast({ title: 'Upload Failed', description: t('deposit.uploadFailed'), variant: 'destructive' });
           setSubmitting(false);
           return;
         }
@@ -291,11 +291,11 @@ export default function DepositPage() {
 
       if (data.success) {
         const successMsg = isProductPurchase 
-          ? 'Deposit berhasil diajukan. Setelah disetujui, saldo bisa langsung digunakan untuk membeli produk.'
+          ? 'Deposit submitted successfully. Once approved, the balance can be used to purchase products.'
           : isInvestmentPurchase
-          ? 'Deposit berhasil diajukan. Setelah disetujui, saldo bisa langsung digunakan untuk investasi.'
-          : 'Deposit berhasil diajukan. Menunggu konfirmasi admin.';
-        toast({ title: 'Berhasil', description: successMsg });
+          ? 'Deposit submitted successfully. Once approved, the balance can be used for investment.'
+          : 'Deposit submitted successfully. Waiting for admin confirmation.';
+        toast({ title: 'Success', description: successMsg });
         setAmount('');
         setProofImage(null);
         setProofPreview('');
@@ -305,10 +305,10 @@ export default function DepositPage() {
         await hydrateUser();
         fetchData();
       } else {
-        toast({ title: 'Gagal', description: data.error || 'Deposit gagal', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Deposit failed', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -351,7 +351,7 @@ export default function DepositPage() {
             className="bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 glow-gold"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Coba Lagi
+            Try Again
           </Button>
         </div>
       </div>
@@ -405,8 +405,8 @@ export default function DepositPage() {
               </h3>
               <p className="text-muted-foreground text-xs">
                 {isProductPurchase
-                  ? `Jumlah: ${quantity || 1}x`
-                  : `Kontrak: ${pageData?.contractDays || 90} hari`}
+                  ? `Qty: ${quantity || 1}x`
+                  : `Contract: ${pageData?.contractDays || 90} days`}
               </p>
             </div>
           </div>
@@ -425,7 +425,7 @@ export default function DepositPage() {
                 <span className="text-emerald-400 text-sm font-medium">{t('deposit.balanceSufficient')}</span>
               </div>
               <p className="text-muted-foreground text-xs mb-3">
-                Saldo utama Anda {formatRupiah(user?.mainBalance || 0)} cukup untuk {isProductPurchase ? 'membeli produk' : 'berinvestasi'} ini.
+                Your main balance {formatRupiah(user?.mainBalance || 0)} is sufficient to {isProductPurchase ? 'purchase this product' : 'invest'}.
               </p>
               <Button
                 onClick={handleBuyWithBalance}
@@ -463,7 +463,7 @@ export default function DepositPage() {
             <div className="flex gap-2 overflow-x-auto pb-1">
               {categoryTabKeys.map((tab) => {
                 const Icon = tab.icon;
-                const count = paymentMethods.filter((pm) => pm.type === tab.key).length;
+                const count = paymentMethods.filter((pm) => pm.type === tab.key || (tab.key === 'usdt' && pm.type === 'crypto')).length;
                 const isActive = activeTab === tab.key;
                 return (
                   <button
@@ -605,7 +605,7 @@ export default function DepositPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-muted-foreground text-[10px] uppercase tracking-wider">
-                              {selectedPayment.type === 'bank' ? 'Nomor Rekening' : selectedPayment.type === 'crypto' ? 'Alamat Wallet (TRC20)' : 'Nomor Akun'}
+                              USDT Wallet Address (TRC20)
                             </p>
                             <p className="text-foreground font-mono text-sm font-semibold tracking-wide">
                               {selectedPayment.accountNo}
@@ -620,16 +620,14 @@ export default function DepositPage() {
                           <p className="text-foreground text-sm font-medium">{selectedPayment.holderName}</p>
                         </div>
                       )}
-                      {selectedPayment.type === 'crypto' && (
-                        <div className="mt-2 p-3 rounded-xl bg-[#26A17B]/5 border border-[#26A17B]/20">
-                          <p className="text-[#26A17B] text-xs font-medium mb-1">⚠️ Penting:</p>
-                          <ul className="text-muted-foreground text-[10px] space-y-0.5">
-                            <li>• Kirim hanya USDT melalui jaringan TRC20 (Tron)</li>
-                            <li>• Jangan kirim aset selain USDT ke alamat ini</li>
-                            <li>• Pastikan alamat tujuan benar sebelum mengirim</li>
-                          </ul>
-                        </div>
-                      )}
+                      <div className="mt-2 p-3 rounded-xl bg-[#26A17B]/5 border border-[#26A17B]/20">
+                        <p className="text-[#26A17B] text-xs font-medium mb-1">⚠️ Important:</p>
+                        <ul className="text-muted-foreground text-[10px] space-y-0.5">
+                          <li>• Send only USDT via TRC20 (Tron) network</li>
+                          <li>• Do not send any asset other than USDT to this address</li>
+                          <li>• Make sure the destination address is correct before sending</li>
+                        </ul>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -736,12 +734,12 @@ export default function DepositPage() {
                 {isProductPurchase ? (
                   <>
                     <ShoppingBag className="w-4 h-4" />
-                    Bayar {amount ? formatRupiah(parseInt(amount)) : ''}
+                    Pay {amount ? formatRupiah(parseInt(amount)) : ''}
                   </>
                 ) : isInvestmentPurchase ? (
                   <>
                     <Wallet className="w-4 h-4" />
-                    Bayar {amount ? formatRupiah(parseInt(amount)) : ''}
+                    Pay {amount ? formatRupiah(parseInt(amount)) : ''}
                   </>
                 ) : (
                   <>

@@ -1,60 +1,77 @@
+# NEXVO Project Worklog
+
 ---
 Task ID: 1
-Agent: Main
-Task: Fix all NEXVO features - Home page, Email verification, Network/Solar, minimum deposit 100K
+Agent: Main Agent
+Task: Full audit of current project state - read all key files
 
 Work Log:
-- Audited entire project state - AppShell, UserHeader, HomePage, DepositPage, NetworkPage, auth routes, email system
-- Found that 'home' route was mapped to UserDashboard instead of HomePage (landing page with banners, about, products, etc.)
-- Changed AppShell: 'home' → HomePage, 'dashboard' → UserDashboard
-- Made 'home' route publicly accessible even when not logged in (landing page)
-- Updated UserHeader navigation: added 'dashboard' as separate nav item, changed 'home' icon to Home icon
-- Added nav.dashboard translation key to both id/en i18n
-- Changed nav.home from 'Dashboard' to 'Beranda' (id) / 'Home' (en)
-- Verified email verification system is fully working: register → send OTP email → OTP page → verify → login works
-- Fixed test user (test@nexvo.id) to isVerified=true so they can log in
-- Verified minimum deposit is 100K in both frontend (DepositPage line 244) and backend (deposit route line 24)
-- Verified Network/Solar feature (Jaringan Matahari) exists and is accessible via navigation
-- Added Footer component to HomePage
-- Lint check passes, dev server running on port 3000
+- Read all critical project files: AppShell, LoginPage, RegisterPage, OTPPage, ForgotPasswordPage, DepositPage, email.ts, auth APIs, prisma schema, app stores
+- Identified 25+ OTP/email-related files in the project
+- Found SMTP not configured in .env
+- Found email template in Indonesian instead of English
+- Found payment methods still showing crypto/bank/ewallet types
+- Found OTP flow working but needed English conversion
+- Auth gating already implemented correctly
 
 Stage Summary:
-- Home page now shows the full landing page with banner carousel, about section, statistics, products, live activity, testimonials, CTA, and footer
-- Dashboard is now a separate route accessible from navigation
-- Email verification system is complete and working (register → email OTP → verify → login)
-- Minimum deposit is 100K enforced in both frontend and backend
-- Network/Solar (Jaringan Matahari) feature exists and is accessible
-- Test user verified and can log in successfully
+- Comprehensive audit completed
+- Key issues identified: SMTP not configured, email template in Indonesian, payment methods not QRIS/USDT only
+- Auth gating is already working - home page requires login
 
 ---
 Task ID: 2
-Agent: Main
-Task: Implement user requirements: login-first, forgot password, QRIS+USDT only payments
+Agent: Main Agent
+Task: Setup SMTP configuration, create English email template, convert OTP pages to English, update payment methods to QRIS+USDT
 
 Work Log:
-- Changed app-store default page from 'home' to 'login' - main page now requires login
-- Updated page.tsx: sets initial page based on auth state (token → dashboard, no token → login)
-- Rewrote AppShell.tsx routing: unauthenticated users only see login/register/otp/forgot-password; authenticated users see dashboard with UserHeader
-- Added 'forgot-password' page type to app-store
-- Created ForgotPasswordPage.tsx - full 3-step flow (email → OTP → new password → success) with step progress indicator
-- Added "Lupa Sandi?" (Forgot Password) link on LoginPage
-- Created /api/auth/forgot-password route - sends OTP to email for password reset
-- Created /api/auth/reset-password route - verifies OTP and updates password with bcrypt
-- Updated /api/auth/verify-email-otp to support 'purpose' parameter for forgot-password flow (doesn't block verified users, doesn't clear OTP for forgot-password)
-- Created /api/upload route for deposit proof uploads (was missing - critical bug fix)
-- Changed DepositPage payment tabs from bank/ewallet/qris to qris/crypto (USDT TRC20)
-- Changed DepositPage default tab from 'bank' to 'qris'
-- Added USDT wallet address label and crypto warning notes in DepositPage
-- Added 'crypto' i18n key (USDT TRC20) to both Indonesian and English translations
-- Updated AdminPaymentPage: removed bank/ewallet types, added crypto (USDT TRC20) type
-- Seeded database with QRIS and USDT (TRC20) payment methods, deleted old bank/ewallet methods
-- Added investment packages and WhatsApp admin to seed data
-- All lint checks pass, dev server compiling successfully
+- Added SMTP credentials to .env (smtp.hostinger.com, adminnexvo@nexvo.id, port 465, secure=true)
+- Added JWT_SECRET to .env
+- Completely rewrote email.ts with beautiful English HTML email template featuring:
+  - Professional dark theme with gold accents matching NEXVO branding
+  - Shield icon SVG in header
+  - Responsive design for mobile
+  - Separate templates for registration vs forgot-password purposes
+  - Security notice section
+  - 5-minute expiry notice
+- Updated register route to pass 'registration' purpose to sendOtpEmail
+- Updated forgot-password route to pass 'forgot-password' purpose to sendOtpEmail
+- Updated send-email-otp route to pass 'registration' purpose
+- Converted OTPPage.tsx entirely to English text
+- Converted ForgotPasswordPage.tsx entirely to English text
+- Converted LoginPage.tsx entirely to English text
+- Converted RegisterPage.tsx entirely to English text
+- Updated DepositPage payment tabs from qris+crypto to qris+usdt
+- Updated DepositPage USDT display text to English
+- Updated AdminPaymentPage typeConfig from crypto to usdt
+- Added usdt i18n key to both id and en translations
+- Updated prisma schema comments for PaymentMethod type and Deposit paymentType
+- Updated payment-methods API to only allow qris and usdt types
+- Added backward compatibility for legacy crypto→usdt in DepositPage and AdminPaymentPage
+- Updated AppShell placeholder text to English
 
 Stage Summary:
-- Main page now requires login - unauthenticated users see login page, authenticated users see dashboard
-- Forgot Password with email verification fully implemented (3-step flow)
-- Payment methods changed to ONLY QRIS and USDT (TRC20) - bank and ewallet removed
-- Missing /api/upload route created for deposit proof uploads
-- Admin payment page updated to support QRIS and crypto types only
-- All payment method data seeded in database
+- SMTP fully configured with Hostinger credentials
+- Beautiful English HTML email template created for OTP
+- All auth pages (login, register, OTP, forgot password) converted to English
+- Payment methods limited to QRIS and USDT only
+- Backward compatibility maintained for existing crypto payment methods
+- All lint checks pass
+
+---
+Task ID: 3
+Agent: API English Conversion Agent
+Task: Convert all backend API route error messages from Indonesian to English
+
+Work Log:
+- Updated register/route.ts - 11 strings converted
+- Updated login/route.ts - 6 strings converted
+- Updated forgot-password/route.ts - 5 strings converted
+- Updated verify-email-otp/route.ts - 9 strings converted
+- Updated send-email-otp/route.ts - 6 strings converted
+- Updated reset-password/route.ts - 8 strings converted
+- Updated deposit/route.ts - 5 strings converted
+
+Stage Summary:
+- All backend API error messages now in English
+- Lint check passed with no errors

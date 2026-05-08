@@ -70,20 +70,20 @@ export default function LoginPage() {
           // Profile fetch failed, continue with login data
         }
 
-        toast({ title: 'Berhasil', description: t('auth.loginSuccess') });
+        toast({ title: 'Success', description: t('auth.loginSuccess') });
         navigate('dashboard');
       } else {
         // Check if email not verified
         if (data.code === 'EMAIL_NOT_VERIFIED') {
-          toast({ title: 'Belum Verifikasi', description: data.error, variant: 'destructive' });
+          toast({ title: 'Not Verified', description: 'Your email has not been verified yet. Please check your email for the verification code.', variant: 'destructive' });
           // Navigate to OTP page with the user's email
           navigate('otp', { email: data.email || '', fromLogin: true });
           return;
         }
-        toast({ title: 'Gagal', description: data.error || 'Login gagal', variant: 'destructive' });
+        toast({ title: 'Failed', description: data.error || 'Login failed', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Error', description: 'Terjadi kesalahan jaringan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Network error. Please try again.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -135,12 +135,12 @@ export default function LoginPage() {
                 />
               </div>
             </motion.div>
-            <p className="text-muted-foreground text-sm">Masuk untuk mengakses platform NEXVO</p>
+            <p className="text-muted-foreground text-sm">Sign in to access your NEXVO account</p>
           </div>
 
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-5">
-            {/* {t('auth.whatsappOrEmail')} */}
+            {/* WhatsApp / Email */}
             <div className="space-y-2">
               <Label className="text-foreground text-sm font-medium">
                 WhatsApp / Email
@@ -163,7 +163,7 @@ export default function LoginPage() {
                 />
               </div>
               <p className="text-muted-foreground/60 text-xs">
-                {t('auth.enterWhatsappOrEmail')}
+                Enter your WhatsApp number or email address
               </p>
             </div>
 
@@ -215,7 +215,7 @@ export default function LoginPage() {
               onClick={() => navigate('forgot-password')}
               className="text-[#D4AF37]/70 hover:text-[#D4AF37] text-sm font-medium hover:underline transition-colors"
             >
-              Lupa Sandi?
+              Forgot Password?
             </button>
             <p className="text-muted-foreground text-sm">
               {t('auth.noAccount')}{' '}
