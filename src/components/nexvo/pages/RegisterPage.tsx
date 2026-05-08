@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n';
+import LanguageSwitcher from '@/components/nexvo/shared/LanguageSwitcher';
 
 function getPasswordStrength(password: string, t: (key: string) => string): { level: number; label: string; color: string } {
   if (!password) return { level: 0, label: '', color: '' };
@@ -137,6 +138,11 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
+      {/* Language Switcher - Top Right */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSwitcher />
+      </div>
+
       {/* Background Image */}
       <div className="absolute inset-0">
         <img

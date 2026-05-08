@@ -75,3 +75,28 @@ Work Log:
 Stage Summary:
 - All backend API error messages now in English
 - Lint check passed with no errors
+---
+Task ID: 1
+Agent: Main Agent
+Task: Add language switcher feature with 3 languages (EN, ID, ZH) to all pages
+
+Work Log:
+- Read current i18n.ts, lang-store.ts, LanguageSwitcher.tsx, UserHeader.tsx, HomePage.tsx, LoginPage.tsx, RegisterPage.tsx, ForgotPasswordPage.tsx, OTPPage.tsx
+- Found LanguageSwitcher component already existed but was only visible in the UserHeader (desktop nav, after login)
+- Added LanguageSwitcher to LoginPage (top-right corner)
+- Added LanguageSwitcher to RegisterPage (top-right corner)
+- Added LanguageSwitcher to ForgotPasswordPage (top-right corner)
+- Added LanguageSwitcher to OTPPage (top-right corner)
+- Added LanguageSwitcher to HomePage hero section (top-right corner)
+- Added LanguageSwitcher to UserHeader mobile sidebar
+- Enhanced LanguageSwitcher component to show flags always (not just on sm+ screens), added name tooltips
+- Verified i18n.ts has complete translations for all 3 languages (en, id, zh)
+- Verified lang-store.ts already supports 3 languages
+- Ran lint: no errors
+- Dev server running without errors
+
+Stage Summary:
+- Language switcher now visible on ALL pages (login, register, OTP, forgot-password, home, dashboard)
+- 3 languages supported: English (🇺🇸 EN), Bahasa Indonesia (🇮🇩 ID), Chinese (🇨🇳 中文)
+- Language preference persisted in localStorage (key: nexvo-lang)
+- Default language: English

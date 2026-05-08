@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { Progress } from '@/components/ui/progress';
 import Footer from '@/components/nexvo/shared/Footer';
+import LanguageSwitcher from '@/components/nexvo/shared/LanguageSwitcher';
 
 /* ───────── Types ───────── */
 interface Banner {
@@ -214,6 +215,11 @@ function HeroBanner() {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
+        {/* Language Switcher - Top Right of Hero */}
+        <div className="absolute top-4 right-4 z-10 sm:top-6 sm:right-6">
+          <LanguageSwitcher />
+        </div>
+
         <AnimatePresence mode="wait">
           <motion.div
             key={current}

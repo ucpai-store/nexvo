@@ -246,6 +246,11 @@ export default function UserHeader() {
                   ))}
                 </div>
 
+                {/* Language Switcher in Sidebar */}
+                <div className="px-4 py-3 border-t border-border">
+                  <LanguageSwitcher />
+                </div>
+
                 {/* Sidebar Footer */}
                 <div className="p-4 space-y-2 border-t border-border">
                   <button
