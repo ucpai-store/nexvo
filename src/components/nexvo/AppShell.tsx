@@ -8,10 +8,10 @@ import AdminHeader from '@/components/nexvo/AdminHeader';
 import UserHeader from '@/components/nexvo/UserHeader';
 
 /* ───────── Dynamic imports for all pages (reduces bundle size) ───────── */
-const HomePage = dynamic(() => import('@/components/nexvo/pages/HomePage'), { ssr: false });
 const LoginPage = dynamic(() => import('@/components/nexvo/pages/LoginPage'), { ssr: false });
 const RegisterPage = dynamic(() => import('@/components/nexvo/pages/RegisterPage'), { ssr: false });
 const OTPPage = dynamic(() => import('@/components/nexvo/pages/OTPPage'), { ssr: false });
+const ForgotPasswordPage = dynamic(() => import('@/components/nexvo/pages/ForgotPasswordPage'), { ssr: false });
 const AdminLoginPage = dynamic(() => import('@/components/nexvo/pages/AdminLoginPage'), { ssr: false });
 const UserDashboard = dynamic(() => import('@/components/nexvo/pages/UserDashboard'), { ssr: false });
 const BankPage = dynamic(() => import('@/components/nexvo/pages/BankPage'), { ssr: false });
@@ -63,7 +63,9 @@ export default function AppShell() {
   const { currentPage } = useAppStore();
   const { token, adminToken } = useAuthStore();
 
-  // Admin pages - with route protection
+  // ────────────────────────────────────────────────
+  // ADMIN PAGES
+  // ────────────────────────────────────────────────
   const isAdminPage = currentPage.startsWith('admin');
   if (isAdminPage) {
     // If on admin-login AND already has token → redirect to dashboard
@@ -127,43 +129,58 @@ export default function AppShell() {
     );
   }
 
-  const userPages: Record<string, React.ReactNode> = {
-    home: <HomePage />,
-    dashboard: <UserDashboard />,
-    products: <ProductsPage />,
-    'product-detail': <ProductDetailPage />,
-    deposit: <DepositPage />,
-    withdraw: <WithdrawPage />,
-    paket: <PaketPage />,
-    network: <NetworkPage />,
-    bank: <BankPage />,
-    history: <HistoryPage />,
-    settings: <SettingsPage />,
-    referral: <ReferralPage />,
-    assets: <AssetPage />,
-    'salary-bonus': <SalaryBonusPage />,
-    'matching-bonus': <MatchingBonusPage />,
-    download: <DownloadPage />,
-  };
+  // ────────────────────────────────────────────────
+  // AUTHENTICATED USER PAGES
+  // ────────────────────────────────────────────────
+  if (token) {
+    const userPages: Record<string, React.ReactNode> = {
+      home: <UserDashboard />,
+      dashboard: <UserDashboard />,
+      products: <ProductsPage />,
+      'product-detail': <ProductDetailPage />,
+      deposit: <DepositPage />,
+      withdraw: <WithdrawPage />,
+      paket: <PaketPage />,
+      network: <NetworkPage />,
+      bank: <BankPage />,
+      history: <HistoryPage />,
+      settings: <SettingsPage />,
+      referral: <ReferralPage />,
+      assets: <AssetPage />,
+      'salary-bonus': <SalaryBonusPage />,
+      'matching-bonus': <MatchingBonusPage />,
+      download: <DownloadPage />,
+    };
 
-  const isUserPage = currentPage in userPages;
+    // If authenticated user on login/register/otp/forgot-password → redirect to dashboard
+    if (['login', 'register', 'otp', 'forgot-password', 'home'].includes(currentPage)) {
+      return (
+        <div className="min-h-screen bg-[#070B14] flex flex-col">
+          <UserHeader />
+          <main className="flex-1">
+            <UserDashboard />
+          </main>
+          <div className="h-16 md:hidden" />
+          <AIChatBubble />
+        </div>
+      );
+    }
 
-  // ── Authenticated user pages ──
-  if (token && isUserPage) {
-    return (
-      <div className="min-h-screen bg-[#070B14] flex flex-col">
-        <UserHeader />
-        <main className="flex-1">
-          {userPages[currentPage]}
-        </main>
-        <div className="h-16 md:hidden" />
-        <AIChatBubble />
-      </div>
-    );
-  }
+    const page = userPages[currentPage];
+    if (page) {
+      return (
+        <div className="min-h-screen bg-[#070B14] flex flex-col">
+          <UserHeader />
+          <main className="flex-1">
+            {page}
+          </main>
+          <div className="h-16 md:hidden" />
+          <AIChatBubble />
+        </div>
+      );
+    }
 
-  // If authenticated user on login/register/otp → redirect to dashboard
-  if (token && (currentPage === 'login' || currentPage === 'register' || currentPage === 'otp')) {
+    // Fallback for authenticated user
     return (
       <div className="min-h-screen bg-[#070B14] flex flex-col">
         <UserHeader />
@@ -176,39 +193,34 @@ export default function AppShell() {
     );
   }
 
-  // ── Unauthenticated pages ──
-  if (!token) {
-    // Home / Landing page is publicly accessible
-    if (currentPage === 'home') {
-      return (
-        <div className="min-h-screen bg-[#070B14]">
-          <HomePage />
-        </div>
-      );
-    }
-    if (currentPage === 'register') {
-      return (
-        <div className="min-h-screen bg-[#070B14]">
-          <RegisterPage />
-        </div>
-      );
-    }
-    if (currentPage === 'otp') {
-      return (
-        <div className="min-h-screen bg-[#070B14]">
-          <OTPPage />
-        </div>
-      );
-    }
-    // Default: show login page
+  // ────────────────────────────────────────────────
+  // UNAUTHENTICATED PAGES - Only login, register, OTP, forgot-password
+  // ────────────────────────────────────────────────
+  if (currentPage === 'register') {
     return (
       <div className="min-h-screen bg-[#070B14]">
-        <LoginPage />
+        <RegisterPage />
       </div>
     );
   }
 
-  // Fallback - should not reach here
+  if (currentPage === 'otp') {
+    return (
+      <div className="min-h-screen bg-[#070B14]">
+        <OTPPage />
+      </div>
+    );
+  }
+
+  if (currentPage === 'forgot-password') {
+    return (
+      <div className="min-h-screen bg-[#070B14]">
+        <ForgotPasswordPage />
+      </div>
+    );
+  }
+
+  // Default: show login page for all unauthenticated users
   return (
     <div className="min-h-screen bg-[#070B14]">
       <LoginPage />

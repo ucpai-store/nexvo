@@ -211,6 +211,12 @@ export default function LoginPage() {
 
           {/* Links */}
           <div className="mt-6 text-center space-y-3">
+            <button
+              onClick={() => navigate('forgot-password')}
+              className="text-[#D4AF37]/70 hover:text-[#D4AF37] text-sm font-medium hover:underline transition-colors"
+            >
+              Lupa Sandi?
+            </button>
             <p className="text-muted-foreground text-sm">
               {t('auth.noAccount')}{' '}
               <button

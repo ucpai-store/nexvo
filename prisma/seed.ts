@@ -131,6 +131,72 @@ async function seed() {
     console.log('✅ Sample products created');
   }
 
+  // Create payment methods (QRIS and USDT only)
+  const paymentMethodCount = await prisma.paymentMethod.count();
+  if (paymentMethodCount === 0) {
+    await prisma.paymentMethod.createMany({
+      data: [
+        {
+          type: 'qris',
+          name: 'QRIS',
+          accountNo: '',
+          holderName: 'NEXVO',
+          qrImage: '',
+          iconUrl: '',
+          color: '#E31E24',
+          isActive: true,
+          order: 1,
+        },
+        {
+          type: 'crypto',
+          name: 'USDT (TRC20)',
+          accountNo: 'TYourTRC20WalletAddressHere',
+          holderName: 'NEXVO',
+          qrImage: '',
+          iconUrl: '',
+          color: '#26A17B',
+          isActive: true,
+          order: 2,
+        },
+      ],
+    });
+    console.log('✅ Payment methods created (QRIS + USDT)');
+  } else {
+    console.log('⏭️ Payment methods already exist');
+  }
+
+  // Create investment packages
+  const packageCount = await prisma.investmentPackage.count();
+  if (packageCount === 0) {
+    await prisma.investmentPackage.createMany({
+      data: [
+        { name: 'Paket 100K', amount: 100000, profitRate: 10, contractDays: 90, isActive: true, order: 1 },
+        { name: 'Paket 500K', amount: 500000, profitRate: 10, contractDays: 90, isActive: true, order: 2 },
+        { name: 'Paket 1M', amount: 1000000, profitRate: 10, contractDays: 90, isActive: true, order: 3 },
+        { name: 'Paket 2.5M', amount: 2500000, profitRate: 10, contractDays: 90, isActive: true, order: 4 },
+        { name: 'Paket 5M', amount: 5000000, profitRate: 10, contractDays: 90, isActive: true, order: 5 },
+        { name: 'Paket 10M', amount: 10000000, profitRate: 10, contractDays: 90, isActive: true, order: 6 },
+      ],
+    });
+    console.log('✅ Investment packages created');
+  } else {
+    console.log('⏭️ Investment packages already exist');
+  }
+
+  // Create WhatsApp admin
+  const waAdminCount = await prisma.whatsAppAdmin.count();
+  if (waAdminCount === 0) {
+    await prisma.whatsAppAdmin.create({
+      data: {
+        name: 'Admin CS 1',
+        phone: '6281234567890',
+        isActive: true,
+        order: 1,
+      },
+    });
+    console.log('✅ Default WhatsApp admin created');
+  }
+
   console.log('🎉 Seeding complete!');
 }
 

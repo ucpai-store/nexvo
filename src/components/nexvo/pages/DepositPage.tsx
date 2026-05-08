@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowDownCircle, Upload, CheckCircle2,
   Clock, XCircle, Camera, Loader2, AlertTriangle, RefreshCw,
-  Building2, Smartphone, QrCode, Copy, Check, ChevronRight,
+  QrCode, Copy, Check, ChevronRight,
   ShoppingBag, Wallet, ArrowLeft
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
@@ -53,9 +53,8 @@ const presetAmounts = [
 ];
 
 const categoryTabKeys = [
-  { key: 'bank', labelKey: 'deposit.bankTransfer', icon: Building2 },
-  { key: 'ewallet', labelKey: 'deposit.eWallet', icon: Smartphone },
   { key: 'qris', labelKey: 'deposit.qris', icon: QrCode },
+  { key: 'crypto', labelKey: 'deposit.crypto', icon: Wallet },
 ];
 
 function getStatusBadge(status: string, t: (key: string) => string) {
@@ -113,7 +112,7 @@ export default function DepositPage() {
   const [proofPreview, setProofPreview] = useState<string>('');
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [activeTab, setActiveTab] = useState('bank');
+  const [activeTab, setActiveTab] = useState('qris');
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -246,7 +245,7 @@ export default function DepositPage() {
       return;
     }
 
-    if (!selectedPayment && activeTab !== 'qris') {
+    if (!selectedPayment) {
       toast({ title: 'Error', description: t('deposit.selectPayment'), variant: 'destructive' });
       return;
     }
@@ -606,7 +605,7 @@ export default function DepositPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-muted-foreground text-[10px] uppercase tracking-wider">
-                              {selectedPayment.type === 'bank' ? 'Nomor Rekening' : 'Nomor Akun'}
+                              {selectedPayment.type === 'bank' ? 'Nomor Rekening' : selectedPayment.type === 'crypto' ? 'Alamat Wallet (TRC20)' : 'Nomor Akun'}
                             </p>
                             <p className="text-foreground font-mono text-sm font-semibold tracking-wide">
                               {selectedPayment.accountNo}
@@ -619,6 +618,16 @@ export default function DepositPage() {
                         <div>
                           <p className="text-muted-foreground text-[10px] uppercase tracking-wider">{t('deposit.holderName')}</p>
                           <p className="text-foreground text-sm font-medium">{selectedPayment.holderName}</p>
+                        </div>
+                      )}
+                      {selectedPayment.type === 'crypto' && (
+                        <div className="mt-2 p-3 rounded-xl bg-[#26A17B]/5 border border-[#26A17B]/20">
+                          <p className="text-[#26A17B] text-xs font-medium mb-1">⚠️ Penting:</p>
+                          <ul className="text-muted-foreground text-[10px] space-y-0.5">
+                            <li>• Kirim hanya USDT melalui jaringan TRC20 (Tron)</li>
+                            <li>• Jangan kirim aset selain USDT ke alamat ini</li>
+                            <li>• Pastikan alamat tujuan benar sebelum mengirim</li>
+                          </ul>
                         </div>
                       )}
                     </div>

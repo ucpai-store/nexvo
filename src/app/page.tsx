@@ -27,30 +27,32 @@ function AppLoader() {
 }
 
 export default function App() {
-  const { loadFromStorage, hydrateAdmin, hydrateUser, token } = useAuthStore();
+  const { loadFromStorage, hydrateAdmin, hydrateUser } = useAuthStore();
   const { fetchSettings } = useSiteStore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     loadFromStorage();
-    // Fetch site settings (logo etc.)
     fetchSettings();
-    // Use requestAnimationFrame to avoid synchronous setState in effect
     const raf = requestAnimationFrame(() => {
       setMounted(true);
-      // Hydrate admin/user data from API after initial load
-      // This ensures fresh data even after page refresh
       hydrateAdmin();
       hydrateUser();
 
-      // Handle ?ref= referral link parameter
-      // If not logged in and has ref param, navigate to register page
+      // Handle initial page based on auth state
+      const { token } = useAuthStore.getState();
       const params = new URLSearchParams(window.location.search);
       const refCode = params.get('ref');
+
       if (refCode && !token) {
+        // Referral link: go to register
         useAppStore.getState().navigate('register', { referralCode: refCode.toUpperCase() });
-        // Clean URL
         window.history.replaceState({}, '', window.location.pathname);
+      } else if (token) {
+        // Already logged in: go to dashboard
+        useAppStore.getState().navigate('dashboard');
+      } else {
+        // Not logged in: stay on login page (default)
       }
     });
     return () => cancelAnimationFrame(raf);

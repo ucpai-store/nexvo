@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
 /**
- * Verify email OTP for post-registration email verification.
- * Sets isVerified: true on successful verification.
+ * Verify email OTP for registration verification AND forgot-password flow.
+ * - If purpose is 'forgot-password', only verifies OTP (doesn't change isVerified, doesn't clear OTP)
+ * - Otherwise, sets isVerified: true on successful verification and clears OTP
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, otp } = body;
+    const { email, otp, purpose } = body;
 
     if (!email || !otp) {
       return NextResponse.json(
@@ -26,8 +27,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // If already verified
-    if (user.isVerified) {
+    // For forgot-password flow, skip the isVerified check
+    const isForgotPassword = purpose === 'forgot-password';
+
+    // If already verified and NOT forgot-password flow
+    if (user.isVerified && !isForgotPassword) {
       return NextResponse.json(
         { success: false, error: 'Email sudah terverifikasi' },
         { status: 400 }
@@ -58,22 +62,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Mark as verified and clear OTP
-    await db.user.update({
-      where: { id: user.id },
-      data: {
-        isVerified: true,
-        emailOtpCode: null,
-        emailOtpExpiry: null,
-      },
-    });
+    // For forgot-password: don't clear OTP yet - the reset-password endpoint will clear it
+    // For registration: mark as verified and clear OTP
+    if (!isForgotPassword) {
+      await db.user.update({
+        where: { id: user.id },
+        data: {
+          isVerified: true,
+          emailOtpCode: null,
+          emailOtpExpiry: null,
+        },
+      });
+    }
 
     return NextResponse.json({
       success: true,
       data: {
         emailVerified: true,
-        isVerified: true,
-        message: 'Verifikasi berhasil! Akun Anda telah aktif.',
+        isVerified: isForgotPassword ? user.isVerified : true,
+        message: isForgotPassword
+          ? 'OTP terverifikasi. Silakan buat password baru.'
+          : 'Verifikasi berhasil! Akun Anda telah aktif.',
       },
     });
   } catch (error) {

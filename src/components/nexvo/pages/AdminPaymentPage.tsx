@@ -4,8 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Upload, Save, Loader2, QrCode, Settings,
-  CheckCircle2, Plus, Trash2, Edit3, X, Building2,
-  Smartphone, Eye, EyeOff, Image as ImageIcon, GripVertical,
+  CheckCircle2, Plus, Trash2, Edit3, X,
+  Eye, EyeOff, Image as ImageIcon, GripVertical, Wallet,
   AlertTriangle, RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
@@ -34,13 +34,12 @@ interface PaymentMethod {
 }
 
 const typeConfig: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  bank: { label: 'Bank Transfer', icon: Building2, color: '#3B82F6' },
-  ewallet: { label: 'E-Wallet', icon: Smartphone, color: '#8B5CF6' },
-  qris: { label: 'QRIS', icon: QrCode, color: '#10B981' },
+  qris: { label: 'QRIS', icon: QrCode, color: '#E31E24' },
+  crypto: { label: 'USDT (TRC20)', icon: Wallet, color: '#26A17B' },
 };
 
 const emptyForm: Omit<PaymentMethod, 'id' | 'createdAt' | 'updatedAt'> = {
-  type: 'bank',
+  type: 'qris',
   name: '',
   accountNo: '',
   holderName: '',
@@ -274,9 +273,8 @@ export default function AdminPaymentPage() {
     setShowForm(true);
   };
 
-  const bankMethods = paymentMethods.filter((pm) => pm.type === 'bank');
-  const ewalletMethods = paymentMethods.filter((pm) => pm.type === 'ewallet');
   const qrisMethods = paymentMethods.filter((pm) => pm.type === 'qris');
+  const cryptoMethods = paymentMethods.filter((pm) => pm.type === 'crypto');
 
   if (loading) {
     return (
@@ -314,9 +312,8 @@ export default function AdminPaymentPage() {
       {/* Payment Methods by Category */}
       <div className="max-w-4xl space-y-6">
         {[
-          { key: 'bank', methods: bankMethods },
-          { key: 'ewallet', methods: ewalletMethods },
           { key: 'qris', methods: qrisMethods },
+          { key: 'crypto', methods: cryptoMethods },
         ].map((category) => {
           const config = typeConfig[category.key];
           const Icon = config.icon;
@@ -538,27 +535,27 @@ export default function AdminPaymentPage() {
                     <Input
                       value={form.name}
                       onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                      placeholder={form.type === 'bank' ? 'Contoh: BCA, BRI, Mandiri' : form.type === 'ewallet' ? 'Contoh: GoPay, OVO, DANA' : 'Contoh: QRIS Universal'}
+                      placeholder={form.type === 'qris' ? 'Contoh: QRIS Universal' : 'Contoh: USDT (TRC20)'}
                       className="h-11 bg-input/50 border-border/50 rounded-xl text-foreground placeholder:text-muted-foreground/50"
                     />
                   </div>
 
-                  {/* Account Number (for bank & ewallet) */}
+                  {/* Account Number / Wallet Address */}
                   {form.type !== 'qris' && (
                     <div className="space-y-2">
                       <Label className="text-foreground text-sm font-medium">
-                        {form.type === 'bank' ? 'Nomor Rekening' : 'Nomor Akun / Telepon'}
+                        {form.type === 'crypto' ? 'Alamat Wallet (TRC20)' : 'Nomor Akun / Telepon'}
                       </Label>
                       <Input
                         value={form.accountNo}
                         onChange={(e) => setForm((prev) => ({ ...prev, accountNo: e.target.value }))}
-                        placeholder={form.type === 'bank' ? 'Contoh: 1234567890' : 'Contoh: 081234567890'}
+                        placeholder={form.type === 'crypto' ? 'Contoh: TCyberFCb...trc20address' : 'Contoh: 081234567890'}
                         className="h-11 bg-input/50 border-border/50 rounded-xl text-foreground font-mono placeholder:text-muted-foreground/50"
                       />
                     </div>
                   )}
 
-                  {/* Holder Name (for bank & ewallet) */}
+                  {/* Holder Name */}
                   {form.type !== 'qris' && (
                     <div className="space-y-2">
                       <Label className="text-foreground text-sm font-medium">Atas Nama</Label>

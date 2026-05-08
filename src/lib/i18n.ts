@@ -200,6 +200,7 @@ type TranslationKeys = {
     bankTransfer: string;
     eWallet: string;
     qris: string;
+    crypto: string;
     amount: string;
     minDeposit: string;
     uploadProof: string;
@@ -779,6 +780,7 @@ const translations: Record<Language, TranslationKeys> = {
       bankTransfer: 'Bank Transfer',
       eWallet: 'E-Wallet',
       qris: 'QRIS',
+      crypto: 'USDT (TRC20)',
       amount: 'Jumlah Pembayaran',
       minDeposit: 'Minimal deposit Rp100.000',
       uploadProof: 'Bukti Transfer (Opsional)',
@@ -1356,6 +1358,7 @@ const translations: Record<Language, TranslationKeys> = {
       bankTransfer: 'Bank Transfer',
       eWallet: 'E-Wallet',
       qris: 'QRIS',
+      crypto: 'USDT (TRC20)',
       amount: 'Payment Amount',
       minDeposit: 'Minimum deposit Rp100,000',
       uploadProof: 'Transfer Proof (Optional)',

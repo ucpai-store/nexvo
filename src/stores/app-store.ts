@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type Page = 
-  | 'home' | 'login' | 'register' | 'otp'
+  | 'home' | 'login' | 'register' | 'otp' | 'forgot-password'
   | 'dashboard' | 'products' | 'product-detail' | 'deposit' | 'withdraw'
   | 'bank' | 'history' | 'settings' | 'referral' | 'download' | 'paket' | 'network' | 'assets'
   | 'salary-bonus' | 'matching-bonus'
@@ -22,7 +22,7 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  currentPage: 'home',
+  currentPage: 'login',
   pageData: {},
   sidebarOpen: false,
   adminSidebarOpen: false,
