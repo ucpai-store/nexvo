@@ -87,18 +87,19 @@ export async function PUT(request: NextRequest) {
         },
       });
 
-      // If approved, add amount to user's mainBalance and totalDeposit
+      // If approved, add netAmount to user's mainBalance and totalDeposit
       if (status === 'approved') {
+        const netAmount = deposit.netAmount || (deposit.amount - (deposit.fee || 0));
         await tx.user.update({
           where: { id: deposit.userId },
           data: {
-            mainBalance: { increment: deposit.amount },
-            totalDeposit: { increment: deposit.amount },
+            mainBalance: { increment: netAmount },
+            totalDeposit: { increment: netAmount },
           },
         });
 
         // Credit referral bonuses to upline users
-        await creditReferralBonuses(tx, deposit.userId, deposit.amount, 'deposit');
+        await creditReferralBonuses(tx, deposit.userId, netAmount, 'deposit');
       }
 
       return updated;

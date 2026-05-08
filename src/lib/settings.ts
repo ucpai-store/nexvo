@@ -3,6 +3,7 @@ import { db } from './db';
 const DEFAULT_SETTINGS: Record<string, string> = {
   min_withdraw: '50000',
   withdraw_fee: '10',
+  deposit_fee: '5000',
   work_start: '08:00',
   work_end: '17:00',
   referral_bonus: '10000',

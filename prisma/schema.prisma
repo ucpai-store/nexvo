@@ -81,7 +81,9 @@ model Deposit {
   id              String   @id @default(cuid())
   depositId       String   @unique  // Human-readable ID like DP-XXXXXX
   userId          String
-  amount          Float
+  amount          Float    // Total amount user pays (includes fee)
+  fee             Float    @default(0) // Admin fee amount
+  netAmount       Float    @default(0) // Amount credited to balance (amount - fee)
   proofImage      String   @default("")
   status          String   @default("pending")
   note            String   @default("")

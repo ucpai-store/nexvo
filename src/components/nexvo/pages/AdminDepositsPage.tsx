@@ -215,6 +215,9 @@ export default function AdminDepositsPage() {
                         </TableCell>
                         <TableCell className="text-foreground font-semibold text-sm">
                           {formatRupiah(deposit.amount)}
+                          {deposit.fee > 0 && (
+                            <p className="text-muted-foreground text-[10px] font-normal">Fee: {formatRupiah(deposit.fee)} → Net: {formatRupiah(deposit.netAmount)}</p>
+                          )}
                         </TableCell>
                         <TableCell>
                           {deposit.proofImage ? (

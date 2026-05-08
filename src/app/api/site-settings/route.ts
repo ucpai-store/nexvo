@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const settings = await db.systemSettings.findMany({
       where: {
-        key: { in: ['site_logo', 'site_name'] },
+        key: { in: ['site_logo', 'site_name', 'deposit_fee', 'min_withdraw', 'withdraw_fee'] },
       },
     });
 
@@ -13,6 +13,9 @@ export async function GET() {
     for (const s of settings) {
       data[s.key] = s.value;
     }
+
+    // Provide defaults
+    if (!data.deposit_fee) data.deposit_fee = '5000';
 
     return NextResponse.json({
       success: true,
@@ -25,6 +28,7 @@ export async function GET() {
       data: {
         site_logo: '/nexvo-logo.png',
         site_name: 'NEXVO',
+        deposit_fee: '5000',
       },
     });
   }

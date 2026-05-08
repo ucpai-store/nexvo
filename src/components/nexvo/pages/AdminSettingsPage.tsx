@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   Shield, Key, UserPlus, ScrollText, Lock, Eye, EyeOff,
   Loader2, AlertTriangle, CheckCircle2,
-  Trash2, Users, Clock, Unlock, Phone, Plus, Pencil, MessageCircle
+  Trash2, Users, Clock, Unlock, Phone, Plus, Pencil, MessageCircle, DollarSign
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -84,6 +84,10 @@ export default function AdminSettingsPage() {
   const [waEditId, setWaEditId] = useState<string>('');
   const [waName, setWaName] = useState('');
   const [waPhone, setWaPhone] = useState('');
+
+  // Fees state
+  const [depositFee, setDepositFee] = useState('5000');
+  const [savingFees, setSavingFees] = useState(false);
   const [waOrder, setWaOrder] = useState(0);
   const [waSaving, setWaSaving] = useState(false);
   const [waDeleteTarget, setWaDeleteTarget] = useState<WhatsAppAdmin | null>(null);
@@ -113,6 +117,15 @@ export default function AdminSettingsPage() {
       const logsData = await logsRes.json();
       if (logsData.success) {
         setLogs(logsData.data || []);
+      }
+
+      // Fetch deposit fee setting
+      const settingsRes = await fetch('/api/admin/settings', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const settingsData = await settingsRes.json();
+      if (settingsData.success && settingsData.data) {
+        if (settingsData.data.deposit_fee) setDepositFee(settingsData.data.deposit_fee);
       }
     } catch (error) {
       console.error('Fetch error:', error);
@@ -408,6 +421,10 @@ export default function AdminSettingsPage() {
           <TabsTrigger value="whatsapp" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
             <MessageCircle className="w-4 h-4 mr-2" />
             WhatsApp
+          </TabsTrigger>
+          <TabsTrigger value="fees" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
+            <DollarSign className="w-4 h-4 mr-2" />
+            Fees
           </TabsTrigger>
           <TabsTrigger value="logs" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
             <ScrollText className="w-4 h-4 mr-2" />
@@ -781,6 +798,72 @@ export default function AdminSettingsPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+          </motion.div>
+        </TabsContent>
+
+        {/* Fees Tab */}
+        <TabsContent value="fees">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg">
+            <h3 className="text-foreground font-semibold mb-4 flex items-center gap-2">
+              <DollarSign className="w-5 h-5 text-[#D4AF37]" />
+              Fee Configuration
+            </h3>
+
+            <div className="glass rounded-xl p-5 space-y-5">
+              {/* Deposit Fee */}
+              <div className="space-y-2">
+                <Label className="text-foreground text-sm font-medium">Deposit Admin Fee (Rp)</Label>
+                <p className="text-muted-foreground text-xs">This fee will be deducted from every deposit amount. The remaining balance will be credited to the user.</p>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">Rp</span>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    value={depositFee}
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(/[^0-9]/g, '');
+                      setDepositFee(raw);
+                    }}
+                    className="pl-10 h-12 bg-input/50 border-border/50 rounded-xl text-foreground font-semibold"
+                    placeholder="5000"
+                  />
+                </div>
+                <p className="text-muted-foreground text-[10px]">
+                  Example: If deposit is Rp100,000 and fee is Rp5,000, user gets Rp95,000 credited to balance.
+                </p>
+              </div>
+
+              <Button
+                onClick={async () => {
+                  setSavingFees(true);
+                  try {
+                    const res = await fetch('/api/admin/settings', {
+                      method: 'PUT',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${adminToken}`,
+                      },
+                      body: JSON.stringify({ key: 'deposit_fee', value: depositFee }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                      toast({ title: 'Success', description: 'Deposit fee updated successfully' });
+                    } else {
+                      toast({ title: 'Failed', description: data.error || 'Failed to update fee', variant: 'destructive' });
+                    }
+                  } catch {
+                    toast({ title: 'Error', description: 'Network error', variant: 'destructive' });
+                  } finally {
+                    setSavingFees(false);
+                  }
+                }}
+                disabled={savingFees}
+                className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90"
+              >
+                {savingFees ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                Save Fee Settings
+              </Button>
+            </div>
           </motion.div>
         </TabsContent>
 

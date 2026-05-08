@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { notifyBot } from '@/lib/bot-notification';
+import { getSetting } from '@/lib/settings';
 
 /**
  * Generate a unique 6-character alphanumeric deposit ID like DP-A3F8K2
@@ -56,11 +57,22 @@ export async function POST(request: NextRequest) {
     // Generate unique deposit ID
     const depositId = await getUniqueDepositId();
 
+    // Calculate admin fee
+    const depositFeeStr = await getSetting('deposit_fee');
+    const fee = parseFloat(depositFeeStr) || 0;
+    const netAmount = amount - fee;
+
+    if (netAmount <= 0) {
+      return NextResponse.json({ success: false, error: 'Deposit amount must be greater than admin fee' }, { status: 400 });
+    }
+
     const deposit = await db.deposit.create({
       data: {
         depositId,
         userId: user.id,
         amount,
+        fee,
+        netAmount,
         proofImage: proofImage || '',
         paymentMethodId: paymentMethodId || null,
         paymentType: paymentType || '',
