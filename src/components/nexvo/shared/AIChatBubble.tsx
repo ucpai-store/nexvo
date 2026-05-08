@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, User, Loader2 } from 'lucide-react';
+import { X, Send, User, Loader2, ArrowLeft, RotateCcw } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useT } from '@/lib/i18n';
 
@@ -79,6 +79,14 @@ export default function AIChatBubble() {
             {/* Header */}
             <div className="bg-gradient-to-r from-[#D4AF37] to-[#F0D060] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
+                {/* Back / Minimize button */}
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="w-9 h-9 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
+                  title="Back"
+                >
+                  <ArrowLeft className="w-4.5 h-4.5 text-[#070B14]" />
+                </button>
                 <div className="w-10 h-10 rounded-2xl bg-[#070B14]/20 flex items-center justify-center overflow-hidden">
                   <img src="/nexvo-ai-icon.jpeg" alt="NEXVO AI" className="w-full h-full object-cover rounded-2xl" />
                 </div>
@@ -87,12 +95,23 @@ export default function AIChatBubble() {
                   <p className="text-[#070B14]/70 text-xs">{t('ai.online')}</p>
                 </div>
               </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="w-8 h-8 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
-              >
-                <X className="w-4 h-4 text-[#070B14]" />
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Reset chat button */}
+                <button
+                  onClick={() => setMessages([{ role: 'assistant', content: t('ai.greeting') }])}
+                  className="w-8 h-8 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
+                  title="Reset Chat"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#070B14]" />
+                </button>
+                {/* Close button */}
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="w-8 h-8 rounded-xl bg-[#070B14]/20 flex items-center justify-center hover:bg-[#070B14]/30 transition-colors"
+                >
+                  <X className="w-4 h-4 text-[#070B14]" />
+                </button>
+              </div>
             </div>
 
             {/* Messages */}
