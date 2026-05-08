@@ -85,7 +85,7 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function CopyButton({ text, t }: { text: string; t: (key: string) => string }) {
+function CopyButton({ text, t, onCopied }: { text: string; t: (key: string) => string; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -93,6 +93,7 @@ function CopyButton({ text, t }: { text: string; t: (key: string) => string }) {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       toast({ title: t('common.copied'), description: `${text} copied to clipboard` });
+      onCopied?.();
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast({ title: 'Failed', description: t('common.error'), variant: 'destructive' });
@@ -128,6 +129,8 @@ export default function DepositPage() {
   const [lastDepositAmount, setLastDepositAmount] = useState<number>(0);
   const [lastDepositPayment, setLastDepositPayment] = useState<string>('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [hasScannedQR, setHasScannedQR] = useState(false);
+  const [hasCopiedAddress, setHasCopiedAddress] = useState(false);
 
   // Payment context from product/investment purchase
   const purpose = pageData?.purpose as string | undefined;
@@ -235,7 +238,13 @@ export default function DepositPage() {
     } else if (filtered.length === 0) {
       setSelectedPayment(null);
     }
+    // Reset payment confirmation when tab or payment method changes
+    setHasScannedQR(false);
+    setHasCopiedAddress(false);
   }, [activeTab, paymentMethods, selectedPayment]);
+
+  // Check if payment step is confirmed (QR scanned or address copied)
+  const isPaymentConfirmed = activeTab === 'qris' ? hasScannedQR : hasCopiedAddress;
 
   const filteredMethods = paymentMethods.filter((pm) => pm.type === activeTab || (activeTab === 'usdt' && pm.type === 'crypto'));
 
@@ -249,6 +258,11 @@ export default function DepositPage() {
 
     if (!selectedPayment) {
       toast({ title: 'Error', description: t('deposit.selectPayment'), variant: 'destructive' });
+      return;
+    }
+
+    if (!isPaymentConfirmed) {
+      toast({ title: 'Error', description: activeTab === 'qris' ? 'Please scan the QR code first before depositing' : 'Please copy the wallet address first before depositing', variant: 'destructive' });
       return;
     }
 
@@ -578,7 +592,11 @@ export default function DepositPage() {
                       <motion.button
                         key={pm.id}
                         type="button"
-                        onClick={() => setSelectedPayment(pm)}
+                        onClick={() => {
+                          setSelectedPayment(pm);
+                          setHasScannedQR(false);
+                          setHasCopiedAddress(false);
+                        }}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         className={`relative flex flex-col items-center gap-2 p-3 rounded-xl transition-all text-left ${
@@ -670,6 +688,28 @@ export default function DepositPage() {
                       <p className="text-muted-foreground text-xs text-center">
                         {t('deposit.scanQRDesc')}
                       </p>
+                      {/* Scan QR Confirmation Button */}
+                      <button
+                        type="button"
+                        onClick={() => setHasScannedQR(true)}
+                        className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all ${
+                          hasScannedQR
+                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-400/30'
+                            : 'bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37]/20'
+                        }`}
+                      >
+                        {hasScannedQR ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            QR Code Scanned ✓
+                          </>
+                        ) : (
+                          <>
+                            <QrCode className="w-4 h-4" />
+                            I've Scanned the QR Code
+                          </>
+                        )}
+                      </button>
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -683,7 +723,11 @@ export default function DepositPage() {
                               {selectedPayment.accountNo}
                             </p>
                           </div>
-                          <CopyButton text={selectedPayment.accountNo} t={t} />
+                          <CopyButton
+                            text={selectedPayment.accountNo}
+                            t={t}
+                            onCopied={() => setHasCopiedAddress(true)}
+                          />
                         </div>
                       )}
                       {selectedPayment.holderName && (
@@ -700,6 +744,35 @@ export default function DepositPage() {
                           <li>• Make sure the destination address is correct before sending</li>
                         </ul>
                       </div>
+                      {/* Copy Address Confirmation */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(selectedPayment.accountNo || '').then(() => {
+                            setHasCopiedAddress(true);
+                            toast({ title: t('common.copied'), description: 'Wallet address copied' });
+                          }).catch(() => {
+                            setHasCopiedAddress(true);
+                          });
+                        }}
+                        className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all ${
+                          hasCopiedAddress
+                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-400/30'
+                            : 'bg-[#26A17B]/10 text-[#26A17B] border border-[#26A17B]/30 hover:bg-[#26A17B]/20'
+                        }`}
+                      >
+                        {hasCopiedAddress ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            Address Copied ✓
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-4 h-4" />
+                            Copy Wallet Address
+                          </>
+                        )}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -744,10 +817,28 @@ export default function DepositPage() {
             ))}
           </div>
 
+          {/* Payment Step Warning - if not confirmed */}
+          {selectedPayment && !isPaymentConfirmed && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="p-3 rounded-xl bg-yellow-400/5 border border-yellow-400/20"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0" />
+                <p className="text-yellow-400 text-xs font-medium">
+                  {activeTab === 'qris'
+                    ? '⚠️ Please scan the QR code first, then confirm below before depositing'
+                    : '⚠️ Please copy the wallet address first, then confirm below before depositing'}
+                </p>
+              </div>
+            </motion.div>
+          )}
+
           {/* Submit */}
           <Button
             type="submit"
-            disabled={submitting || !amount}
+            disabled={submitting || !amount || !isPaymentConfirmed}
             className="w-full h-12 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90 transition-all glow-gold text-sm disabled:opacity-50"
           >
             {submitting ? (
