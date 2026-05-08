@@ -22,13 +22,11 @@ type VerificationStatus = 'pending' | 'verifying' | 'verified';
 
 export default function OTPPage() {
   const { navigate, pageData } = useAppStore();
-  const { logout } = useAuthStore();
+  const { logout, user } = useAuthStore();
 
-  const email = (pageData?.email as string) || '';
-  const fromRegister = pageData?.fromRegister as boolean | undefined;
+  const email = (pageData?.email as string) || user?.email || '';
+  const fromRegister = (pageData?.fromRegister as boolean) || !user?.isVerified;
   const fromLogin = pageData?.fromLogin as boolean | undefined;
-
-  const isPostAuthVerification = fromRegister || fromLogin;
 
   const [emailOtp, setEmailOtp] = useState('');
   const [emailStatus, setEmailStatus] = useState<VerificationStatus>('pending');

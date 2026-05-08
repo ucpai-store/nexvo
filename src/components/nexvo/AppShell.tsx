@@ -133,6 +133,35 @@ export default function AppShell() {
   // AUTHENTICATED USER PAGES
   // ────────────────────────────────────────────────
   if (token) {
+    const user = useAuthStore.getState().user;
+    const isVerified = user?.isVerified ?? false;
+
+    // Unverified users must verify email first — redirect to OTP page
+    if (!isVerified) {
+      // Allow OTP page
+      if (currentPage === 'otp') {
+        return (
+          <div className="min-h-screen bg-[#070B14]">
+            <OTPPage />
+          </div>
+        );
+      }
+      // Allow forgot-password page
+      if (currentPage === 'forgot-password') {
+        return (
+          <div className="min-h-screen bg-[#070B14]">
+            <ForgotPasswordPage />
+          </div>
+        );
+      }
+      // Redirect everything else to OTP
+      return (
+        <div className="min-h-screen bg-[#070B14]">
+          <OTPPage />
+        </div>
+      );
+    }
+
     const userPages: Record<string, React.ReactNode> = {
       home: <HomePage />,
       dashboard: <UserDashboard />,
