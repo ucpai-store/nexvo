@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   Shield, Key, UserPlus, ScrollText, Lock, Eye, EyeOff,
   Loader2, AlertTriangle, CheckCircle2,
-  Trash2, Users, Clock, Unlock, Phone, Plus, Pencil, MessageCircle, DollarSign
+  Trash2, Users, Clock, Unlock, Phone, Plus, Pencil, MessageCircle, DollarSign, Banknote
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -85,6 +85,10 @@ export default function AdminSettingsPage() {
   const [waName, setWaName] = useState('');
   const [waPhone, setWaPhone] = useState('');
 
+  // Salary config state
+  const [salaryConfig, setSalaryConfig] = useState<any>(null);
+  const [savingSalary, setSavingSalary] = useState(false);
+
   // Fees state
   const [depositFee, setDepositFee] = useState('500');
   const [savingFees, setSavingFees] = useState(false);
@@ -126,6 +130,15 @@ export default function AdminSettingsPage() {
       const settingsData = await settingsRes.json();
       if (settingsData.success && settingsData.data) {
         if (settingsData.data.deposit_fee) setDepositFee(settingsData.data.deposit_fee);
+      }
+
+      // Fetch salary config
+      const salaryRes = await fetch('/api/admin/salary-config', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const salaryData = await salaryRes.json();
+      if (salaryData.success && salaryData.data) {
+        setSalaryConfig(salaryData.data);
       }
     } catch (error) {
       console.error('Fetch error:', error);
@@ -425,6 +438,10 @@ export default function AdminSettingsPage() {
           <TabsTrigger value="fees" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
             <DollarSign className="w-4 h-4 mr-2" />
             Fees
+          </TabsTrigger>
+          <TabsTrigger value="salary" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
+            <Banknote className="w-4 h-4 mr-2" />
+            Gaji Mingguan
           </TabsTrigger>
           <TabsTrigger value="logs" className="rounded-lg data-[state=active]:bg-[#D4AF37]/10 data-[state=active]:text-[#D4AF37] text-sm">
             <ScrollText className="w-4 h-4 mr-2" />
@@ -863,6 +880,137 @@ export default function AdminSettingsPage() {
                 {savingFees ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
                 Save Fee Settings
               </Button>
+            </div>
+          </motion.div>
+        </TabsContent>
+
+        {/* Salary Config Tab */}
+        <TabsContent value="salary">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg">
+            <h3 className="text-foreground font-semibold mb-4 flex items-center gap-2">
+              <Banknote className="w-5 h-5 text-[#D4AF37]" />
+              Konfigurasi Gaji Mingguan (Bonus Salary)
+            </h3>
+
+            <div className="glass rounded-xl p-5 space-y-5">
+              {salaryConfig ? (
+                <>
+                  {/* Min Direct Refs */}
+                  <div className="space-y-2">
+                    <Label className="text-foreground text-sm font-medium">Minimal Referral Langsung Aktif</Label>
+                    <p className="text-muted-foreground text-xs">Jumlah minimal referral langsung (level 1) yang memiliki deposit/investasi aktif</p>
+                    <Input
+                      type="number"
+                      value={salaryConfig.minDirectRefs ?? 10}
+                      onChange={(e) => setSalaryConfig({ ...salaryConfig, minDirectRefs: parseInt(e.target.value) || 10 })}
+                      className="h-12 bg-input/50 border-border/50 rounded-xl text-foreground font-semibold"
+                    />
+                  </div>
+
+                  {/* Salary Rate */}
+                  <div className="space-y-2">
+                    <Label className="text-foreground text-sm font-medium">Rate Gaji per Minggu (%)</Label>
+                    <p className="text-muted-foreground text-xs">Persentase dari omzet grup yang dibayarkan setiap minggu</p>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        step="0.1"
+                        value={salaryConfig.salaryRate ?? 2.5}
+                        onChange={(e) => setSalaryConfig({ ...salaryConfig, salaryRate: parseFloat(e.target.value) || 2.5 })}
+                        className="h-12 bg-input/50 border-border/50 rounded-xl text-foreground font-semibold pr-8"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                    </div>
+                  </div>
+
+                  {/* Max Weeks */}
+                  <div className="space-y-2">
+                    <Label className="text-foreground text-sm font-medium">Maksimal Minggu</Label>
+                    <p className="text-muted-foreground text-xs">Berapa minggu gaji akan dibayarkan (contoh: 12 minggu = total {salaryConfig.salaryRate ?? 2.5 * 12}% omzet)</p>
+                    <Input
+                      type="number"
+                      value={salaryConfig.maxWeeks ?? 12}
+                      onChange={(e) => setSalaryConfig({ ...salaryConfig, maxWeeks: parseInt(e.target.value) || 12 })}
+                      className="h-12 bg-input/50 border-border/50 rounded-xl text-foreground font-semibold"
+                    />
+                  </div>
+
+                  {/* Require Active Deposit */}
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03]">
+                    <div>
+                      <Label className="text-foreground text-sm font-medium">Wajib Deposit Aktif</Label>
+                      <p className="text-muted-foreground text-xs">Referral harus punya investasi/deposit aktif</p>
+                    </div>
+                    <Switch
+                      checked={salaryConfig.requireActiveDeposit ?? true}
+                      onCheckedChange={(checked) => setSalaryConfig({ ...salaryConfig, requireActiveDeposit: checked })}
+                    />
+                  </div>
+
+                  {/* Active toggle */}
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03]">
+                    <div>
+                      <Label className="text-foreground text-sm font-medium">Aktifkan Sistem Gaji</Label>
+                      <p className="text-muted-foreground text-xs">Aktifkan/nonaktifkan bonus gaji mingguan</p>
+                    </div>
+                    <Switch
+                      checked={salaryConfig.isActive ?? true}
+                      onCheckedChange={(checked) => setSalaryConfig({ ...salaryConfig, isActive: checked })}
+                    />
+                  </div>
+
+                  {/* Summary */}
+                  <div className="p-3 rounded-xl bg-[#D4AF37]/5 border border-[#D4AF37]/10">
+                    <p className="text-[#D4AF37] text-xs font-medium mb-1">Ringkasan Sistem:</p>
+                    <p className="text-muted-foreground text-xs">
+                      User dengan ≥{salaryConfig.minDirectRefs ?? 10} referral aktif deposit mendapat gaji {salaryConfig.salaryRate ?? 2.5}% omzet grup/minggu selama {salaryConfig.maxWeeks ?? 12} minggu (total {(salaryConfig.salaryRate ?? 2.5) * (salaryConfig.maxWeeks ?? 12)}% omzet). Auto-credit setiap Senin 00:00 WIB.
+                    </p>
+                  </div>
+
+                  <Button
+                    onClick={async () => {
+                      setSavingSalary(true);
+                      try {
+                        const res = await fetch('/api/admin/salary-config', {
+                          method: 'PUT',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${adminToken}`,
+                          },
+                          body: JSON.stringify({
+                            minDirectRefs: salaryConfig.minDirectRefs,
+                            salaryRate: salaryConfig.salaryRate,
+                            maxWeeks: salaryConfig.maxWeeks,
+                            requireActiveDeposit: salaryConfig.requireActiveDeposit,
+                            isActive: salaryConfig.isActive,
+                          }),
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                          toast({ title: 'Berhasil', description: 'Konfigurasi gaji mingguan berhasil disimpan' });
+                          setSalaryConfig(data.data);
+                        } else {
+                          toast({ title: 'Gagal', description: data.error || 'Gagal menyimpan konfigurasi', variant: 'destructive' });
+                        }
+                      } catch {
+                        toast({ title: 'Error', description: 'Kesalahan jaringan', variant: 'destructive' });
+                      } finally {
+                        setSavingSalary(false);
+                      }
+                    }}
+                    disabled={savingSalary}
+                    className="w-full h-11 bg-gold-gradient text-[#070B14] font-semibold rounded-xl hover:opacity-90"
+                  >
+                    {savingSalary ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                    Simpan Konfigurasi Gaji
+                  </Button>
+                </>
+              ) : (
+                <div className="text-center py-8">
+                  <Loader2 className="w-8 h-8 text-[#D4AF37] mx-auto mb-3 animate-spin" />
+                  <p className="text-muted-foreground text-sm">Memuat konfigurasi gaji...</p>
+                </div>
+              )}
             </div>
           </motion.div>
         </TabsContent>

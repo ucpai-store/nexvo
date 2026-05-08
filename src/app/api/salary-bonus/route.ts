@@ -57,7 +57,11 @@ export async function GET(request: NextRequest) {
           id: b.id,
           weekNumber: b.weekNumber,
           year: b.year,
+          weekOfTotal: b.weekOfTotal,
           amount: b.amount,
+          baseOmzet: b.baseOmzet,
+          salaryRate: b.salaryRate,
+          activeRefDeposits: b.activeRefDeposits,
           directRefs: b.directRefs,
           groupOmzet: b.groupOmzet,
           status: b.status,
@@ -85,7 +89,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Check and credit salary bonus for the current week (user triggered)
+// POST: Check and credit salary bonus for the current week (user triggered or cron)
 export async function POST(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
@@ -108,7 +112,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: result.success,
       message: result.message,
-      data: result.success ? { amount: result.amount } : undefined,
+      data: result.success ? {
+        amount: result.amount,
+        weekOfTotal: result.weekOfTotal,
+        maxWeeks: result.maxWeeks,
+        weeksRemaining: result.weeksRemaining,
+      } : undefined,
     }, result.success ? { status: 200 } : { status: 400 });
   } catch (error) {
     console.error('Credit salary bonus error:', error);

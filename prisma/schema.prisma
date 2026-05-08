@@ -336,26 +336,31 @@ model MatchingBonus {
 }
 
 model SalaryConfig {
-  id              String   @id @default(cuid())
-  minDirectRefs   Int      @default(10)
-  minGroupOmzet   Float    @default(1000000)
-  salaryAmount    Float    @default(25000)
-  isActive        Boolean  @default(true)
-  updatedAt       DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  minDirectRefs       Int      @default(10)    // Minimum direct referrals required
+  salaryRate          Float    @default(2.5)   // Weekly percentage rate (2.5%)
+  maxWeeks            Int      @default(12)    // Maximum weeks of salary (12 weeks)
+  requireActiveDeposit Boolean @default(true)  // Direct refs must have active deposits
+  isActive            Boolean  @default(true)
+  updatedAt           DateTime @updatedAt
 }
 
 model SalaryBonus {
-  id          String   @id @default(cuid())
-  userId      String
-  weekNumber  Int
+  id            String   @id @default(cuid())
+  userId        String
+  weekNumber    Int
   year        Int
-  amount      Float
-  directRefs  Int
-  groupOmzet  Float
-  status      String   @default("paid")
-  createdAt   DateTime @default(now())
+  weekOfTotal   Int      @default(1)   // Which week out of max (e.g., 3/12)
+  amount        Float
+  baseOmzet     Float    @default(0)   // The omzet amount the percentage was calculated from
+  salaryRate    Float    @default(2.5) // Rate used for this payout
+  activeRefDeposits Int   @default(0)   // How many direct refs had active deposits
+  directRefs    Int
+  groupOmzet    Float
+  status        String   @default("paid")
+  createdAt     DateTime @default(now())
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, weekNumber, year])
 }

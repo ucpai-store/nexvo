@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       data: { emailOtpCode: emailOtp, emailOtpExpiry },
     });
 
-    sendOtpEmail(email, emailOtp, user.name || undefined, 'registration');
+    await sendOtpEmail(email, emailOtp, user.name || undefined, 'registration');
 
     return NextResponse.json({
       success: true,

@@ -20,8 +20,9 @@ export async function GET(request: NextRequest) {
       config = await db.salaryConfig.create({
         data: {
           minDirectRefs: 10,
-          minGroupOmzet: 1000000,
-          salaryAmount: 25000,
+          salaryRate: 2.5,
+          maxWeeks: 12,
+          requireActiveDeposit: true,
           isActive: true,
         },
       });
@@ -49,7 +50,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { minDirectRefs, minGroupOmzet, salaryAmount, isActive } = body;
+    const { minDirectRefs, salaryRate, maxWeeks, requireActiveDeposit, isActive } = body;
 
     // Validate inputs
     if (minDirectRefs !== undefined && (typeof minDirectRefs !== 'number' || minDirectRefs < 0)) {
@@ -59,16 +60,16 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    if (minGroupOmzet !== undefined && (typeof minGroupOmzet !== 'number' || minGroupOmzet < 0)) {
+    if (salaryRate !== undefined && (typeof salaryRate !== 'number' || salaryRate < 0 || salaryRate > 100)) {
       return NextResponse.json(
-        { success: false, error: 'Minimal omzet grup harus berupa angka positif' },
+        { success: false, error: 'Rate gaji harus antara 0-100%' },
         { status: 400 }
       );
     }
 
-    if (salaryAmount !== undefined && (typeof salaryAmount !== 'number' || salaryAmount < 0)) {
+    if (maxWeeks !== undefined && (typeof maxWeeks !== 'number' || maxWeeks < 1 || maxWeeks > 52)) {
       return NextResponse.json(
-        { success: false, error: 'Jumlah gaji harus berupa angka positif' },
+        { success: false, error: 'Maksimal minggu harus antara 1-52' },
         { status: 400 }
       );
     }
@@ -78,14 +79,16 @@ export async function PUT(request: NextRequest) {
 
     const updateData: {
       minDirectRefs?: number;
-      minGroupOmzet?: number;
-      salaryAmount?: number;
+      salaryRate?: number;
+      maxWeeks?: number;
+      requireActiveDeposit?: boolean;
       isActive?: boolean;
     } = {};
 
     if (minDirectRefs !== undefined) updateData.minDirectRefs = minDirectRefs;
-    if (minGroupOmzet !== undefined) updateData.minGroupOmzet = minGroupOmzet;
-    if (salaryAmount !== undefined) updateData.salaryAmount = salaryAmount;
+    if (salaryRate !== undefined) updateData.salaryRate = salaryRate;
+    if (maxWeeks !== undefined) updateData.maxWeeks = maxWeeks;
+    if (requireActiveDeposit !== undefined) updateData.requireActiveDeposit = requireActiveDeposit;
     if (isActive !== undefined) updateData.isActive = isActive;
 
     if (config) {
@@ -97,8 +100,9 @@ export async function PUT(request: NextRequest) {
       config = await db.salaryConfig.create({
         data: {
           minDirectRefs: minDirectRefs ?? 10,
-          minGroupOmzet: minGroupOmzet ?? 1000000,
-          salaryAmount: salaryAmount ?? 25000,
+          salaryRate: salaryRate ?? 2.5,
+          maxWeeks: maxWeeks ?? 12,
+          requireActiveDeposit: requireActiveDeposit ?? true,
           isActive: isActive ?? true,
         },
       });
@@ -108,7 +112,7 @@ export async function PUT(request: NextRequest) {
     await logAdminAction(
       admin.id,
       'UPDATE_SALARY_CONFIG',
-      `Update konfigurasi gaji mingguan: minRef=${config.minDirectRefs}, minOmzet=${config.minGroupOmzet}, salary=${config.salaryAmount}, active=${config.isActive}`
+      `Update konfigurasi gaji: minRef=${config.minDirectRefs}, rate=${config.salaryRate}%, maxWeeks=${config.maxWeeks}, requireActiveDeposit=${config.requireActiveDeposit}, active=${config.isActive}`
     );
 
     return NextResponse.json({ success: true, data: config });
